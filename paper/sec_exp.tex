@@ -1,0 +1,67 @@
+\section{Experiments}\label{sec:exp}
+
+We evaluate our theoretical predictions and algorithms across synthetic simplex stress tests, continuous-control scaling benchmarks, deceptive potential-shaping traps, and boundary-condition ablations.
+
+\subsection{Experimental Setup and Statistical Protocol}\label{subsec:exp_setup}
+
+All neural experiments are implemented in pure JAX (\texttt{jit} + \texttt{vmap} + \texttt{scan}) following the vectorized training pattern of~\citet{lu2022discovered} and~\citet{huang2022cleanrl}, covering 528 distinct experimental configurations $\times$ 20 random seeds (10,560 training runs total) executed on an 8-core Apple M3 MacBook Air (16\,GB RAM). Every condition is evaluated on \emph{true unshaped} episodic returns averaged over the final 20\% of updates. Following \texttt{rliable}~\citep{agarwal2021precipice}, we report the Interquartile Mean (IQM) and 95\% stratified bootstrap confidence intervals (2,000 resamples).
+
+We test across six environments: (1) \texttt{ContextualBandit} ($K \in \{4,16,64,128\}$ actions, with optional heteroscedastic noise and state-level bias $\Delta b$); (2) \texttt{DiscretizedPendulum} ($K \in \{5,11,21,41,81\}$ discrete torque bins); (3) \texttt{CartPole} ($K \in \{2, 11\}$ discrete force levels); (4) \texttt{Acrobot} ($K=3$); (5) \texttt{UWallGridWorld} ($7\times 7$ U-wall trap with $K=4$ or $K=16$ via $12$ dummy actions); and (6) \texttt{MountainCarSparse} ($K=3$, zero reward until reaching the goal). Unless noted otherwise, all agents use separate $64\times 64$ \texttt{tanh} MLPs for actor and critic with orthogonal initialization, Adam optimizer, gradient-norm clipping at $0.5$, and $\epsilon = 0.2$. We compare seven surrogates: \texttt{A2C}, \texttt{KL-PPO}, \PPO-Clip~\citep{schulman2017ppo}, \SPO~\citep{xie2025spo}, sampled \BIPO-$\chisq$, and our Rao-Blackwellized \BIPO-$\chisq$-RB and \BIPO-KL-RB (\cref{tab:surrogate-summary}).
+
+\subsection{Action-Cardinality Scaling and Baseline-Shift Non-Invariance}\label{subsec:exp_scaling}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_bandit_k_and_bias.pdf}
+\caption{\textbf{Large-$K$ Contextual Bandit scaling and baseline-shift non-invariance (20 seeds, IQM $\pm$ 95\% CI).} \textbf{(a)} At $K=16$, \PPO-Clip and \SPO{} degrade sharply under state-level shifts $\Delta b \in \{-3, +3\}$, whereas \BIPO-$\chisq$-RB and \BIPO-KL-RB remain flat across $\Delta b$. \textbf{(b)} Peak importance ratio versus $K$: \PPO-Clip, \texttt{KL-PPO}, and \texttt{A2C} exhibit ratio explosion as $K$ grows. \textbf{(c)} Learning curves at $K=16, \Delta b = +3.0$.}
+\label{fig:bandit_scaling}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_pendulum_scaling.pdf}
+\caption{\textbf{Continuous-control action-cardinality scaling on \texttt{DiscretizedPendulum} ($K \in \{5,\dots,81\}$, 20 seeds, IQM $\pm$ 95\% CI).} \textbf{(a)} Under clean critics, all trust-region surrogates achieve strong swing-up returns ($-210$ to $-249$). \textbf{(b)} Under critic lag and state bias (\texttt{lag\_bias}: \texttt{critic\_epochs=1}, \texttt{state\_bias\_scale=2.0}), \PPO-Clip and \SPO{} collapse as $K$ grows, while \BIPO-$\chisq$-RB and \BIPO-KL-RB maintain high performance and outperform sampled \BIPO-$\chisq$ by $+293$ return at $K=81$. \textbf{(c)} Learning curves at $K=81$ under \texttt{lag\_bias}.}
+\label{fig:pendulum_scaling}
+\end{figure*}
+
+\Cref{fig:bandit_scaling,fig:pendulum_scaling}, and \Cref{tab:bandit-physics} summarize action-cardinality scaling and baseline-shift sensitivity. On \texttt{ContextualBandit} at $K=16$ under state shifts $\Delta b = +3.0$ and $\Delta b = -3.0$, \BIPO-$\chisq$-RB achieves IQMs of $65.7$ $[62.7, 67.9]$ and $65.2$ $[63.3, 67.8]$, outperforming \PPO-Clip ($52.6$ and $52.8$), \SPO{} ($51.6$ and $56.8$), and sampled \BIPO-$\chisq$ ($53.8$ and $59.4$). At $K=128$ with $\Delta b = 0.0$, \PPO-Clip reaches $63.7$ by exploiting its $21.55\times$ ratio violation (Regime~III entropy collapse to $H=1.20$ nats vs.\ $3.26$ for \BIPO-$\chisq$-RB); while fast greedy collapse helps in a stationary single-step bandit, it destabilizes multi-step control.
+
+On \texttt{DiscretizedPendulum} with clean critics (\cref{fig:pendulum_scaling}a), all trust-region methods reach swing-up returns between $-210$ and $-249$ across $K \in \{5,\dots,81\}$. Under \texttt{lag\_bias} (\texttt{critic\_epochs=1}, \texttt{state\_bias\_scale=2.0}; \cref{fig:pendulum_scaling}b), \PPO-Clip degrades from $-992$ at $K=5$ to $-1196$ at $K=81$, and \SPO{} degrades from $-480$ to $-889$. In contrast, \BIPO-$\chisq$-RB achieves $-379$ ($K=5$) and $-524$ ($K=81$), with \BIPO-KL-RB closely tracking at $-551$. Rao-Blackwellization is essential at large $K$: at $K=81$, \BIPO-$\chisq$-RB ($-524$) outperforms sampled \BIPO-$\chisq$ ($-817$) by $+293$ return. On \texttt{CartPole} ($K=2$ and $K=11$), \BIPO-$\chisq$-RB reaches $500.0$ and $499.0$ compared to $471.4$ and $480.2$ for \PPO-Clip.
+
+\input{tables/tab2_bandit_and_physics}
+
+\subsection{Potential Leakage, Sign/Scale Invariance, and $2\times 2$ Complementarity}\label{subsec:exp_pbrs}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig6_pbrs_complementarity.pdf}
+\caption{\textbf{PBRS--GAE leakage, sign/scale invariance, and $2\times 2$ complementarity (20 seeds, IQM $\pm$ 95\% CI).} \textbf{(a)} On \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10$), neither \APRP{} alone nor \BIPO{} alone solves the task across $\lambda < 1$, whereas \BIPO-$\chisq$-RB + \APRP{} reaches $0.938$ ($\lambda=0.50$) and $1.000$ ($\lambda=0.80$). \textbf{(b)} On \texttt{Acrobot} (\texttt{height} potential), \texttt{Std PBRS} collapses to $-500$ timeout at $\beta = -10$, while \APRP{} remains invariant across $\beta \in [-10, 50]$. \textbf{(c)} Learning curves at $K=16, \lambda=0.80$.}
+\label{fig:pbrs_complementarity}
+\end{figure*}
+
+\Cref{fig:pbrs_complementarity} and \Cref{tab:pbrs-factorial} test \cref{thm:pbrs_gae} across deceptive, oscillatory, and inverted potentials. On \texttt{UWall} $K=4$ with a deceptive Euclidean potential ($\beta=50$), \texttt{Std PBRS} traps all three surrogates (\PPO-Clip, \SPO, and \BIPO-$\chisq$-RB) at $0.000$ $[0.000, 0.000]$, whereas \APRP{} achieves $1.000$ $[1.000, 1.000]$ for all three. On \texttt{Acrobot} with an inverted \texttt{height} potential ($\beta=-10$), \texttt{Std PBRS} collapses to the $-500.0$ timeout across all surrogates, while \APRP{} remains invariant across $\beta \in [-10, 50]$ ($-86.4$ for \PPO-Clip, $-93.9$ for \SPO, and $-109.0$ for \BIPO-$\chisq$-RB). A similar gap holds on \texttt{CartPole} $K=11$ with inverted \texttt{helpful\_angle} ($\beta=-10$: $332.5$--$373.6$ under \texttt{Std PBRS} vs.\ $401.2$--$442.0$ under \APRP).
+
+\Cref{tab:pbrs-factorial}(b) and \cref{fig:pbrs_complementarity}(a) demonstrate the $2\times 2$ complementarity of \BIPO{} and \APRP{} on \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10.0$). When both $\lambda < 1$ leakage and large-$K$ baseline shifts are present, neither component alone suffices: at $\lambda=0.50$ and $\lambda=0.80$, \PPO-Clip + \texttt{Std PBRS} scores $0.000$ and $0.331$, \PPO-Clip + \APRP{} scores $0.136$ and $0.200$, and \BIPO-$\chisq$-RB + \texttt{Std PBRS} scores $0.377$ and $0.499$. Combining both (\BIPO-$\chisq$-RB + \APRP) achieves $0.938$ $[0.511, 1.000]$ at $\lambda=0.50$ and $1.000$ $[0.700, 1.000]$ at $\lambda=0.80$.
+
+\input{tables/tab4_pbrs_factorial}
+
+\subsection{Ablations, Negative Results, and Boundary Conditions}\label{subsec:exp_ablations}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig5_ablations_and_coldstart.pdf}
+\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM $\pm$ 95\% CI).} \textbf{(a)} Probe~3A: under unmodeled state offsets $V_0(s)$ (\texttt{critic\_epochs=1}), both \texttt{batch\_norm} and \texttt{td\_scale} suffer between-state variance inflation, while unnormalized \texttt{none} saturates at $\mathrm{KL}=0$. \textbf{(b)} Probe~3B: on noisy \texttt{Bandit} $K=32$ ($\sigma_{\mathrm{high}}=3$), \PPO-Clip overfits past $8$ epochs as peak KL surges, whereas \BIPO-$\chisq$-RB improves monotonically. \textbf{(c)} Probe~3C: cold-start vs.\ deceptive potential tradeoff ($\beta=20$) on \texttt{MountainCar} and \texttt{UWall}.}
+\label{fig:ablations}
+\end{figure*}
+
+We report three boundary-condition probes (\cref{fig:ablations} and \cref{tab:ablations-tradeoffs}), including explicit negative results:
+
+\begin{enumerate}
+\item \textbf{Between-State Variance Inflation in Scalar Normalizers (Probe~3A).} On \texttt{ContextualBandit} $K=32$ with a lagging critic (\texttt{critic\_epochs=1}) and state offsets $\mathrm{off} \in \{0, 5, 25, 100\}$, both \texttt{batch\_norm} and \texttt{td\_scale} degrade similarly for \BIPO-$\chisq$-RB (optimality gap $19.4 \to 47.6 \to 53.9 \to 42.6$ vs.\ $21.7 \to 47.8 \to 54.5 \to 43.2$). Because $\delta_t$ itself absorbs unlearned state-offset variance when the critic lags, \texttt{td\_scale} cannot rescue global variance inflation, while disabling normalization (\texttt{none}) causes gradient saturation at $\mathrm{KL}=0.000$ for $\mathrm{off} \ge 25$.
+
+\item \textbf{Multi-Epoch Sample-Noise Overfitting Boundary (Probe~3B).} Sweeping \texttt{actor\_epochs} $\in \{1, 4, 8, 16, 32\}$ on high-noise \texttt{Bandit} $K=32$ ($\sigma_{\mathrm{high}}=3.0$) and \texttt{CartPole} $K=11$, \PPO-Clip exhibits U-shaped overfitting: on Bandit it improves up to $8$ epochs ($48.0 \to 34.9$ gap) and then degrades to $41.0$ at $32$ epochs, while on \texttt{CartPole} it drops monotonically from $464.8$ to $411.2$ as peak KL surges $10\times$ (to $0.105$). \BIPO-$\chisq$-RB improves monotonically on Bandit ($55.8 \to 44.4$, peak $\mathrm{KL} \le 0.020$) and peaks at $497.0$ on \texttt{CartPole} ($8$ epochs) before mild overfitting at $32$ epochs ($466.2$), while \BIPO-KL-RB remains at $492.2$.
+
+\item \textbf{Cold-Start vs.\ Deceptive No-Free-Lunch (Probe~3C).} On sparse \texttt{MountainCar} ($\beta=20$), zero-prior \APRP{} resists deceptive potentials ($0.274$ vs.\ $0.000$ for \texttt{Std PBRS}) but exhibits cold-start blindness on helpful potentials ($0.166$ vs.\ $0.931$) because $G^{\mathrm{raw}} - V_\psi \equiv 0$ until the goal is reached (\cref{prop:cold_start}). \textsc{EB-APRP} resolves helpful cold-start ($1.000$, early IQM $0.425$ for \BIPO-$\chisq$-RB and $0.629$ for \PPO-Clip) while transiently trusting deceptive shaping ($0.000$--$0.013$). On \texttt{UWall (Deceptive)}, \PPO-Clip + \textsc{EB-APRP} collapses to $0.000$ ($\hat{\eta}_{\mathrm{end}} = 5\times 10^5$ after getting trapped in a zero-variance wall pocket with $\operatorname{std}(\Phi) \to 0$), whereas \BIPO-$\chisq$-RB + \textsc{EB-APRP} escapes to $0.998$ $[0.996, 1.000]$.
+\end{enumerate}
+
+\input{tables/tab3_ablations_and_tradeoffs}
