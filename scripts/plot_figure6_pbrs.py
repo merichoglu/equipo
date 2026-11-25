@@ -68,7 +68,8 @@ def main():
         ax.bar(x + (i - 1.5) * w, ys, w, yerr=[lo, hi], capsize=1.2, error_kw=dict(lw=0.7),
                color=col, label=lbl, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(["0.50", "0.80", "0.95", "1.00"])
-    ax.set_ylim(0, 1.38)
+    ax.set_ylim(0, 1.52)
+    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax.set_title(r"(a) U-Wall $K=16$ ($2\times 2$, $\beta=10$)")
     ax.set_xlabel(r"GAE $\lambda$")
     ax.set_ylabel("IQM return (95% CI)")
