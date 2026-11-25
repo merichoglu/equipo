@@ -1,0 +1,43 @@
+\section{Preliminaries}\label{sec:prelim}
+
+\paragraph{MDP Setup and Generalized Advantage Estimation.}
+Consider an infinite-horizon discounted Markov decision process $(\mathcal{S}, \mathcal{A}, P, r, \gamma, \rho_0)$ with finite action space $\mathcal{A}$ of cardinality $K = |\mathcal{A}|$, discount factor $\gamma \in [0,1)$, and initial-state distribution $\rho_0$. For a stochastic policy $\pi_\theta(a|s)$, let $V^\pi(s)$ and $Q^\pi(s,a)$ denote the state and action value functions, and $A^\pi(s,a) = Q^\pi(s,a) - V^\pi(s)$ the true advantage, which satisfies $\E_{a \sim \pi(\cdot|s)}[A^\pi(s,a)] = 0$. Let $d^\pi(s) = (1-\gamma)\sum_{t=0}^\infty \gamma^t \Prob_\pi(s_t = s)$ denote the discounted state-visitation distribution.
+
+Given a trajectory $(s_t, a_t, r_t)_{t \ge 0}$ and an approximate critic $V_\psi : \mathcal{S} \to \R$, the one-step temporal-difference (TD) residual is $\delta_t(V_\psi) = r_t + \gamma V_\psi(s_{t+1}) - V_\psi(s_t)$ (with $V_\psi(s_{t+1}) = 0$ at terminal transitions). Generalized Advantage Estimation~\citep{schulman2016gae} with trace parameter $\lambda \in [0,1]$ defines
+\begin{equation}\label{eq:gae_def}
+A_t^{\mathrm{GAE}(\gamma,\lambda)}(V_\psi) = \sum_{l=0}^{\infty} (\gamma\lambda)^l \delta_{t+l}(V_\psi).
+\end{equation}
+On a finite rollout of horizon $T$ bootstrapping from $V_\psi(s_{t+T})$, the sum in~\eqref{eq:gae_def} is truncated at $l = T - 1 - t$ (or $l = H-1$ for horizon-$H$ lookahead).
+
+\paragraph{Potential-Based Reward Shaping.}
+Given a bounded potential function $\Phi : \mathcal{S} \to \R$ (with $\Phi(s_{\mathrm{term}}) = 0$ at terminal states~\citep{grzes2017reward}) and shaping coefficient $\beta \in \R$, PBRS~\citep{ng1999policy} replaces the environment reward $r_t$ with
+\begin{equation}\label{eq:pbrs_def}
+\tilde{r}_t = r_t + \beta\bigl(\gamma\Phi(s_{t+1}) - \Phi(s_t)\bigr).
+\end{equation}
+Writing $\tilde{V}^\pi$ and $\tilde{Q}^\pi$ for value functions under $\tilde{r}_t$, standard telescoping gives $\tilde{V}^\pi(s) = V^\pi(s) - \beta\Phi(s)$ and $\tilde{Q}^\pi(s,a) = Q^\pi(s,a) - \beta\Phi(s)$, so the true advantage is invariant: $\tilde{A}^\pi(s,a) = A^\pi(s,a)$.
+
+\paragraph{Proximal Surrogates.}
+Let $\pi_{\mathrm{old}}$ be the behavior policy, $r_a = \pi(a|s)/\pi_{\mathrm{old}}(a|s)$ the importance ratio, and $\hat{A}(s,a)$ an advantage estimate. For a per-sample surrogate $\psi(r_a, \hat{A}_a, \tau)$ with scale parameter $\tau > 0$ (or clip parameter $\epsilon \in (0,1)$), the per-state population objective on the simplex $\Delta(\mathcal{A}) = \{\pi \in \R^K_{\ge 0} : \sum_a \pi_a = 1\}$ is
+\begin{equation}\label{eq:pop_obj}
+\mathcal{L}_s(\pi; \hat{A}) = \E_{a \sim \pi_{\mathrm{old}}(\cdot|s)}\bigl[\psi(r_a, \hat{A}(s,a), \tau)\bigr].
+\end{equation}
+Two widely used coupled surrogates are \PPO-Clip~\citep{schulman2017ppo},
+\begin{equation}\label{eq:ppo_clip}
+\psi_{\mathrm{PPO}}(r, \hat{A}) = \min\bigl(r\hat{A},\; \clip(r, 1-\epsilon, 1+\epsilon)\hat{A}\bigr),
+\end{equation}
+and Simple Policy Optimization (\SPO)~\citep{xie2025spo},
+\begin{equation}\label{eq:spo}
+\psi_{\mathrm{SPO}}(r, \hat{A}) = r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r - 1)^2.
+\end{equation}
+
+\paragraph{Simplex Baseline Invariance.}
+In practice, $\hat{A}(s,a)$ is rarely centered: critic lag, bootstrapping bias, batch-level whitening, or shaped potential offsets introduce a state-dependent shift $\Delta b(s) \in \R$, transforming $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$. We formalize what it means for a proximal surrogate to be immune to such shifts.
+
+\begin{definition}[Simplex Baseline Invariance]\label{def:baseline_inv}
+A per-sample surrogate $\psi(r, \hat{A}, \tau)$ is \emph{simplex baseline-invariant} if for every state $s$, behavior policy $\pi_{\mathrm{old}} \in \operatorname{int}(\Delta(\mathcal{A}))$, advantage vector $\hat{A} \in \R^K$, and state-only shift $\Delta b \in \R$:
+\begin{enumerate}
+\item \emph{(Gradient invariance)} $\nabla_\pi \mathcal{L}_s(\pi; \hat{A} + \Delta b \mathbf{1}) = \nabla_\pi \mathcal{L}_s(\pi; \hat{A})$ along the tangent space $T_\pi\Delta(\mathcal{A}) = \{v \in \R^K : \mathbf{1}^\top v = 0\}$ for all $\pi \in \operatorname{int}(\Delta(\mathcal{A}))$;
+\item \emph{(Argmax invariance)} $\argmax_{\pi \in \Delta(\mathcal{A})} \mathcal{L}_s(\pi; \hat{A} + \Delta b \mathbf{1}) = \argmax_{\pi \in \Delta(\mathcal{A})} \mathcal{L}_s(\pi; \hat{A})$.
+\end{enumerate}
+\end{definition}
+Note that gradient invariance on $T_\pi\Delta(\mathcal{A})$ implies that $\mathcal{L}_s(\pi; \hat{A} + \Delta b \mathbf{1}) - \mathcal{L}_s(\pi; \hat{A})$ is constant in $\pi \in \Delta(\mathcal{A})$, which immediately implies argmax invariance.
