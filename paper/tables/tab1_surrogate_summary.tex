@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Analytical comparison of proximal policy surrogates.} $\psi(r,\hat{A},\tau)$ is the per-sample objective where $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. Only surrogates with constant mixed partial $\partial^2_{r\hat{A}}\psi = c_1(\tau)$ are invariant to state-level baseline shifts $\Delta b$ on the probability simplex (\cref{thm:simplex-invariance}).}
+\label{tab:surrogate-summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Surrogate} & \textbf{Per-sample $\psi(r,\hat{A},\tau)$} & \textbf{Mixed Partial $\partial^2_{r\hat{A}}\psi$} & \textbf{Baseline Invariant?} & \textbf{Regime I ($\Delta b \ll 0$)} & \textbf{Regime III ($\Delta b \gg 0$)} & \textbf{RB Regularizer?} \\
+\midrule
+REINFORCE / A2C & $r\hat{A}$ & $1$ (unbounded) & Yes (unconstrained) & $r^* = K$ (collapse) & $r^* = K$ (collapse) & N/A \\
+PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & $0$ or $1$ (piecewise) & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) & No \\
+KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $1$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded (if $\beta_{\mathrm{KL}}$ tuned) & $r_a^* > 0$ & Yes \\
+SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & $1 \mp \frac{r-1}{\epsilon}$ & No & $\to 1+(K-1)\epsilon$; $\mathcal{O}(1/|\Delta b|)$ paralysis & $r_a^* \to 0$ (boundary) & No \\
+\textbf{BIPO-$\chisq$-RB (Ours)} & $r\hat{A} - \frac{\tau}{2\epsilon}\chisq(\pi\|\pi_{\mathrm{old}})$ & $1$ & \textbf{Yes} ($\le 2.1e-15$) & \textbf{Invariant} & \textbf{Invariant} & \textbf{Yes (exact)} \\
+\textbf{BIPO-KL-RB (Ours)} & $r\hat{A} - \frac{\tau}{\epsilon}\KL(\pi\|\pi_{\mathrm{old}})$ & $1$ & \textbf{Yes} ($\le 2.1e-15$) & \textbf{Invariant} & \textbf{Invariant} & \textbf{Yes (exact)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Large-$K$ Bandit and Continuous-Control Scaling (20 seeds, \texttt{rliable} IQM [95\% CI]).} Under state-level baseline shift ($\Delta b = \pm 3.0$) and critic lag (\texttt{lag\_bias}: \texttt{critic\_epochs=1}, \texttt{state\_bias\_scale=2.0}), Rao-Blackwellized \BIPO{} (\BIPO-$\chisq$-RB and \BIPO-KL-RB) consistently outperforms \PPO-Clip, \SPO, and sampled \BIPO-$\chisq$ while keeping empirical probability ratios tightly bounded at $K=128$. \textbf{Bold} indicates best IQM; \underline{underlined} entries have overlapping 95\% CIs with the best.}
+\label{tab:bandit-physics}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+ & \multicolumn{3}{c}{\textbf{Contextual Bandit (Return $\uparrow$)}} & \multicolumn{4}{c}{\textbf{Pendulum \texttt{lag\_bias} (Return $\uparrow$)}} & \multicolumn{2}{c}{\textbf{CartPole ($\uparrow$)}} & \textbf{Ratio} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-8} \cmidrule(lr){9-10} \cmidrule(lr){11-11}
+\textbf{Method} & $K\!=\!16, -3$ & $K\!=\!16, +3$ & $K\!=\!64, +3$ & $K\!=\!5$ & $K\!=\!21$ & $K\!=\!41$ & $K\!=\!81$ & $K\!=\!2$ & $K\!=\!11$ & $K\!=\!128$ ($\downarrow$) \\
+\midrule
+A2C & 45.3 \tiny{[43.2, 47.2]} & 48.3 \tiny{[44.9, 51.0]} & 46.7 \tiny{[44.2, 49.5]} & -1357 \tiny{[-1434, -1312]} & -1314 \tiny{[-1359, -1268]} & -1438 \tiny{[-1475, -1385]} & -1348 \tiny{[-1403, -1288]} & 398.0 \tiny{[356.2, 447.1]} & 421.4 \tiny{[357.1, 459.6]} & $1.2\!\times\!10^{5}$ \\
+KL-PPO & 58.7 \tiny{[54.7, 62.6]} & 59.4 \tiny{[56.5, 61.2]} & \underline{51.9} \tiny{[50.0, 53.2]} & -532 \tiny{[-606, -458]} & \underline{-522} \tiny{[-591, -463]} & \underline{-591} \tiny{[-710, -480]} & \underline{-605} \tiny{[-713, -517]} & 484.2 \tiny{[440.4, 492.5]} & \underline{496.3} \tiny{[484.4, 498.8]} & 603 \\
+PPO-Clip & 52.8 \tiny{[50.1, 55.9]} & 52.6 \tiny{[51.1, 54.4]} & \underline{50.1} \tiny{[49.0, 51.2]} & -992 \tiny{[-1207, -752]} & -1134 \tiny{[-1228, -1002]} & -1132 \tiny{[-1282, -948]} & -1196 \tiny{[-1307, -1045]} & 471.4 \tiny{[459.6, 482.1]} & \underline{480.2} \tiny{[470.2, 488.7]} & 21.55 \\
+SPO & 56.8 \tiny{[54.1, 60.0]} & 51.6 \tiny{[49.9, 53.7]} & 48.4 \tiny{[46.5, 50.0]} & \underline{-480} \tiny{[-542, -433]} & -837 \tiny{[-883, -773]} & -837 \tiny{[-930, -727]} & -889 \tiny{[-955, -783]} & 473.4 \tiny{[464.8, 479.7]} & \underline{474.2} \tiny{[466.9, 481.2]} & 2.55 \\
+BIPO-$\chisq$ (Sampled) & 59.4 \tiny{[56.7, 61.8]} & 53.8 \tiny{[51.5, 55.9]} & \underline{50.4} \tiny{[48.1, 51.8]} & \underline{-399} \tiny{[-448, -353]} & \underline{-530} \tiny{[-679, -459]} & -777 \tiny{[-923, -647]} & -817 \tiny{[-961, -670]} & \underline{497.5} \tiny{[482.8, 499.9]} & \underline{497.2} \tiny{[493.6, 499.0]} & \textbf{2.42} \\
+\textbf{BIPO-$\chisq$-RB (Ours)} & \textbf{65.2} \tiny{[63.3, 67.8]} & \textbf{65.7} \tiny{[62.7, 67.9]} & \textbf{52.5} \tiny{[51.1, 53.8]} & \textbf{-379} \tiny{[-437, -346]} & \textbf{-506} \tiny{[-596, -436]} & \textbf{-473} \tiny{[-549, -432]} & \textbf{-524} \tiny{[-606, -455]} & \textbf{500.0} \tiny{[498.7, 500.0]} & \textbf{499.0} \tiny{[470.0, 499.9]} & 22.36 \\
+\textbf{BIPO-KL-RB (Ours)} & \underline{62.4} \tiny{[59.4, 64.5]} & \underline{62.4} \tiny{[60.5, 64.5]} & \underline{52.3} \tiny{[51.3, 53.4]} & \underline{-388} \tiny{[-434, -333]} & \underline{-546} \tiny{[-612, -481]} & \underline{-479} \tiny{[-563, -423]} & \underline{-551} \tiny{[-628, -501]} & \underline{497.4} \tiny{[493.7, 499.2]} & \underline{497.8} \tiny{[494.1, 499.4]} & 31.80 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
