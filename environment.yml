@@ -1,0 +1,16 @@
+name: th_rl
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - scipy
+  - matplotlib
+  - pytest
+  - pip
+  - pip:
+      - jax==0.10.2
+      - flax==0.12.8
+      - optax==0.2.9
+      - chex
+      - rliable
