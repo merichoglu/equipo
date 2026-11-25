@@ -43,19 +43,28 @@ def gae(rewards, values, v_last, dones, gamma, lam):
     return adv, delta
 
 
-def compute_advantages(mode, true_r, shaped_r, v, v_last, phi, phi_last, dones, gamma, lam):
+def compute_advantages(mode, true_r, shaped_r, v, v_last, phi, phi_last, dones, gamma, lam,
+                       shaping_coef=0.0, eb_prior_var=1e-2):
     """Returns dict(adv, delta, critic_target, eta).
 
     standard_pbrs: critic on shaped MC returns; GAE on shaped rewards with V.
-    aprp:          critic on raw MC returns; GAE on raw rewards with V_eff = V + eta*phi + c.
+    aprp / eb_aprp: critic on raw MC returns; GAE on raw rewards with V_eff = V + eta*phi + c.
     """
     if mode == "standard_pbrs":
         target = mc_returns(shaped_r, dones, v_last, gamma)
         adv, delta = gae(shaped_r, v, v_last, dones, gamma, lam)
         return dict(adv=adv, delta=delta, critic_target=target, eta=jnp.float32(0.0))
-    if mode == "aprp":
+    if mode in ("aprp", "eb_aprp"):
         target = mc_returns(true_r, dones, v_last, gamma)
         eta, c = aprp_ols(target, v, phi)
+        if mode == "eb_aprp":
+            # Empirical-Bayes cold start: shrink toward a unit-normalised prior direction when the
+            # critic residual is small (little signal to identify eta), trust OLS when it is large.
+            res_var = jnp.var(target - v)
+            w = res_var / (res_var + eb_prior_var)
+            eta_prior = jnp.sign(shaping_coef) * 0.5 / (jnp.std(phi) + 1e-6)
+            eta = (1.0 - w) * eta_prior + w * eta
+            c = jnp.mean(target - v) - eta * jnp.mean(phi)
         veff = v + eta * phi + c
         veff_last = v_last + eta * phi_last + c
         adv, delta = gae(true_r, veff, veff_last, dones, gamma, lam)

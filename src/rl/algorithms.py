@@ -14,14 +14,14 @@ from .aprp import compute_advantages
 from .envs import EnvParams, auto_step
 from .networks import Actor, Critic
 
-LOSSES = ("ppo_clip", "spo", "bipo_chi2", "bipo_kl", "kl_ppo", "a2c")
+LOSSES = ("ppo_clip", "spo", "bipo_chi2", "bipo_kl", "bipo_chi2_rb", "bipo_kl_rb", "kl_ppo", "a2c")
 
 
 @dataclass(frozen=True)
 class TrainConfig:
     env: Any = None
     loss_type: str = "ppo_clip"
-    mode: str = "standard_pbrs"          # "standard_pbrs" | "aprp"
+    mode: str = "standard_pbrs"          # "standard_pbrs" | "aprp" | "eb_aprp"
     shaping_coef: float = 0.0            # beta
     gamma: float = 0.99
     lam: float = 0.95
@@ -34,6 +34,7 @@ class TrainConfig:
     clip_eps: float = 0.2
     tau: float = 1.0
     kl_beta: float = 1.0
+    eb_prior_var: float = 1e-2
     ent_coef: float = 0.0
     max_grad_norm: float = 0.5
     critic_lr: float = 1e-3
@@ -45,7 +46,8 @@ class TrainConfig:
     state_bias_scale: float = 0.0        # synthetic state-only offset injected into A_hat
 
 
-def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_new=None):
+def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_new=None,
+                     chi2_div=None, kl_new_old=None):
     """Per-sample objective to MAXIMISE (loss = -mean)."""
     if loss_type == "ppo_clip":
         return jnp.minimum(ratio * adv, jnp.clip(ratio, 1 - eps, 1 + eps) * adv)
@@ -55,6 +57,10 @@ def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_ne
         return ratio * adv - tau / (2 * eps) * (ratio - 1) ** 2
     if loss_type == "bipo_kl":
         return ratio * adv - tau / eps * (ratio * jnp.log(ratio + 1e-8) - ratio + 1)
+    if loss_type == "bipo_chi2_rb":  # Rao-Blackwellized: exact chi2(pi_theta || pi_old) at the state
+        return ratio * adv - tau / (2 * eps) * chi2_div
+    if loss_type == "bipo_kl_rb":    # Rao-Blackwellized: exact KL(pi_theta || pi_old) at the state
+        return ratio * adv - tau / eps * kl_new_old
     if loss_type == "kl_ppo":
         return ratio * adv - kl_beta * kl_old_new
     if loss_type == "a2c":
@@ -104,8 +110,13 @@ def make_train_fn(cfg: TrainConfig):
         logp_all = jax.nn.log_softmax(actor.apply(p, b["obs"]))
         logp = jnp.take_along_axis(logp_all, b["act"][:, None], 1)[:, 0]
         ratio = jnp.exp(logp - b["logp"])
-        kl_on = _kl(jax.nn.log_softmax(b["logits"]), logp_all)
-        obj = policy_objective(cfg.loss_type, ratio, b["adv"], eps, cfg.tau, cfg.kl_beta, kl_on)
+        old_logp_all = jax.nn.log_softmax(b["logits"])
+        pi_old = jnp.exp(old_logp_all)
+        all_ratios = jnp.exp(logp_all - old_logp_all)
+        kl_on = _kl(old_logp_all, logp_all)
+        chi2_div = jnp.sum(pi_old * (all_ratios - 1.0) ** 2, axis=-1)
+        kl_no = _kl(logp_all, old_logp_all)
+        obj = policy_objective(cfg.loss_type, ratio, b["adv"], eps, cfg.tau, cfg.kl_beta, kl_on, chi2_div, kl_no)
         ent = -jnp.sum(jnp.exp(logp_all) * logp_all, -1)
         return -(obj.mean() + cfg.ent_coef * ent.mean())
 
@@ -155,7 +166,8 @@ def make_train_fn(cfg: TrainConfig):
             v_last = critic.apply(cp, obs)
             phi_last = jax.vmap(env.potential)(st)
             res = compute_advantages(cfg.mode, ro["true"], ro["shaped"], v, v_last, ro["phi"], phi_last,
-                                     ro["done"], cfg.gamma, cfg.lam)
+                                     ro["done"], cfg.gamma, cfg.lam,
+                                     shaping_coef=cfg.shaping_coef, eb_prior_var=cfg.eb_prior_var)
             adv = process_advantages(cfg, res["adv"], res["delta"])
             adv = adv + state_bias(ro["obs"])
 
