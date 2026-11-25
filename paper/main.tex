@@ -9,34 +9,20 @@
 \maketitle
 
 \begin{abstract}
-Abstract placeholder. Policy-gradient theory treats baselines and potential-based shaping as harmless, yet clipped surrogates such as \PPO{} are not invariant to either. This draft is a layout scaffold.
+Two foundational invariance results underpin policy-gradient reinforcement learning: subtracting a state-dependent baseline leaves expected gradients unbiased, and potential-based reward shaping (PBRS) preserves optimal policies. We show that modern proximal actor-critic pipelines violate both invariances. On the action simplex of cardinality $K$, any surrogate that couples the importance ratio $r_a$ to the advantage estimate $\hat{A}_a$—including \PPO-Clip and Simple Policy Optimization (\SPO)—is non-invariant to per-state baseline shifts $\hat{A}_a \mapsto \hat{A}_a + \Delta b(s)$. Negative shifts induce trust-region breakdown up to $r^*(a^*) = 1 + (K-1)\epsilon$ under uniform behavior policies (and $O(1/|\Delta b|)$ step-size paralysis in \SPO), intermediate shifts flip the sign of positive-advantage actions down to $1-\epsilon$, and positive shifts annihilate $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions to exact zero probability whenever $K \ge 1 + 1/\epsilon$. Under zero-mean heteroscedastic advantage noise $\xi_a \sim \mathcal{N}(0,\sigma_a^2)$, \PPO-Clip also suffers a systematic inward drift $\mp \sigma_a \phi(0)$ outside $[1-\epsilon, 1+\epsilon]$. Turning to reward shaping, we derive an exact PBRS--GAE decomposition showing that generalized advantage estimation with $\lambda < 1$ leaks a discounted potential sum $\gamma(1-\lambda)\sum_{l\ge 0}(\gamma\lambda)^l \Phi(s_{t+l+1})$ whenever the critic is imperfect or regularized, while $\lambda=1$ still injects a $-\Phi(s_t)$ boundary shift that triggers simplex non-invariance. To resolve both failures, we prove that a proximal surrogate is baseline-invariant on the simplex for $K \ge 3$ if and only if its mixed partial derivative $\partial^2\psi/(\partial r\,\partial\hat{A})$ depends only on temperature $\tau$, decoupling the trust-region regularizer $D_\tau(r)$ from $\hat{A}$. This decoupling uniquely enables closed-form Rao-Blackwellization (\BIPO-$\chisq$-RB and \BIPO-KL-RB), eliminating $O(K)$ regularizer sampling variance without extra environment steps. Finally, we introduce Adaptive Potential Residual Projection (\APRP), a closed-form rollout ridge projection that restores $\beta$-scale and sign invariance to PBRS, and characterize its cold-start no-free-lunch tradeoff under identically zero sparse rewards alongside an Empirical-Bayes extension (\textsc{EB-APRP}).
 \end{abstract}
 
-\section{Introduction}\label{sec:intro}
-Proximal methods~\citep{schulman2017ppo} descend from natural gradients~\citep{kakade2001natural} and trust regions~\citep{schulman2015trpo}. Baselines~\citep{williams1992reinforce,greensmith2004variance} and shaping~\citep{ng1999policy} leave the unclipped gradient unbiased.
-
-\section{Related Work}\label{sec:related}
-Placeholder.
-
-\section{Preliminaries}\label{sec:prelim}
-Let $\KL(\pi\|\pi')$ denote the Kullback--Leibler divergence and $\clip(x,1-\epsilon,1+\epsilon)$ the clipping operator.
-
-\section{Method}\label{sec:method}
-Placeholder.
-
-\section{Theory}\label{sec:theory}
-\begin{theorem}\label{thm:placeholder}
-Placeholder statement.
-\end{theorem}
-\begin{proof}
-Placeholder.
-\end{proof}
+\input{sec_intro}
+\input{sec_related}
+\input{sec_prelim}
+\input{sec_theory}
+\input{sec_method}
 
 \section{Experiments}\label{sec:exp}
-Placeholder.
+Experiments placeholder.
 
 \section{Conclusion}\label{sec:conclusion}
-Placeholder.
+Conclusion placeholder.
 
 \label{endofbody}
 \clearpage
