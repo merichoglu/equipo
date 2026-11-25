@@ -1,5 +1,12 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import numpy as np
-import pytest
+try:
+    import pytest
+except ImportError:  # no pytest in .conda_env: use the tiny stand-in
+    from _minipytest import pytest
 
 from src.theory import gae_leakage as gl
 from src.theory import symbolic_checks as sc
@@ -134,3 +141,8 @@ def test_aprp_recovers_beta_and_trap(mdp):
     plain = gl.run_optimisation(mdp, "bipo_chi2", Phi, beta, False, iters=60)
     ap = gl.run_optimisation(mdp, "bipo_chi2", Phi, beta, True, iters=60)
     assert ap["J_final"] > plain["J_final"] + 0.1
+
+
+if __name__ == "__main__":
+    from _minipytest import run_all
+    run_all(globals())

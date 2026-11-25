@@ -6,15 +6,8 @@ import jax.numpy as jnp
 import numpy as np
 try:
     import pytest
-except ImportError:  # minimal fallback so `python tests/test_rl_core.py` works without pytest
-    class _Mark:
-        @staticmethod
-        def parametrize(names, vals, ids=None):
-            def deco(f):
-                f._params = (names.split(","), list(vals)); return f
-            return deco
-    class pytest:  # noqa
-        mark = _Mark
+except ImportError:  # no pytest in .conda_env: use the tiny stand-in
+    from _minipytest import pytest
 
 from src.rl import envs as E
 from src.rl.algorithms import LOSSES, TrainConfig, policy_objective, train_multi_seed
@@ -187,19 +180,53 @@ def test_vmap_speed():
     assert t1 - t0 < 120
 
 
+def _pen_grad_fn(loss, K=32, seed=0):
+    old = jax.nn.log_softmax(jax.random.normal(jax.random.PRNGKey(seed), (K,)))
+    th_old = old
+    th = old + 0.5 * jax.random.normal(jax.random.PRNGKey(seed + 1), (K,))  # theta != theta_old
+    adv = jax.random.normal(jax.random.PRNGKey(seed + 2), (K,))
+    from src.rl.algorithms import _kl
+    def obj_a(th, a):  # objective for a single sampled action a
+        lp = jax.nn.log_softmax(th)
+        ratio = jnp.exp(lp[a] - old[a])
+        chi2 = jnp.sum(jnp.exp(old) * (jnp.exp(lp - old) - 1) ** 2)
+        return policy_objective(loss, ratio, adv[a], 0.2, 1.0, chi2_div=chi2, kl_new_old=_kl(lp, old))
+    return old, th, jax.vmap(jax.grad(obj_a), in_axes=(None, 0))(th, jnp.arange(K))  # [K, K]
+
+
+@pytest.mark.parametrize("pair", [("bipo_chi2", "bipo_chi2_rb"), ("bipo_kl", "bipo_kl_rb")])
+def test_rao_blackwell_same_mean_lower_variance(pair):
+    plain, rb = pair
+    old, th, g_plain = _pen_grad_fn(plain)
+    _, _, g_rb = _pen_grad_fn(rb)
+    w = jnp.exp(old)[:, None]
+    m_plain, m_rb = (w * g_plain).sum(0), (w * g_rb).sum(0)
+    np.testing.assert_allclose(np.asarray(m_plain), np.asarray(m_rb), atol=1e-5)
+    var = lambda g, m: float((w * (g - m) ** 2).sum())
+    assert var(g_rb, m_rb) < var(g_plain, m_plain)
+
+
+def test_eb_aprp():
+    T, N = 16, 4
+    z = jnp.zeros((T, N)); ph = jnp.asarray(np.random.RandomState(0).randn(T, N), jnp.float32)
+    d = jnp.zeros((T, N), bool)
+    out = compute_advantages("eb_aprp", z, z, z, z[0], ph, ph[0], d, 0.99, 0.95, shaping_coef=-3.0, eb_prior_var=1e-2)
+    np.testing.assert_allclose(float(out["eta"]), -0.5 / (float(ph.std()) + 1e-6), rtol=1e-4)
+    # large residual variance -> OLS
+    rng = np.random.RandomState(1)
+    v = jnp.asarray(rng.randn(T, N), jnp.float32)
+    r = jnp.asarray(rng.randn(T, N) * 30.0, jnp.float32)
+    o_eb = compute_advantages("eb_aprp", r, r, v, v[0], ph, ph[0], d, 0.99, 0.95, shaping_coef=2.0, eb_prior_var=1e-2)
+    o_ols = compute_advantages("aprp", r, r, v, v[0], ph, ph[0], d, 0.99, 0.95)
+    assert abs(float(o_eb["eta"]) - float(o_ols["eta"])) < 1e-2 * (1 + abs(float(o_ols["eta"])))
+    m = train_multi_seed(_cfg(E.UWallGridWorldEnv(potential="bfs_optimal"), mode="eb_aprp", shaping_coef=1.0,
+                              loss_type="bipo_chi2_rb"), [0, 1])
+    assert all(np.isfinite(np.asarray(v_)).all() for v_ in m.values())
+
+
 if __name__ == "__main__":
-    import traceback
-    fails = 0
-    for name, f in list(globals().items()):
-        if not (name.startswith("test_") and callable(f)):
-            continue
-        cases = [()]
-        if hasattr(f, "_params"):
-            n, vals = f._params
-            cases = [v if len(n) > 1 else (v,) for v in vals]
-        for c in cases:
-            try:
-                f(*c); print("PASS", name)
-            except Exception:
-                fails += 1; print("FAIL", name); traceback.print_exc()
-    print("failures:", fails); sys.exit(fails > 0)
+    try:
+        from _minipytest import run_all
+    except ImportError:
+        raise SystemExit("run with pytest")
+    run_all(globals())
