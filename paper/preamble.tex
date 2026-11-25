@@ -1,0 +1,60 @@
+% Conference-style two-column preamble.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,includehead,
+  textwidth=6.75in,textheight=9.0in,columnsep=0.25in,
+  top=1.0in,left=0.875in,headheight=12pt,headsep=0.25in]{geometry}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
+% amssymb symbols are provided by newtxmath (loading amssymb clashes)
+\usepackage{microtype}
+\usepackage{booktabs,multirow}
+\usepackage{mathtools,bm}
+\let\openbox\relax
+\usepackage{amsthm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[C]{\small Baseline Non-Invariance and Potential Leakage in PPO}
+\fancyfoot[C]{\thepage}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\crefname{assumption}{Assumption}{Assumptions}
+
+% Math macros
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\chisq}{\chi^2}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\BIPO}{\textsc{BIPO}}
+\newcommand{\APRP}{\textsc{APRP}}
+\newcommand{\SPO}{\textsc{SPO}}
+\newcommand{\PPO}{\textsc{PPO}}
