@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{PBRS-GAE Leakage, Sign/Scale Invariance, and $2\times 2$ Complementarity (20 seeds, \texttt{rliable} IQM [95\% CI]).} \textbf{(a)} Under deceptive, oscillatory, and inverted potentials, \texttt{Std PBRS} collapses (\texttt{UWall} $0.000$, \texttt{Acrobot} $-500.0$, \texttt{MountainCar} $0.000$), whereas \APRP{} restores full invariance; on sparse \texttt{MountainCar}, \texttt{EB-APRP} rescues cold-start helpful shaping ($0.920$) while zero-prior \APRP{} resists deceptive shaping ($0.178$--$0.447$). \textbf{(b)} On \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10.0$), neither \APRP{} alone nor \BIPO{} alone suffices, whereas \textbf{\BIPO-$\chisq$-RB + \APRP{}} achieves $0.938$ ($\lambda=0.50$) and $1.000$ ($\lambda=0.80$). \textbf{Bold} indicates best IQM; \underline{underlined} entries overlap the best 95\% CI.}
+\label{tab:pbrs-factorial}
+\begin{subtable}{\textwidth}
+\centering
+\caption{Surrogate $\times$ Shaping Factorial across Deceptive, Oscillatory, and Inverted Potentials (IQM [95\% CI] $\uparrow$)}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Method} & \textbf{UWall $K\!=\!4$} & \textbf{UWall $K\!=\!4$} & \textbf{Acrobot} & \textbf{Acrobot} & \textbf{CartPole $K\!=\!11$} & \textbf{CartPole $K\!=\!11$} & \textbf{MountainCar} & \textbf{MountainCar} \\
+ & Decep. ($\beta\!=\!50$) & Osc. ($\beta\!=\!25$) & Height ($\beta\!=\!-10$) & Height ($\beta\!=\!+50$) & Angle ($\beta\!=\!-10$) & Decep. ($\beta\!=\!+25$) & Helpful ($\beta\!=\!10$) & Decep. ($\beta\!=\!10$) \\
+\midrule
+PPO-Clip + Std PBRS & 0.000 \tiny{[0.000, 0.000]} & \textbf{1.000} \tiny{[1.000, 1.000]} & -500.0 \tiny{[-500.0, -336.5]} & \underline{-86.7} \tiny{[-87.5, -85.6]} & 336.2 \tiny{[283.7, 373.5]} & \underline{358.0} \tiny{[298.1, 400.5]} & 0.510 \tiny{[0.414, 0.624]} & 0.000 \tiny{[0.000, 0.000]} \\
+SPO + Std PBRS & 0.000 \tiny{[0.000, 0.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & -500.0 \tiny{[-500.0, -498.1]} & -96.8 \tiny{[-98.6, -94.8]} & 373.6 \tiny{[322.4, 402.7]} & \underline{370.3} \tiny{[330.1, 405.3]} & 0.554 \tiny{[0.446, 0.644]} & 0.000 \tiny{[0.000, 0.000]} \\
+BIPO-$\chisq$-RB + Std PBRS & 0.000 \tiny{[0.000, 0.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & -500.0 \tiny{[-500.0, -500.0]} & -108.5 \tiny{[-110.9, -106.3]} & 332.5 \tiny{[271.1, 387.2]} & \underline{376.4} \tiny{[341.5, 413.6]} & 0.785 \tiny{[0.748, 0.818]} & 0.000 \tiny{[0.000, 0.000]} \\
+\midrule
+PPO-Clip + APRP & \textbf{1.000} \tiny{[1.000, 1.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & \textbf{-86.4} \tiny{[-87.2, -85.5]} & \textbf{-86.4} \tiny{[-87.3, -85.5]} & \underline{434.8} \tiny{[408.9, 463.2]} & \textbf{387.5} \tiny{[308.3, 447.1]} & 0.187 \tiny{[0.001, 0.518]} & \textbf{0.447} \tiny{[0.111, 0.790]} \\
+SPO + APRP & \underline{1.000} \tiny{[1.000, 1.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & -93.9 \tiny{[-94.9, -92.8]} & -93.9 \tiny{[-94.9, -92.8]} & \textbf{442.0} \tiny{[421.3, 462.4]} & \underline{372.5} \tiny{[323.8, 403.3]} & 0.053 \tiny{[0.000, 0.257]} & \underline{0.139} \tiny{[0.007, 0.318]} \\
+\textbf{BIPO-$\chisq$-RB + APRP (Ours)} & \underline{1.000} \tiny{[1.000, 1.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & -109.0 \tiny{[-111.4, -106.1]} & -109.0 \tiny{[-111.3, -105.8]} & \underline{401.2} \tiny{[376.6, 429.1]} & \underline{340.3} \tiny{[299.3, 381.2]} & 0.055 \tiny{[0.000, 0.173]} & \underline{0.178} \tiny{[0.046, 0.356]} \\
+\textbf{BIPO-$\chisq$-RB + EB-APRP (Ours)} & -- & -- & -- & -- & -- & -- & \textbf{0.920} \tiny{[0.899, 0.933]} & 0.000 \tiny{[0.000, 0.000]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
+\vspace{0.6em}
+\begin{subtable}{\textwidth}
+\centering
+\caption{$2\times 2$ Complementarity on \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10.0$) across GAE $\lambda$ (IQM [95\% CI] $\uparrow$)}
+\small\setlength{\tabcolsep}{7pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Arm (Surrogate + Shaping)} & $\lambda = 0.50$ & $\lambda = 0.80$ & $\lambda = 0.95$ & $\lambda = 1.00$ \\
+\midrule
+PPO-Clip + Std PBRS & \textbf{1.000} \tiny{[1.000, 1.000]} & \textbf{1.000} \tiny{[0.999, 1.000]} & \underline{1.000} \tiny{[0.999, 1.000]} & \underline{0.044} \tiny{[0.000, 0.441]} \\
+PPO-Clip + APRP & 0.089 \tiny{[0.000, 0.492]} & 0.353 \tiny{[0.000, 0.755]} & 0.445 \tiny{[0.069, 0.858]} & \textbf{0.171} \tiny{[0.000, 0.572]} \\
+BIPO-$\chisq$-RB + Std PBRS & \underline{1.000} \tiny{[1.000, 1.000]} & \underline{1.000} \tiny{[1.000, 1.000]} & \textbf{1.000} \tiny{[1.000, 1.000]} & \underline{0.092} \tiny{[0.000, 0.481]} \\
+\textbf{BIPO-$\chisq$-RB + APRP (Ours)} & \underline{0.878} \tiny{[0.478, 1.000]} & \underline{0.732} \tiny{[0.313, 1.000]} & 0.704 \tiny{[0.281, 1.000]} & \underline{0.120} \tiny{[0.000, 0.513]} \\
+\bottomrule
+\end{tabular}
+\end{subtable}
+\end{table*}

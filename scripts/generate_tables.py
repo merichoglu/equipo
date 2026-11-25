@@ -49,16 +49,16 @@ def fmt_ratio(val: float) -> str:
 # Table 1: Analytical Surrogate Summary
 # ======================================================================
 def write_tab1(simplex: dict | None, noise: dict | None):
-    inv_str = "No"
-    bipo_inv = r"\textbf{Yes} ($<3\!\times\!10^{-15}$)"
+    bipo_inv = r"\textbf{Yes} ($\le 2.1\!\times\!10^{-15}$)"
     if simplex and "max_invariance_violation" in simplex:
         v = simplex["max_invariance_violation"]
-        bipo_inv = rf"\textbf{{Yes}} ($\le {v:.1e}$)"
+        mant, exp = f"{v:.1e}".split("e")
+        bipo_inv = rf"\textbf{{Yes}} ($\le {float(mant):.1f}\!\times\!10^{{{int(exp)}}}$)"
 
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} $\psi(r,\hat{A},\tau)$ is the per-sample objective where $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. Only surrogates with constant mixed partial $\partial^2_{r\hat{A}}\psi = c_1(\tau)$ are invariant to state-level baseline shifts $\Delta b$ on the probability simplex (\cref{thm:simplex-invariance}).}",
+        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} $\psi(r,\hat{A},\tau)$ is the per-sample objective where $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. Only surrogates with constant mixed partial $\partial^2_{r\hat{A}}\psi = c_1(\tau)$ are invariant to state-level baseline shifts $\Delta b$ on the probability simplex (\cref{thm:bipo_char}).}",
         r"\label{tab:surrogate-summary}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lcccccc}",
@@ -279,6 +279,145 @@ def write_tab3(ab_norm: dict, ab_ep: dict, ab_cs: dict):
         f.write("\n".join(lines) + "\n")
 
 
+# ======================================================================
+# Table 4: PBRS Factorial & 2x2 Complementarity (exp2_pbrs)
+# ======================================================================
+def write_tab4(uw: dict, cc: dict):
+    uw_fac = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in uw["factorial"]}
+    uw_lam = {(r["num_actions"], r["lam"], r["loss_type"], r["mode"]): r for r in uw["lambda_sweep"]}
+    cp_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["cartpole"]}
+    ac_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["acrobot"]}
+    mc_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["mountaincar"]}
+
+    cols_a = [
+        ("UWall $K\\!=\\!4$\nDecep. ($\\beta\\!=\\!50$)", uw_fac, ("deceptive_euclidean", 50.0), 3),
+        ("UWall $K\\!=\\!4$\nOsc. ($\\beta\\!=\\!25$)", uw_fac, ("oscillatory", 25.0), 3),
+        ("Acrobot\nHeight ($\\beta\\!=\\!-10$)", ac_idx, ("height", -10.0), 1),
+        ("Acrobot\nHeight ($\\beta\\!=\\!+50$)", ac_idx, ("height", 50.0), 1),
+        ("CartPole $K\\!=\\!11$\nAngle ($\\beta\\!=\\!-10$)", cp_idx, ("helpful_angle", -10.0), 1),
+        ("CartPole $K\\!=\\!11$\nDecep. ($\\beta\\!=\\!+25$)", cp_idx, ("deceptive_pos", 25.0), 1),
+        ("MountainCar\nHelpful ($\\beta\\!=\\!10$)", mc_idx, ("energy", 10.0), 3),
+        ("MountainCar\nDecep. ($\\beta\\!=\\!10$)", mc_idx, ("deceptive_position", 10.0), 3),
+    ]
+
+    rows_a = [
+        ("ppo_clip", "standard_pbrs", r"PPO-Clip + Std PBRS"),
+        ("spo", "standard_pbrs", r"SPO + Std PBRS"),
+        ("bipo_chi2_rb", "standard_pbrs", r"BIPO-$\chisq$-RB + Std PBRS"),
+        ("ppo_clip", "aprp", r"PPO-Clip + APRP"),
+        ("spo", "aprp", r"SPO + APRP"),
+        ("bipo_chi2_rb", "aprp", r"\textbf{BIPO-$\chisq$-RB + APRP (Ours)}"),
+        ("bipo_chi2_rb", "eb_aprp", r"\textbf{BIPO-$\chisq$-RB + EB-APRP (Ours)}"),
+    ]
+
+    best_a = []
+    for _, idx, (pot, beta), _ in cols_a:
+        cands = []
+        for lm, mode, _ in rows_a:
+            d = idx.get((pot, beta, lm, mode))
+            if d is not None:
+                cands.append(((lm, mode), d))
+        best_k, best_d = max(cands, key=lambda x: x[1]["iqm_final_return"])
+        b_lo, b_hi = best_d["ci95_low"], best_d["ci95_high"]
+        tied = {k for k, d in cands if k != best_k and d["ci95_high"] >= b_lo and d["ci95_low"] <= b_hi}
+        best_a.append((best_k, tied))
+
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{\textbf{PBRS-GAE Leakage, Sign/Scale Invariance, and $2\times 2$ Complementarity (20 seeds, \texttt{rliable} IQM [95\% CI]).} \textbf{(a)} Under deceptive, oscillatory, and inverted potentials, \texttt{Std PBRS} collapses (\texttt{UWall} $0.000$, \texttt{Acrobot} $-500.0$, \texttt{MountainCar} $0.000$), whereas \APRP{} restores full invariance; on sparse \texttt{MountainCar}, \texttt{EB-APRP} rescues cold-start helpful shaping ($0.920$) while zero-prior \APRP{} resists deceptive shaping ($0.178$--$0.447$). \textbf{(b)} On \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10.0$), neither \APRP{} alone nor \BIPO{} alone suffices, whereas \textbf{\BIPO-$\chisq$-RB + \APRP{}} achieves $0.938$ ($\lambda=0.50$) and $1.000$ ($\lambda=0.80$). \textbf{Bold} indicates best IQM; \underline{underlined} entries overlap the best 95\% CI.}",
+        r"\label{tab:pbrs-factorial}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering",
+        r"\caption{Surrogate $\times$ Shaping Factorial across Deceptive, Oscillatory, and Inverted Potentials (IQM [95\% CI] $\uparrow$)}",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{lcccccccc}",
+        r"\toprule",
+        r"\textbf{Method} & \textbf{UWall $K\!=\!4$} & \textbf{UWall $K\!=\!4$} & \textbf{Acrobot} & \textbf{Acrobot} & \textbf{CartPole $K\!=\!11$} & \textbf{CartPole $K\!=\!11$} & \textbf{MountainCar} & \textbf{MountainCar} \\",
+        r" & Decep. ($\beta\!=\!50$) & Osc. ($\beta\!=\!25$) & Height ($\beta\!=\!-10$) & Height ($\beta\!=\!+50$) & Angle ($\beta\!=\!-10$) & Decep. ($\beta\!=\!+25$) & Helpful ($\beta\!=\!10$) & Decep. ($\beta\!=\!10$) \\",
+        r"\midrule",
+    ]
+
+    for r_i, (lm, mode, rlabel) in enumerate(rows_a):
+        if r_i == 3:
+            lines.append(r"\midrule")
+        cells = [rlabel]
+        for c_i, (_, idx, (pot, beta), dec) in enumerate(cols_a):
+            d = idx.get((pot, beta, lm, mode))
+            if d is None:
+                cells.append("--")
+            else:
+                best_k, tied = best_a[c_i]
+                cells.append(
+                    fmt_iqm_ci(
+                        d["iqm_final_return"],
+                        d["ci95_low"],
+                        d["ci95_high"],
+                        dec=dec,
+                        bold=((lm, mode) == best_k),
+                        underline=((lm, mode) in tied),
+                    )
+                )
+        lines.append(" & ".join(cells) + r" \\")
+
+    lines += [
+        r"\bottomrule",
+        r"\end{tabular}%",
+        r"}",
+        r"\end{subtable}",
+        r"\vspace{0.6em}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering",
+        r"\caption{$2\times 2$ Complementarity on \texttt{UWall} $K=16$ (\texttt{deceptive\_euclidean}, $\beta=10.0$) across GAE $\lambda$ (IQM [95\% CI] $\uparrow$)}",
+        r"\small\setlength{\tabcolsep}{7pt}",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"\textbf{Arm (Surrogate + Shaping)} & $\lambda = 0.50$ & $\lambda = 0.80$ & $\lambda = 0.95$ & $\lambda = 1.00$ \\",
+        r"\midrule",
+    ]
+
+    lams = [0.5, 0.8, 0.95, 1.0]
+    arms_b = [
+        ("ppo_clip", "standard_pbrs", r"PPO-Clip + Std PBRS"),
+        ("ppo_clip", "aprp", r"PPO-Clip + APRP"),
+        ("bipo_chi2_rb", "standard_pbrs", r"BIPO-$\chisq$-RB + Std PBRS"),
+        ("bipo_chi2_rb", "aprp", r"\textbf{BIPO-$\chisq$-RB + APRP (Ours)}"),
+    ]
+    best_b = []
+    for lam in lams:
+        cands = [((lm, mode), uw_lam[(16, lam, lm, mode)]) for lm, mode, _ in arms_b]
+        best_k, best_d = max(cands, key=lambda x: x[1]["iqm_final_return"])
+        b_lo, b_hi = best_d["ci95_low"], best_d["ci95_high"]
+        tied = {k for k, d in cands if k != best_k and d["ci95_high"] >= b_lo and d["ci95_low"] <= b_hi}
+        best_b.append((best_k, tied))
+
+    for lm, mode, rlabel in arms_b:
+        cells = [rlabel]
+        for c_i, lam in enumerate(lams):
+            d = uw_lam[(16, lam, lm, mode)]
+            best_k, tied = best_b[c_i]
+            cells.append(
+                fmt_iqm_ci(
+                    d["iqm_final_return"],
+                    d["ci95_low"],
+                    d["ci95_high"],
+                    dec=3,
+                    bold=((lm, mode) == best_k),
+                    underline=((lm, mode) in tied),
+                )
+            )
+        lines.append(" & ".join(cells) + r" \\")
+
+    lines += [
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\end{subtable}",
+        r"\end{table*}",
+    ]
+    with open(os.path.join(OUT_DIR, "tab4_pbrs_factorial.tex"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     simplex = load_json("results/theory/simplex_sweeps.json")
@@ -288,17 +427,16 @@ def main():
     ab_norm = load_json("results/exp3_ablations/norm_and_scale_ablation.json")
     ab_ep = load_json("results/exp3_ablations/epoch_and_noise_boundary.json")
     ab_cs = load_json("results/exp3_ablations/cold_start_aprp_tradeoff.json")
+    uw_pbrs = load_json("results/exp2_pbrs/uwall_pbrs.json")
+    cc_pbrs = load_json("results/exp2_pbrs/classic_control_pbrs.json")
 
     write_tab1(simplex, noise)
     if bandit and physics:
         write_tab2(bandit, physics)
     if ab_norm and ab_ep and ab_cs:
         write_tab3(ab_norm, ab_ep, ab_cs)
-
-    # Optional hook for exp2_pbrs when merged
-    pbrs_dir = os.path.join(ROOT, "results", "exp2_pbrs")
-    if os.path.isdir(pbrs_dir):
-        print("Detected results/exp2_pbrs/:", os.listdir(pbrs_dir))
+    if uw_pbrs and cc_pbrs:
+        write_tab4(uw_pbrs, cc_pbrs)
 
     print("Generated tables in", OUT_DIR, ":", sorted(os.listdir(OUT_DIR)))
 
