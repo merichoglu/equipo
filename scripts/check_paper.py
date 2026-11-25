@@ -16,7 +16,7 @@ BANNED = [
     r"in the ever-evolving", r"navigate the complexit", r"unlock(?:s|ing)? the (?:power|potential)",
     r"leverag(?:e|es|ed|ing)", r"furthermore,", r"moreover,", r"notably,", r"in conclusion,",
 ]
-MAX_EMDASH = 3  # '---' occurrences per file
+MAX_EMDASH = 1  # '---' and U+2014 occurrences per file
 
 
 def strip_comments(line):
@@ -78,12 +78,12 @@ def main():
         dashes = 0
         for i, line in enumerate(text.splitlines(), 1):
             code = strip_comments(line)
-            dashes += code.count("---")
+            dashes += code.count("---") + code.count("\u2014")
             for rx, p in pats:
                 if rx.search(code):
                     problems.append(f"slop {tex.name}:{i}: /{p}/ -> {code.strip()[:70]}")
         if dashes > MAX_EMDASH:
-            problems.append(f"slop {tex.name}: {dashes} em-dashes '---' (max {MAX_EMDASH})")
+            problems.append(f"slop {tex.name}: {dashes} em-dashes ('---' or U+2014, max {MAX_EMDASH})")
 
     print("\n".join(info))
     if problems:

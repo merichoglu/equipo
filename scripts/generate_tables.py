@@ -284,7 +284,7 @@ def write_tab3(ab_norm: dict, ab_ep: dict, ab_cs: dict):
 # ======================================================================
 def write_tab4(uw: dict, cc: dict):
     uw_fac = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in uw["factorial"]}
-    uw_lam = {(r["num_actions"], r["lam"], r["loss_type"], r["mode"]): r for r in uw["lambda_sweep"]}
+    uw_lam = {(r["num_actions"], r["lam"], r["loss_type"], r["mode"]): r for r in uw["lambda_sweep"] if r["potential"] == "deceptive_euclidean"}
     cp_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["cartpole"]}
     ac_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["acrobot"]}
     mc_idx = {(r["potential"], r["beta"], r["loss_type"], r["mode"]): r for r in cc["mountaincar"]}
