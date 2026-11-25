@@ -1,0 +1,46 @@
+\documentclass[10pt,twocolumn]{article}
+\input{preamble}
+
+\title{Baseline Non-Invariance and Potential Leakage\\in Proximal Policy Optimization}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Abstract placeholder. Policy-gradient theory treats baselines and potential-based shaping as harmless, yet clipped surrogates such as \PPO{} are not invariant to either. This draft is a layout scaffold.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+Proximal methods~\citep{schulman2017ppo} descend from natural gradients~\citep{kakade2001natural} and trust regions~\citep{schulman2015trpo}. Baselines~\citep{williams1992reinforce,greensmith2004variance} and shaping~\citep{ng1999policy} leave the unclipped gradient unbiased.
+
+\section{Related Work}\label{sec:related}
+Placeholder.
+
+\section{Preliminaries}\label{sec:prelim}
+Let $\KL(\pi\|\pi')$ denote the Kullback--Leibler divergence and $\clip(x,1-\epsilon,1+\epsilon)$ the clipping operator.
+
+\section{Method}\label{sec:method}
+Placeholder.
+
+\section{Theory}\label{sec:theory}
+\begin{theorem}\label{thm:placeholder}
+Placeholder statement.
+\end{theorem}
+\begin{proof}
+Placeholder.
+\end{proof}
+
+\section{Experiments}\label{sec:exp}
+Placeholder.
+
+\section{Conclusion}\label{sec:conclusion}
+Placeholder.
+
+\label{endofbody}
+\clearpage
+\bibliographystyle{abbrvnat}
+\bibliography{references}
+
+\end{document}
