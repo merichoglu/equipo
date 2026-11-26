@@ -1,0 +1,62 @@
+{
+  "eps": 0.2,
+  "K": 4,
+  "results": {
+    "bipo_chi2": {
+      "is_smooth_c2": true,
+      "is_decoupled": true,
+      "max_simplex_invariance_residual": 1.7763568394002505e-15,
+      "fd_quotient_spread": 2.6645352591003757e-14,
+      "cauchy_additivity_residual": 4.440892098500626e-16,
+      "baseline_invariant": true
+    },
+    "bipo_kl": {
+      "is_smooth_c2": true,
+      "is_decoupled": true,
+      "max_simplex_invariance_residual": 1.7763568394002505e-15,
+      "fd_quotient_spread": 1.7763568394002505e-14,
+      "cauchy_additivity_residual": 8.881784197001252e-16,
+      "baseline_invariant": true
+    },
+    "bipo_l1_nonsmooth": {
+      "is_smooth_c2": false,
+      "is_decoupled": true,
+      "max_simplex_invariance_residual": 2.6645352591003757e-15,
+      "fd_quotient_spread": 1.3322676295501878e-14,
+      "cauchy_additivity_residual": 8.881784197001252e-16,
+      "baseline_invariant": true
+    },
+    "bipo_huber_nonsmooth": {
+      "is_smooth_c2": false,
+      "is_decoupled": true,
+      "max_simplex_invariance_residual": 1.7763568394002505e-15,
+      "fd_quotient_spread": 1.7763568394002505e-14,
+      "cauchy_additivity_residual": 4.440892098500626e-16,
+      "baseline_invariant": true
+    },
+    "ppo_clip": {
+      "is_smooth_c2": false,
+      "is_decoupled": false,
+      "max_simplex_invariance_residual": 1.6993686087562923,
+      "fd_quotient_spread": 2.500000000000009,
+      "cauchy_additivity_residual": 1.9984014443252818e-15,
+      "baseline_invariant": false
+    },
+    "spo": {
+      "is_smooth_c2": false,
+      "is_decoupled": false,
+      "max_simplex_invariance_residual": 14.509120285663519,
+      "fd_quotient_spread": 20.31249999999999,
+      "cauchy_additivity_residual": 0.0,
+      "baseline_invariant": false
+    },
+    "huber_coupled_clip": {
+      "is_smooth_c2": false,
+      "is_decoupled": false,
+      "max_simplex_invariance_residual": 16.420048123532037,
+      "fd_quotient_spread": 25.00000000000005,
+      "cauchy_additivity_residual": 4.440892098500626e-16,
+      "baseline_invariant": false
+    }
+  }
+}
