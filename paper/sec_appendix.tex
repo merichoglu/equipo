@@ -1,0 +1,79 @@
+\section{Proofs for Section 4: Water-Filling Optima}\label{app:thm1}
+
+\begin{proof}[Proof of \cref{thm:simplex_regimes}]
+Fix $\hat{A}_a$ and view $\psi_{\mathrm{PPO}}(r_a,\hat{A}_a)$ as a function of $r_a\ge0$. If $\hat{A}_a>0$ it equals $\hat{A}_a\min(r_a,1+\epsilon)$: concave, slope $\hat{A}_a$ on $[0,1+\epsilon]$ and $0$ beyond. If $\hat{A}_a<0$ it equals $\hat{A}_a\max(r_a,1-\epsilon)$: concave, slope $0$ on $[0,1-\epsilon)$ and $\hat{A}_a$ beyond. If $\hat{A}_a=0$ it vanishes. Thus $\sum_a\pi_{\mathrm{old}}(a)\psi_{\mathrm{PPO}}(r_a,\hat{A}_a)$ is a separable concave piecewise-linear program under the single budget $\sum_a\pi_{\mathrm{old}}(a)r_a=1$, $r\ge0$, and greedy water-filling in decreasing slope order is optimal.
+
+\emph{Negative shift.} Here all $\hat{A}_a<0$. Mass placed with $r_a\le1-\epsilon$ is free, and the total free mass is $\sum_a\pi_{\mathrm{old}}(a)(1-\epsilon)=1-\epsilon$. The remaining $\epsilon$ must go above $1-\epsilon$ at slope $\hat{A}_a$; the least negative slope is $\hat{A}_{a^*}$ with $a^*\in\argmax A$, so $\pi_{\mathrm{old}}(a^*)r^*(a^*)=\pi_{\mathrm{old}}(a^*)(1-\epsilon)+\epsilon$, which is~\eqref{eq:regime1_ratio}. Uniform $\pi_{\mathrm{old}}$ gives $1+(K-1)\epsilon$.
+
+\emph{Intermediate shift.} Actions with $0<A_a<-\Delta b$ have $\hat{A}_a<0$, hence slope $0$ below $1-\epsilon$ and $\hat{A}_a$ above. Positive-slope segments of other actions (and higher negative slopes) are exhausted first, so mass above $1-\epsilon$ is never placed on $a$ below the threshold, and $r_a^*=1-\epsilon$.
+
+\emph{Positive shift.} All slopes are positive up to $1+\epsilon$ and zero beyond, so water-filling sets $r_a=1+\epsilon$ in decreasing order of $\hat{A}_a$ until the budget is exhausted. Under uniform $\pi_{\mathrm{old}}$ each saturated action uses mass $(1+\epsilon)/K$, so $\lfloor K/(1+\epsilon)\rfloor$ actions saturate, at most one receives a remainder, and $K-\lceil K/(1+\epsilon)\rceil=\lfloor K\epsilon/(1+\epsilon)\rfloor$ receive $0$. This is $\ge1$ iff $K\ge1+1/\epsilon$.
+
+\emph{\SPO.} For $\hat{A}_a\ne0$, $\psi_{\mathrm{SPO}}$ is strictly concave in $r_a$. For $\hat{A}_a<0$, stationarity with multiplier $\nu$ gives $\hat{A}_a+\tfrac{\hat{A}_a}{\epsilon}(r_a-1)=\nu$, i.e. $r_a^*=1-\epsilon+\epsilon\nu/\hat{A}_a$, and the budget gives $\nu=(\sum_a\pi_{\mathrm{old}}(a)/\hat{A}_a)^{-1}$. As $\Delta b\to(-A_1)^-$, $\hat{A}_1\to0^-$ and $\nu=\hat{A}_1/\pi_{\mathrm{old}}(1)+O(\hat{A}_1^2)\to0$, so $r_a^*\to1-\epsilon$ for $a\ne1$ and $r_1^*\to1+\epsilon(1-\pi_{\mathrm{old}}(1))/\pi_{\mathrm{old}}(1)$. As $|\Delta b|\to\infty$, $\hat{A}_a=\Delta b(1+A_a/\Delta b)$ yields $\nu=\Delta b+\bar{A}+O(|\Delta b|^{-1})$ and $r_a^*-1=\epsilon(\bar{A}-A_a)/\Delta b+O(|\Delta b|^{-2})$ in both the negative and positive regimes, with $\bar{A}=\sum_a\pi_{\mathrm{old}}(a)A_a$.
+\end{proof}
+
+\section{Proofs for Section 4: Finite-Step Drift and Noise}\label{app:finite_sgd}
+
+\begin{proof}[Proof of \cref{prop:finite_sgd}]
+Let $\pi=\operatorname{softmax}(z)$ and let $\mathcal{A}_{\mathrm{act}}$ be the actions whose clipped term has nonzero ratio-gradient (not [$\hat{A}_a>0$ and $r_a>1+\epsilon$] and not [$\hat{A}_a<0$ and $r_a<1-\epsilon$]). Since $\pi_{\mathrm{old}}(a)r_a=\pi_a$ and $\partial\pi_a/\partial z_j=\pi_a(\mathbf{1}[a=j]-\pi_j)$,
+\begin{multline*}
+\frac{\partial\mathcal{L}^{\mathrm{PPO}}_s}{\partial z_j}=\sum_{a\in\mathcal{A}_{\mathrm{act}}}\hat{A}_a\pi_a(\mathbf{1}[a=j]-\pi_j)\\=\pi_j\hat{A}_j\mathbf{1}[j\in\mathcal{A}_{\mathrm{act}}]-\pi_j\sum_{a\in\mathcal{A}_{\mathrm{act}}}\pi_a\hat{A}_a .
+\end{multline*}
+Replacing $\hat{A}$ by $\hat{A}+\Delta b\mathbf{1}$ changes this by $\Delta b\,\pi_j\bigl(\mathbf{1}[j\in\mathcal{A}_{\mathrm{act}}]-M_{\mathrm{act}}\bigr)$, which is~\eqref{eq:logit_bias}, provided the active set does not change (it can change only through $r$, which is the same for both advantages at a given iterate). On epoch 1, $r=\mathbf{1}\in(1-\epsilon,1+\epsilon)$ so every action is active, $M_{\mathrm{act}}=1$ and the bias vanishes. If $0<M_{\mathrm{act}}<1$, the vector $\mathbf{1}_{\mathcal{A}_{\mathrm{act}}}-M_{\mathrm{act}}\mathbf{1}$ has strictly positive entries on active and strictly negative entries on inactive actions, so for $\Delta b\ne0$ the bias is nonzero. The statement holds for the iterates of any optimizer that follows the gradient direction on epoch 1; later iterates differ between $\Delta b$ values, so the bound is a per-iterate gradient statement. Numerical values (\texttt{finite\_sgd\_bridge.json}: analytic and finite-difference gradients agree to $9\times10^{-10}$; epoch-1 drift $1.5\times10^{-16}$) confirm it.
+\end{proof}
+
+\section{Proof of the Noise Drift}\label{app:noise}
+
+\begin{proof}[Proof of \cref{prop:noise_drift}]
+On $[1-\epsilon,1+\epsilon]$ the clip is inactive, $\psi_{\mathrm{PPO}}=r\hat{A}$, and $\E[\hat{A}]=A_a$. For $r>1+\epsilon$, $\psi_{\mathrm{PPO}}=(1+\epsilon)\hat{A}+(r-1-\epsilon)\hat{A}\mathbf{1}\{\hat{A}<0\}$. With $\hat{A}=A_a+\xi_a$, $\E[\hat{A}\mathbf{1}\{\hat{A}<0\}]=A_a\Phi_{\mathcal{N}}(-A_a/\sigma_a)-\sigma_a\phi(A_a/\sigma_a)$. For $r<1-\epsilon$, $\psi_{\mathrm{PPO}}=(1-\epsilon)\hat{A}+(r-1+\epsilon)\hat{A}\mathbf{1}\{\hat{A}>0\}$ and $\E[\hat{A}\mathbf{1}\{\hat{A}>0\}]=A_a\Phi_{\mathcal{N}}(A_a/\sigma_a)+\sigma_a\phi(A_a/\sigma_a)$. In both cases $\E\psi_{\mathrm{PPO}}=c_rA_a+(r-c_r)\,m_\pm$ with $c_r=\clip(r,1-\epsilon,1+\epsilon)$ and $m_\pm$ the corresponding mean above. At $A_a=0$, $m_+=-\sigma_a\phi(0)$ and $m_-=+\sigma_a\phi(0)$, which are the slopes in $r$.
+\end{proof}
+
+\section{Proof of the PBRS--GAE Identity}\label{app:pbrs}
+
+\begin{proof}[Proof of \cref{thm:pbrs_gae}]
+The shaped residual is $\tilde{\delta}_{t+l}=\delta_{t+l}+\beta\gamma\Phi_{t+l+1}-\beta\Phi_{t+l}$, writing $\Phi_k=\Phi(s_k)$ and $\delta$ for the residual computed with the same critic $\tilde{V}_\psi$ on raw rewards. Multiply by $(\gamma\lambda)^l$ and sum over $0\le l\le H-1$:
+\begin{align*}
+\sum_{l=0}^{H-1}(\gamma\lambda)^l(\gamma\Phi_{t+l+1}-\Phi_{t+l})
+&=-\Phi_t+\gamma(\gamma\lambda)^{H-1}\Phi_{t+H}\\
+&\quad+\gamma(1-\lambda)\sum_{l=0}^{H-2}(\gamma\lambda)^l\Phi_{t+l+1},
+\end{align*}
+because for $0\le l\le H-2$ the coefficient of $\Phi_{t+l+1}$ is $\gamma(\gamma\lambda)^l-(\gamma\lambda)^{l+1}=\gamma(1-\lambda)(\gamma\lambda)^l$, while $\Phi_t$ has coefficient $-1$ and $\Phi_{t+H}$ has $\gamma(\gamma\lambda)^{H-1}$. Multiplying by $\beta$ gives the finite-horizon identity; letting $H\to\infty$ (with $\gamma\lambda<1$, bounded $\Phi$) gives~\eqref{eq:pbrs_gae_inf}. For a critic $\tilde{V}_\psi=V^\pi+\Delta V$ one has $A^{\mathrm{GAE}}_t(\tilde{V}_\psi)-A^{\mathrm{GAE}}_t(V^\pi)=\sum_l(\gamma\lambda)^l(\gamma\Delta V_{t+l+1}-\Delta V_{t+l})$, and the same telescoping applied to $\Delta V=-\alpha\beta\Phi+e$ cancels an $\alpha$ fraction of the potential terms, leaving $(1-\alpha)\beta\gamma(1-\lambda)\sum_l(\gamma\lambda)^l\Phi_{t+l+1}$ and the state offset $(1-\alpha)\beta\Phi_t$ (up to the error part $e$). The offset has zero expectation under $\nabla_\theta\log\pi_\theta$ for the unclipped gradient but not for \PPO-Clip or \SPO.
+\end{proof}
+
+\section{Proofs for Section 4: Characterization and Rao-Blackwellization}\label{app:char}
+
+\begin{proof}[Proof of \cref{thm:bipo_char}]
+\emph{Sufficiency.} Under~\eqref{eq:bipo_decomp},
+$\mathcal{L}_s(\pi;\hat{A}+\Delta b\mathbf{1})-\mathcal{L}_s(\pi;\hat{A})=c_1\Delta b\sum_a\pi_{\mathrm{old}}(a)r_a+\sum_a\pi_{\mathrm{old}}(a)[c_2(\hat{A}_a+\Delta b)-c_2(\hat{A}_a)]$. Since $\sum_a\pi_{\mathrm{old}}(a)r_a=1$ the difference does not depend on $\pi$.
+
+\emph{Necessity (no differentiability).} Write $g(r,x,\delta)=\psi(r,x+\delta,\tau)-\psi(r,x,\tau)$ (continuous; $\tau$ fixed). Invariance says $\sum_a\pi_{\mathrm{old}}(a)g(r_a,x_a,\delta)$ is the same for all $r$ with $\sum_a\pi_{\mathrm{old}}(a)r_a=1$. Substitute masses $m_a=\pi_{\mathrm{old}}(a)r_a$: with $h_a(m)=\pi_{\mathrm{old}}(a)\,g(m/\pi_{\mathrm{old}}(a),x_a,\delta)$ we get $\sum_ah_a(m_a)=C$ on $\{m>0,\sum m_a=1\}$.
+
+\emph{Step 1 (affine in $r$).} Since $K\ge3$, hold $m_4,\dots,m_K$ fixed and vary $(m_1,m_2,m_3)$ on a simplex of total mass $s$. Then $h_1(m_1)+h_2(m_2)+h_3(s-m_1-m_2)=\mathrm{const}$. Shifting $m_1\to m_1+d$ and $m_2$ fixed changes $h_3$'s argument by $-d$, so $h_3(u)-h_3(u-d)=h_1(m_1+d)-h_1(m_1)$ for all admissible $u$; the right side does not depend on $u$, so $\Delta_dh_3(u)$ is independent of $u$. A continuous function whose increments are independent of the base point satisfies Cauchy's equation $\varphi(d+d')=\varphi(d)+\varphi(d')$ and is therefore linear, so each $h_a$ is affine. Hence, for fixed $(x,\delta)$, $g(r,x,\delta)=p(x,\delta)+q(x,\delta)\,r$ (the $\pi_{\mathrm{old}}$-dependence cancels because $g$ itself does not involve $\pi_{\mathrm{old}}$).
+
+\emph{Step 2 (slope independent of $x$).} Plug the affine form back: $\sum_a\pi_{\mathrm{old}}(a)q(x_a,\delta)r_a$ must be constant over the budget set, which forces $q(x_a,\delta)$ to take the same value for all $a$ and all $x$; thus $q(x,\delta)=q(\delta)$.
+
+\emph{Step 3 (Cauchy).} From $g(r,x,\delta)=\psi(r,x{+}\delta)-\psi(r,x)$, additivity $g(\cdot,x,\delta+\delta')=g(\cdot,x,\delta)+g(\cdot,x{+}\delta,\delta')$ gives $q(\delta+\delta')=q(\delta)+q(\delta')$. As $q$ is continuous, $q(\delta)=c_1\delta$. Setting $x=0$: $\psi(r,\delta)=\psi(r,0)+p(0,\delta)+c_1\delta\,r$, i.e. $\psi=c_1r\hat{A}-D(r)+c_2(\hat{A})$ with $D(r)=-\psi(r,0)$ and $c_2(\hat{A})=p(0,\hat{A})$. No derivative of $\psi$ was used. For $C^2$ surrogates, differentiating gives $\partial^2_{r\hat{A}}\psi=c_1$.
+
+\emph{\PPO-Clip and \SPO{} fail.} Under~\eqref{eq:bipo_decomp}, $\psi(r,\delta)-\psi(r,0)$ is affine in $r$ with slope $c_1\delta$. For \PPO-Clip and $r>1+\epsilon$, the slope in $r$ is $0$ for $\delta>0$ and $\delta$ for $\delta<0$, which no single $c_1$ matches. For \SPO, $\psi(r,\delta)-\psi(r,0)=r\delta-|\delta|(r-1)^2/(2\epsilon)$ is quadratic in $r$. Both are continuous, so the necessity argument applies.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:rao_blackwell}]
+$\bar{D}_\tau=\E_{a\sim\pi_{\mathrm{old}}}[D_\tau(r_a)]$ is deterministic given $(s,\theta)$ and $\pi_{\mathrm{old}}$ does not depend on $\theta$, so $\nabla_\theta\bar{D}_\tau=\E[W_a]$ and the means agree. With $X=\hat{A}_aZ_a$: $\Cov(\hat{g}_{\mathrm{RB}})=\Cov(X)$ since $\E[W_a]$ is constant, and $\Cov(\hat{g}_{\mathrm{sample}})=\Cov(X-W_a)=\Cov(X)+\Cov(W_a)-\Cov(X,W_a)-\Cov(W_a,X)$, which gives~\eqref{eq:rb_identity}. If $\Cov(X,W_a)=0$ (for instance $\hat{A}\equiv0$), the difference is $\Cov(W_a)\succeq0$, strictly when $W_a$ is non-constant across actions. For \PPO-Clip and \SPO{} the penalty parts $\mathbf{1}\{r_a\notin[1-\epsilon,1+\epsilon]\}\hat{A}_a$ and $\tfrac{|\hat{A}_a|}{2\epsilon}(r_a-1)^2$ need $\hat{A}(s,a')$ for every $a'$ to be averaged over $\pi_{\mathrm{old}}$, which a single-action rollout does not provide. Numerically, the identity holds to $9\times10^{-13}$ across the sweep in \texttt{rb\_variance\_regimes.json}.
+\end{proof}
+
+\section{Proofs for Section 5: Scale and Projection}\label{app:nndiff}
+
+\begin{proof}[Proof of \cref{prop:nndiff}]
+Write $\hat{A}_i=\varepsilon_i+V_0(s_i)$ with $\E[\varepsilon_i|s_i]=0$, $\Var(\varepsilon_i|s_i)=\tau_\star^2$, independent across samples given states. Nearest-neighbor pairing depends on states only and pairs distinct samples, so $\E[(\varepsilon_i-\varepsilon_{\mathrm{nn}(i)})^2]=2\tau_\star^2$ and the cross term with $V_0(s_i)-V_0(s_{\mathrm{nn}(i)})$ has zero mean. Hence
+$\E[\hat{\tau}^2_{\mathrm{NN}}]-\tau_\star^2=\tfrac1{2B}\sum_i\E[(V_0(s_i)-V_0(s_{\mathrm{nn}(i)}))^2]\in[0,\tfrac{L^2}{2}\E\,\mathrm{dist}^2]$. For states on a $d$-dimensional set with density bounded below, $\E\,\mathrm{dist}^2=O(B^{-2/d})$, giving the rate. The batch standard deviation contains $\Var_sV_0$ regardless of $B$.
+
+\emph{Dual update.} The \BIPO{} maximizer depends on $(\hat{A},\tau)$ only through $\epsilon\hat{A}/\tau$ (explicitly for $\KL$: $\pi^*\propto\pi_{\mathrm{old}}e^{\epsilon\hat{A}/\tau}$; for $\chisq$: $r_a^*=\max\{0,1+\tfrac{\epsilon}{\tau}(\hat{A}_a-\nu)\}$ with $\nu$ scaling with $\hat{A}$). If $\hat{A}\to c\hat{A}$ and $\tau_0\to c\tau_0$, the first policy and hence $\hat{D}$ are unchanged, so $\log\tau\to\log\tau+\log c$ is preserved by $\log\tau\leftarrow\log\tau+\eta_\tau(\hat{D}-\delta_{\mathrm{target}})$ at every step, by induction. For $\KL$ the divergence is increasing in $\epsilon/\tau$, so the fixed point of $\hat{D}=\delta_{\mathrm{target}}$ is unique and scales as $\tau^*\to c\tau^*$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:bc_aprp}]
+Let $u_t=G_t^{\mathrm{raw}}-V_\psi(s_t)$ with $G_t^{\mathrm{raw}}=\sum_{k=0}^{T-t-1}\gamma^kr_{t+k}+\tau_tV_\psi(s_T)$, $\tau_t=\gamma^{T-t}$. Taking expectations over the continuation, $\E[\sum_{k<T-t}\gamma^kr_{t+k}]=V^\pi(s_t)-\tau_t\E[V^\pi(s_T)]$, so $\E[u_t]=(V^\pi-V_\psi)(s_t)-\tau_t(V^\pi-V_\psi)(s_T)$. If $V^\pi-V_\psi=\eta^*\Phi+c^*$ this equals $\eta^*[\Phi(s_t)-\tau_t\Phi(s_T)]+c^*(1-\tau_t)$, exactly the regressors in~\eqref{eq:bc_aprp}; least squares on a correct linear model with mean-zero noise is unbiased (ridge $\rho\to0$). The naive regression on $[\Phi(s_t),1]$ omits the terms $-\tau_t[\eta^*\Phi(s_T)+c^*]$, so its error is $O(\tau_t)$ and vanishes only as $T\to\infty$. Under rescaling $\Phi\to\beta'\Phi$ the regressor rescales, so $\hat{\eta}\to\hat{\eta}/\beta'$ and $\hat{\eta}\Phi$ is invariant. For $T$ small, the numerical check in \texttt{bc\_aprp\_theory.json} ($\beta=25$, $\gamma=0.97$) gives naive errors $10.15,5.82,3.02,1.79,1.06,0.59$ at $T=1,2,4,8,16,32$ against $\le8\times10^{-12}$ for \textsc{BC-APRP}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:cold_start}]
+If $r_t\equiv0$ and $V_\psi\equiv0$ then $u_t\equiv0$, so $\hat{\eta}=\operatorname{Cov}(\Phi,u)/(\Var\Phi+\rho)=0$ in~\eqref{eq:aprp_ols}. More generally the data $(s_t,a_t,r_t{=}0,\Phi(s_t))$ are identical under $(\beta,\Phi)\mapsto(-\beta,-\Phi)$, so any estimator returning $\hat{\eta}\ne0$ on them must have been told the sign of $\beta\Phi$ in advance, and is wrong on one of the two worlds.
+\end{proof}
