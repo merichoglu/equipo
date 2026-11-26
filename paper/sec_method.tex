@@ -1,6 +1,6 @@
 \section{Method: \BIPO-RB and Critic-Level Potential Projection}\label{sec:method}
 
-The theory suggests three ingredients: an invariant surrogate with an exact penalty (\cref{subsec:bipo_neural}), a scale that survives state offsets and rescaled advantages (\cref{subsec:scale}), and protection against leaky potentials (\cref{subsec:aprp}).
+The theory points to three modular ingredients: an invariant surrogate with an exact penalty (\cref{subsec:bipo_neural}), scale control that survives state offsets and rescaled advantages (\cref{subsec:scale}), and a three-tier critic projection against leaky potentials (\cref{subsec:aprp}).
 
 \subsection{The \BIPO-RB Objective}\label{subsec:bipo_neural}
 
@@ -11,61 +11,73 @@ Given a minibatch $(s_i,a_i,\hat{A}_i,\pi_{\mathrm{old}}(\cdot|s_i))$ and actor 
 \end{align}
 \textbf{Positioning.} \BIPO-$\KL$-RB coincides with a mirror-descent step, so we present it as a unifying consequence of the invariance axiom (and as the form that extends to continuous actions, where the Gaussian $\KL$ is closed form while $\chisq$ can diverge). The algorithmic novelty is \BIPO-$\chisq$-RB: the baseline-invariant, Rao-Blackwellized counterpart of coupled \SPO.
 
-\subsection{Restoring Scale Invariance}\label{subsec:scale}
+\subsection{Three Invariances and Positive-Scale Equivariance}\label{subsec:scale}
 
-\BIPO-RB ignores a state offset $\Delta b(s)$ in the gradient, but the \emph{scale} $\tau$ still matters: it is compared with $\hat{A}$, so multiplying all advantages by $c>0$ changes the effective step. Batch whitening $\hat{A}/\sigma_B$ is not a fix. If the critic leaves an offset $V_0(s)$ with $\Var_s V_0\gg\Var A^\pi$, then $\sigma_B\approx\sqrt{\Var V_0}$ and the signal is shrunk in every state, as is a TD-innovation scale, since $\delta_t$ absorbs the same offset. We restore invariance in two ways.
+Our method separates three distinct invariances:
+(i) \emph{additive shift invariance} ($\hat{A}\mapsto\hat{A}+\Delta b(s)$), guaranteed by \BIPO-RB's decoupled form;
+(ii) \emph{positive-scale equivariance} ($\hat{A}\mapsto c\hat{A}$ for $c>0$), addressed below; and
+(iii) \emph{potential sign/scale invariance} ($\Phi\mapsto c\Phi$ for $c\in\R\setminus\{0\}$), addressed in \cref{subsec:aprp}.
+
+Although \BIPO-RB ignores any state-only shift $\Delta b(s)$ in the gradient, the temperature $\tau$ is compared against $\hat{A}$, so multiplying rewards or advantages by $c>0$ changes the effective step size. Batch whitening $\hat{A}/\sigma_B$ is not a fix: if the critic leaves an unmodeled offset $V_0(s)$ with $\Var_s V_0\gg\Var A^\pi$, then $\sigma_B\approx\sqrt{\Var V_0}$ inflates and shrinks the signal in every state, as does a TD-innovation scale since $\delta_t$ absorbs the same offset. We restore positive-scale equivariance in two ways.
 
 \paragraph{(a) Dual adaptive $\tau$.}
-Treat $\tau$ as a Lagrange multiplier for a target divergence $\delta_{\mathrm{target}}$: after each update measure the mean divergence $\hat{D}$ and set $\log\tau\leftarrow\log\tau+\eta_\tau(\hat{D}-\delta_{\mathrm{target}})$. Since the \BIPO{} update depends on $(\hat{A},\tau)$ only through $\hat{A}/\tau$, rescaling $\hat{A}\mapsto c\hat{A}$ with $\tau_0\mapsto c\tau_0$ yields the identical policy trajectory, and the fixed point scales as $\tau^*\mapsto c\tau^*$ (\cref{prop:nndiff}).
+Treat $\tau$ as a Lagrange multiplier for a target divergence $\delta_{\mathrm{target}}$: after each update, measure the mean divergence $\hat{D}$ and update
+\begin{equation}\label{eq:dual_tau}
+\log\tau \leftarrow \log\tau + \eta_\tau\left(\frac{\hat{D}}{\delta_{\mathrm{target}}} - 1\right).
+\end{equation}
+Because the \BIPO{} update depends on $(\hat{A},\tau)$ only through $\hat{A}/\tau$, rescaling $\hat{A}\mapsto c\hat{A}$ with an RMS-warm-started initial temperature $\tau_0 \propto c$ produces the \emph{exact same policy trajectory} at every step; without warm-start, the fixed point of~\eqref{eq:dual_tau} still scales asymptotically as $\tau^*\mapsto c\tau^*$ (\cref{prop:nndiff}).
 
 \paragraph{(b) State-paired difference scale $\hat{\tau}_{\mathrm{NN}}$.}
-Pair each sample with its nearest neighbor in state space and set $\hat{\tau}_{\mathrm{NN}}^2=\tfrac{1}{2B}\sum_i(\hat{A}_i-\hat{A}_{\mathrm{nn}(i)})^2$. Differences between nearby states cancel an unknown smooth offset $V_0(s)$ without needing $\Phi(s)$.
+Pair each sample with its nearest neighbor in state space and set $\hat{\tau}_{\mathrm{NN}}^2=\tfrac{1}{2B}\sum_i(\hat{A}_i-\hat{A}_{\mathrm{nn}(i)})^2$. Under a low-dimensional smoothness assumption on $V_0$, differences between nearby states cancel an unknown offset $V_0(s)$ without needing $\Phi(s)$.
 
-\begin{proposition}[NN-difference scale]\label{prop:nndiff}
-If $V_0$ is $L$-Lipschitz, advantage noise has variance $\tau_\star^2$ and states have intrinsic dimension $d$, then $0\le\E[\hat{\tau}^2_{\mathrm{NN}}]-\tau_\star^2=O(L^2B^{-2/d})$, whereas the batch standard deviation is biased by $\sqrt{\Var V_0}$ for every $B$. The dual update is exactly equivariant under $\hat{A}\mapsto c\hat{A}$, $c>0$.
+\begin{proposition}[NN-difference scale and dual equivariance]\label{prop:nndiff}
+If $V_0$ is $L$-Lipschitz on a $d$-dimensional state manifold and advantage noise has variance $\tau_\star^2$, then $0\le\E[\hat{\tau}^2_{\mathrm{NN}}]-\tau_\star^2=O(L^2B^{-2/d})$, whereas the batch standard deviation is biased by $\sqrt{\Var V_0}$ for every $B$. Separately, the dual update~\eqref{eq:dual_tau} is trajectory-equivariant under $\hat{A}\mapsto c\hat{A}$ ($c>0$) with $\tau_0\propto c$, and fixed-point equivariant ($\tau^*\mapsto c\tau^*$) from arbitrary $\tau_0$.
 \end{proposition}
-\emph{Proof idea.} Neighbor distances shrink like $B^{-1/d}$, so the squared offset difference is $O(L^2B^{-2/d})$; noise terms are zero-mean. Full proof in \cref{app:nndiff}.
+\emph{Proof idea.} Neighbor distances shrink like $B^{-1/d}$, so the squared offset difference is $O(L^2B^{-2/d})$ while zero-mean noise terms average to $2\tau_\star^2$; for~\eqref{eq:dual_tau}, invariance of $\hat{A}/\tau$ preserves $\hat{D}$ at every step. Full proof in \cref{app:nndiff}.
 
-\textbf{Takeaway.} Both scales remove the dependence on advantage units. The NN scale needs a low-dimensional state space: in our simulation with offset amplitude $100$ its error falls from $2.8$ to $0.009$ (relative) for $d=1$, $B=64\to2048$, but only to $7.8$ for $d=3$ and stays above $41$ for $d=10$, still far better than the batch standard deviation (about $69$ relative error throughout).
+\textbf{Takeaway.} Both devices remove dependence on advantage units. The NN scale requires low intrinsic state dimension: in our simulation with offset amplitude $100$ its relative error falls from $2.8$ to $0.009$ for $d=1$, $B=64\to2048$, but only to $7.8$ for $d=3$ and stays above $41$ for $d=10$ (still below the batch standard deviation at $\approx 69$).
 
-\subsection{Critic-Level Potential Projection (\textsc{BC-APRP})}\label{subsec:aprp}
+\subsection{Three-Tier Critic Basis Projection: \APRP, \textsc{BC-APRP}, \textsc{EB-APRP}}\label{subsec:aprp}
 
-To stop \cref{thm:pbrs_gae} leakage without requiring $\lambda=1$ or an exact critic, we do not shape rewards at all. We keep raw rewards and treat the potential as an extra \emph{basis function for the critic}: \APRP{} is an online closed-form linear projection of the critic residual onto $\{1,\Phi\}$, refit on every rollout. Let $G_t^{\mathrm{raw}}$ be the truncated return from unshaped rewards. The plain projection is
+To stop \cref{thm:pbrs_gae} leakage without requiring $\lambda=1$ or an exact critic, we keep raw rewards $r_t$ untouched and treat $\Phi$ as a critic basis function. We organize this into a three-tier hierarchy: \APRP{} (basic rollout OLS), \textsc{BC-APRP} (boundary-corrected rollout OLS), and \textsc{EB-APRP} (empirical-Bayes cold-start interpolation). Let $G_t^{\mathrm{raw}}$ be the truncated return from raw rewards and $u_t = G_t^{\mathrm{raw}} - V_\psi(s_t)$.
+
+\paragraph{Tier 1: Basic \APRP.}
+On each rollout, \APRP{} fits a two-parameter ridge-regularized projection of $u_t$ onto $\{1,\Phi\}$:
 \begin{equation}\label{eq:aprp_ols}
 (\hat{\eta},\hat{c})=\argmin_{\eta,c}\tfrac1B\textstyle\sum_t\bigl(G_t^{\mathrm{raw}}-V_\psi(s_t)-\eta\Phi(s_t)-c\bigr)^2+\rho\eta^2,
 \end{equation}
-with closed form $\hat{\eta}=\operatorname{Cov}(\Phi,u)/(\Var\Phi+\rho)$ and $\hat{c}=\bar{u}-\hat{\eta}\bar{\Phi}$ for $u_t=G^{\mathrm{raw}}_t-V_\psi(s_t)$. The effective critic $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$ feeds \textsc{GAE} on raw rewards. Because $\beta$ never enters, $\hat{\eta}\Phi$ is invariant to rescaling and sign flips of $\Phi$ as $\rho\to0$: a helpful potential gets $\hat{\eta}>0$ and a deceptive one is zeroed or reversed.
+with closed form $\hat{\eta}=\operatorname{Cov}(\Phi,u)/(\Var\Phi+\rho)$ and $\hat{c}=\bar{u}-\hat{\eta}\bar{\Phi}$. The effective critic $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$ feeds \textsc{GAE} on raw rewards. Because $\beta$ never enters, $\hat{\eta}\Phi$ is invariant to arbitrary non-zero rescaling and sign flips $\Phi\mapsto c\Phi$ ($c\in\R\setminus\{0\}$) as $\rho\to 0^+$: a helpful potential receives $\hat{\eta}>0$ and a deceptive one is zeroed or reversed.
 
-\paragraph{Boundary correction.}
-The truncated return at step $t$ of a $T$-step rollout contains $\tau_t V_\psi(s_T)$ with survival discount $\tau_t=\gamma^{T-t}$. If $V^\pi=V_\psi+\eta^*\Phi+c^*$, then $\E[u_t]=\eta^*\bigl[\Phi(s_t)-\tau_t\Phi(s_T)\bigr]+c^*(1-\tau_t)$: the naive regression above is biased by the missing $\tau_t$ terms. \textsc{BC-APRP} regresses on the correct basis,
+\paragraph{Tier 2: Boundary-Corrected \textsc{BC-APRP}.}
+The truncated return at step $t$ of a $T$-step rollout contains $\tau_t V_\psi(s_T)$ with survival discount $\tau_t=\gamma^{T-t}$. If $V^\pi=V_\psi+\eta^*\Phi+c^*$, then $\E[u_t]=\eta^*\bigl[\Phi(s_t)-\tau_t\Phi(s_T)\bigr]+c^*(1-\tau_t)$, so basic \APRP{} omits the $\tau_t$ bootstrap terms. \textsc{BC-APRP} regresses $u_t$ on the boundary-corrected basis $\tilde{x}_{1,t}=\Phi(s_t)-\tau_t\Phi(s_T)$ and $\tilde{x}_{0,t}=1-\tau_t$ (with ridge $\rho \ge 0$ on $\eta$):
 \begin{equation}\label{eq:bc_aprp}
 u_t\approx\eta\,\bigl[\Phi(s_t)-\tau_t\Phi(s_T)\bigr]+c\,[1-\tau_t].
 \end{equation}
-\begin{proposition}[Zero truncation bias]\label{prop:bc_aprp}
-If the critic error lies in $\operatorname{span}\{1,\Phi\}$ and return noise is mean zero, the \textsc{BC-APRP} least-squares solution of~\eqref{eq:bc_aprp} is unbiased for $(\eta^*,c^*)$ for every $T$, whereas the naive fit is biased by $O(\tau_t)$. Equivalently, it is the Monte Carlo ($\lambda{=}1$) LSTD solution with the rollout-end bootstrap removed.
+\begin{proposition}[OLS unbiasedness and ridge shrinkage]\label{prop:bc_aprp}
+Suppose the critic error lies in $\operatorname{span}\{1,\Phi\}$, i.e., $V^\pi - V_\psi = \eta^*\Phi + c^*$, and return noise is mean zero. With ridge $\rho > 0$, the \textsc{BC-APRP} estimator has shrinkage bias $-\frac{\rho}{\widehat{\Var}_\perp(\tilde{x}_1)+\rho}\eta^* = O(\rho)$ (where $\widehat{\Var}_\perp(\tilde{x}_1)$ is the residual variance of $\tilde{x}_1$ after projecting out $\tilde{x}_0$). In the unregularized OLS limit $\rho = 0$ ($\rho \to 0^+$), \textsc{BC-APRP} is exactly unbiased for $(\eta^*,c^*)$ for every horizon $T$, whereas basic \APRP{} is biased by $O(\tau_t)$. In practice $\rho = 10^{-6}$ serves solely as numerical conditioning jitter when $\Var(\Phi)\approx 0$.
 \end{proposition}
-\emph{Proof idea.} Take expectations of the truncated return and substitute $V^\pi$; the bootstrap contributes exactly $\tau_t(V_\psi-V^\pi)(s_T)$, which \eqref{eq:bc_aprp} models. Full proof in \cref{app:nndiff}.
+\emph{Proof idea.} Taking expectations of $G_t^{\mathrm{raw}}-V_\psi(s_t)$ and substituting $V^\pi-V_\psi$ cancels the bootstrap via $\tau_t(V_\psi-V^\pi)(s_T)$, matching~\eqref{eq:bc_aprp} (equivalent to Monte Carlo $\lambda{=}1$ LSTD with the boundary bootstrap removed); standard ridge algebra gives the $O(\rho)$ shrinkage term. Full proof in \cref{app:nndiff}.
 
-\textbf{Takeaway.} With $\beta=25$, the naive $\hat{\eta}$ is off by $10.1$ at $T=1$ and still by $0.59$ at $T=32$, while \textsc{BC-APRP} is exact to $10^{-11}$ for an oracle-plus-constant critic. When the critic error is \emph{not} in the span (a lagging wrong critic) both are biased, and \textsc{BC-APRP} keeps an error of about $0.43$, so the guarantee is conditional on the basis.
+\textbf{Takeaway.} At $\beta=25$, basic \APRP{} errs by $10.1$ at $T=1$ and $0.59$ at $T=32$, while \textsc{BC-APRP} ($\rho=10^{-6}$) is accurate to $10^{-11}$ when the critic error lies in $\operatorname{span}\{1,\Phi\}$. Under a lagging misspecified critic outside the span, both incur $\approx 0.43$ residual error, so the unbiasedness guarantee is conditional on the basis.
 
 \paragraph{Comparison baselines.}
-We contrast \textsc{BC-APRP} with two learned alternatives that also expose $\Phi$ to the critic: \textsc{Critic-Feat-Phi} (feed $\Phi(s)$ as an input feature) and \textsc{Critic-Skip-Phi} (learned scalar skip $V_\psi(s)+w\Phi(s)$ trained by SGD). Both learn how to use $\Phi$ by gradient descent, whereas the closed-form projection is refit exactly on every rollout.
+We contrast \textsc{BC-APRP} with two learned alternatives that expose $\Phi$ to the critic: \textsc{Critic-Feat-Phi} (concatenate $\Phi(s)$ as an input feature) and \textsc{Critic-Skip-Phi} (add a learned scalar skip $V_\psi(s)+w\Phi(s)$ trained by SGD). Both learn how to use $\Phi$ by gradient descent, whereas \textsc{BC-APRP} refits the projection in closed form on every rollout.
 
-\paragraph{Cold start.}
-No estimator can be both sign-invariant and informative from data with no signal.
+\paragraph{Tier 3: Cold-Start No-Free-Lunch and \textsc{EB-APRP}.}
+No estimator can be simultaneously sign-invariant and informative when rollout data carry no reward signal.
 \begin{proposition}[Cold-start no-free-lunch]\label{prop:cold_start}
-If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator (including~\eqref{eq:aprp_ols}) returns $\hat{\eta}=0$; any estimator returning $\hat{\eta}\ne0$ must assume the sign of $\beta\Phi$ and is transiently misled by deceptive potentials.
+If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator (including~\eqref{eq:aprp_ols} and~\eqref{eq:bc_aprp}) returns $\hat{\eta}=0$; any estimator returning $\hat{\eta}\ne0$ must assume the sign of $\beta\Phi$ and is transiently misled by deceptive potentials.
 \end{proposition}
-\emph{Proof idea.} All-zero data are identical under $(\beta,\Phi)\to(-\beta,-\Phi)$. Full proof in \cref{app:nndiff}. An empirical-Bayes variant (\textsc{EB-APRP}) interpolates between a unit prior $\eta_{\mathrm{prior}}=\tfrac12\operatorname{sign}(\beta)/(\operatorname{std}\Phi+10^{-6})$ and the fit, with weight $w=\sigma^2_{\mathrm{res}}/(\sigma^2_{\mathrm{res}}+\sigma^2_{\mathrm{prior}})$, so it follows the prior at cold start and converges to the invariant fit once rewards appear.
+\emph{Proof idea.} All-zero data are identical under $(\beta,\Phi)\to(-\beta,-\Phi)$. Full proof in \cref{app:nndiff}. \textsc{EB-APRP} navigates this tradeoff by interpolating between a unit prior $\eta_{\mathrm{prior}}=\tfrac12\operatorname{sign}(\beta)/(\operatorname{std}\Phi+10^{-6})$ and the rollout fit via $w=\sigma^2_{\mathrm{res}}/(\sigma^2_{\mathrm{res}}+\sigma^2_{\mathrm{prior}})$, following the prior at cold start and converging to \textsc{BC-APRP} once rewards appear.
 
 \begin{algorithm}[t]
 \caption{\BIPO-RB with scale control and \textsc{BC-APRP}}\label{alg:bipo_aprp}
 \begin{algorithmic}[1]
-\Require Actor $\pi_\theta$, critic $V_\psi$, potential $\Phi$, $\epsilon$, scale mode $\in\{$dual $\tau$, $\hat{\tau}_{\mathrm{NN}}\}$, ridge $\rho$.
+\Require Actor $\pi_\theta$, critic $V_\psi$, potential $\Phi$, $\epsilon$, scale mode $\in\{$dual $\tau$, $\hat{\tau}_{\mathrm{NN}}\}$, jitter $\rho$.
 \For{each update}
   \State Collect $N$ rollouts of length $T$ with $\pi_{\mathrm{old}}=\pi_\theta$; compute $G_t^{\mathrm{raw}}$ from raw rewards.
   \State Fit $(\hat{\eta},\hat{c})$ by~\eqref{eq:bc_aprp} (or \textsc{EB-APRP}); set $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$; compute \textsc{GAE} on raw rewards.
-  \State Set $\tau$ by dual update or $\hat{\tau}_{\mathrm{NN}}$.
+  \State Set $\tau$ by~\eqref{eq:dual_tau} (warm-started at update $0$) or $\hat{\tau}_{\mathrm{NN}}$.
   \For{epoch $=1..E_\pi$} maximize~\eqref{eq:bipo_chi2_rb_loss} or~\eqref{eq:bipo_kl_rb_loss}. \EndFor
   \For{epoch $=1..E_V$} regress $V_\psi$ on $G_t^{\mathrm{raw}}$. \EndFor
 \EndFor
