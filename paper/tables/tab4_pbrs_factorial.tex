@@ -1,29 +1,29 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Modular component ablation, critic-basis comparison, and 40-seed $2{\times}2$ complementarity.} \textbf{(a)} Stepwise ablation (16 seeds, IQM). \textbf{(b)} Critic-basis baselines on \texttt{UWall K=16} ($\beta\in\{10,50\}$) and \texttt{Acrobot} ($\beta\in\{-10,50\}$) under \BIPO-$\chisq$-RB (16 seeds). \textbf{(c)} 40-seed \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta=10$) across $\lambda$, with pre-normalization advantage variance $\Var(\hat{A}_t)$ explaining the $\lambda=1.00$ Monte Carlo variance jump.}
+\caption{\textbf{Modular component ablation, critic-basis comparison, and 40-seed $2{\times}2$ complementarity.} Panel (a) shows the stepwise ablation (16 seeds, IQM). Panel (b) compares critic-basis baselines on \texttt{UWall K=16} ($\beta\in\{10,50\}$) and \texttt{Acrobot} ($\beta\in\{-10,50\}$) under \BIPO-$\chisq$-RB (16 seeds). Panel (c) reports 40-seed \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta=10$) across $\lambda$. The pre-normalization advantage variance $\Var(\hat{A}_t)$ explains the $\lambda=1.00$ Monte Carlo variance jump.}
 \label{tab:pbrs-factorial}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccc|lcccc}
 \toprule
 \multicolumn{4}{c|}{\textbf{(a) Modular Component Ablation (16 seeds)}} & \multicolumn{5}{c}{\textbf{(b) Critic-Basis Comparison (\BIPO-$\chisq$-RB, 16 seeds)}} \\
-\textbf{Step} & \texttt{Pend K41 Lag} & \texttt{UWall K16} & \texttt{Acrobot} ($\beta{=}-10$) & \textbf{Shaping / Basis} & \texttt{UW} $\beta{=}10$ & \texttt{UW} $\beta{=}50$ & \texttt{Acr} $\beta{=}-10$ & \texttt{Acr} $\beta{=}50$ \\
+\textbf{Step} & Lagged Pendulum ($K{=}41$) & UWall ($K{=}16$) & Acrobot ($\beta{=}-10$) & \textbf{Shaping basis} & UWall ($\beta{=}10$) & UWall ($\beta{=}50$) & Acrobot ($\beta{=}-10$) & Acrobot ($\beta{=}50$) \\
 \midrule
-1. PPO-Clip (BN) & -736 & 0.000 & -500.0 & Std PBRS & 0.06 & 0.00 & -500.0 & -108.1 \\
+1. PPO-Clip (batch norm) & -736 & 0.000 & -500.0 & Standard PBRS & 0.06 & 0.00 & -500.0 & -108.1 \\
 2. + KL-Stop (0.015) & -749 & 0.000 & -500.0 & Critic-Feat-Phi & 0.13 & 0.36 & -139.0 & -148.6 \\
 3. BIPO-$\chisq$ Sampled & -841 & 0.265 & -500.0 & Critic-Skip-Phi & 0.25 & 0.00 & -459.2 & -104.8 \\
-4. + RB (BN) & -783 & 0.056 & -500.0 & APRP (basic) & 0.43 & 0.43 & -107.6 & -107.6 \\
+4. + RB (batch norm) & -783 & 0.056 & -500.0 & APRP (basic) & 0.43 & 0.43 & -107.6 & -107.6 \\
 5a. + Adaptive-$\tau$ & -646 & 0.000 & -88.3 & \textbf{BC-APRP} & 0.38 & 0.38 & -107.2 & -107.2 \\
 5b. + NN-Diff & -552 & 0.375 & -500.0 &  & & & &  \\
 6. + APRP (NN-Diff) & -490 & 0.013 & -93.5 &  & & & &  \\
 7a. + BC-APRP (NN-Diff) & -556 & 0.372 & -91.5 &  & & & &  \\
-7b. + BC-APRP (Adap.-$\tau$) & -588 & 0.375 & -85.1 &  & & & &  \\
+7b. + BC-APRP (Adaptive-$\tau$) & -588 & 0.375 & -85.1 &  & & & &  \\
 \midrule
 \multicolumn{9}{c}{\textbf{(c) 40-Seed $2{\times}2$ Complementarity on \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta=10$)}} \\
 \textbf{Surrogate + Shaping} & \multicolumn{2}{c}{$\lambda=0.50$} & \multicolumn{2}{c}{$\lambda=0.80$} & \multicolumn{2}{c}{$\lambda=0.95$} & \multicolumn{2}{c}{$\lambda=1.00$ ($\Var(\hat{A})$)} \\
 \midrule
-PPO-Clip + Std PBRS & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.003]}} & \multicolumn{2}{c}{0.046 \tiny{[0.000, 0.306]}} & \multicolumn{2}{c}{0.042 \tiny{[0.001, 0.281]}} & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.003]} (9.0$\times 10^{-3}$)} \\
+PPO-Clip + Standard PBRS & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.003]}} & \multicolumn{2}{c}{0.046 \tiny{[0.000, 0.306]}} & \multicolumn{2}{c}{0.042 \tiny{[0.001, 0.281]}} & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.003]} (9.0$\times 10^{-3}$)} \\
 PPO-Clip + KL-Stop + BC-APRP & \multicolumn{2}{c}{0.267 \tiny{[0.001, 0.570]}} & \multicolumn{2}{c}{0.312 \tiny{[0.025, 0.610]}} & \multicolumn{2}{c}{0.078 \tiny{[0.001, 0.278]}} & \multicolumn{2}{c}{0.003 \tiny{[0.000, 0.166]} (4.4$\times 10^{-3}$)} \\
-BIPO-$\chisq$-RB + Std PBRS & \multicolumn{2}{c}{0.148 \tiny{[0.001, 0.433]}} & \multicolumn{2}{c}{0.228 \tiny{[0.050, 0.504]}} & \multicolumn{2}{c}{0.012 \tiny{[0.000, 0.132]}} & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.028]} (12.9$\times 10^{-3}$)} \\
+BIPO-$\chisq$-RB + Standard PBRS & \multicolumn{2}{c}{0.148 \tiny{[0.001, 0.433]}} & \multicolumn{2}{c}{0.228 \tiny{[0.050, 0.504]}} & \multicolumn{2}{c}{0.012 \tiny{[0.000, 0.132]}} & \multicolumn{2}{c}{0.000 \tiny{[0.000, 0.028]} (12.9$\times 10^{-3}$)} \\
 BIPO-$\chisq$-RB + APRP & \multicolumn{2}{c}{0.466 \tiny{[0.144, 0.758]}} & \multicolumn{2}{c}{0.552 \tiny{[0.256, 0.860]}} & \multicolumn{2}{c}{0.238 \tiny{[0.017, 0.532]}} & \multicolumn{2}{c}{0.041 \tiny{[0.000, 0.230]} (8.4$\times 10^{-3}$)} \\
 \textbf{BIPO-$\chisq$-RB + BC-APRP} & \multicolumn{2}{c}{\textbf{0.618} \tiny{[0.317, 0.916]}} & \multicolumn{2}{c}{0.420 \tiny{[0.132, 0.715]}} & \multicolumn{2}{c}{0.146 \tiny{[0.002, 0.431]}} & \multicolumn{2}{c}{0.016 \tiny{[0.000, 0.236]} (4.8$\times 10^{-3}$)} \\
 \bottomrule

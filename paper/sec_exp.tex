@@ -1,54 +1,62 @@
 \section{Experiments}\label{sec:exp}
 
-We evaluate our theoretical predictions and algorithms across matched-rollout diagnostics, cloned-action bandits, discretized continuous control, deceptive shaping traps, continuous-action Gaussian control, and shared-torso pixel / Atari benchmarks.
+We test our theoretical predictions and algorithms on matched-rollout diagnostics, cloned-action bandits, discretized continuous control, deceptive shaping traps, continuous-action Gaussian control, and shared-torso pixel and Atari benchmarks.
 
 \subsection{Experimental Setup and Equal-Tuning Protocol}\label{subsec:exp_setup}
 
-All experiments are implemented in pure JAX (\texttt{jit} + \texttt{vmap} + \texttt{scan}) following~\citet{lu2022discovered,huang2022cleanrl}. Unless stated otherwise, agents use $64\times 64$ \texttt{tanh} MLPs, Adam, gradient clipping at $0.5$, and $\epsilon = 0.2$. Following \texttt{rliable}~\citep{agarwal2021precipice}, we report Interquartile Mean (IQM) and 95\% stratified bootstrap confidence intervals over $16$--$40$ seeds (8 seeds on Atari) on \emph{true unshaped} episodic returns averaged over the final 20\% of updates.
+All experiments are implemented in pure JAX (\texttt{jit} + \texttt{vmap} + \texttt{scan}) following~\citet{lu2022discovered,huang2022cleanrl}. Unless stated otherwise, agents use $64\times 64$ \texttt{tanh} MLPs, Adam, gradient clipping at $0.5$, and $\epsilon = 0.2$. Following \texttt{rliable}~\citep{agarwal2021precipice}, we report Interquartile Mean (IQM) and 95\% stratified bootstrap confidence intervals over $16$--$40$ seeds (8 seeds on Atari). The metric is the \emph{true unshaped} episodic return averaged over the final 20\% of updates.
 
 \paragraph{Equal-tuning protocol.}
-To avoid asymmetric hyperparameter tuning, \BIPO-RB uses fixed $\tau=1.0, \epsilon=0.2$ (or fixed $\delta_{\mathrm{target}}=0.015$ under adaptive $\tau$), matching \PPO-Clip's fixed $\epsilon=0.2$ and \texttt{target\_kl=0.015} (\cref{tab:app-hparams}). \Cref{fig:pendulum_scaling}(b) confirms that \BIPO-RB performs stably across a broad $\tau \in [0.25, 1.0]$ plateau.
+To avoid asymmetric hyperparameter tuning, \BIPO-RB uses fixed $\tau=1.0, \epsilon=0.2$ (or fixed $\delta_{\mathrm{target}}=0.015$ under adaptive $\tau$). This matches the fixed $\epsilon=0.2$ and \texttt{target\_kl=0.015} of \PPO-Clip (\cref{tab:app-hparams}). \Cref{fig:pendulum_scaling}(b) confirms that \BIPO-RB performs stably across a broad $\tau \in [0.25, 1.0]$ plateau.
 
 \subsection{Matched-Rollout Drift, Cloned Bandits, and Discretized Control}\label{subsec:exp_scaling}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_bandit_k_and_bias.pdf}
-\caption{\textbf{Matched-rollout drift and cloned-action bandit $K$-scaling (16 seeds, IQM $\pm$ 95\% CI).} \textbf{(a)} On an identical rollout batch (\texttt{Bandit K=64}, $N{=}16, T{=}64$, 4 epochs), \PPO-Clip and \SPO{} parameter updates rotate to cosine $\approx 0.37$--$0.51$ under $\Delta b\in\{-5,+5\}$; \BIPO-RB also shifts due to shared-batch advantage normalization and finite-minibatch variance, yet \textbf{(b)} preserves flatter full-training returns than \PPO-Clip and \SPO. \textbf{(c)} On the cloned-action bandit ($K\in\{4..128\}$, $\Delta b=+3.0$), \PPO-Clip's gap doubles from $14.38$ to $33.77$, whereas \BIPO-RB remains bounded.}
+\caption{Matched-rollout drift and cloned-action bandit $K$-scaling, with IQM and 95\% CI over 16 seeds. Panel (a) uses an identical rollout batch (\texttt{Bandit K=64}, $N{=}16, T{=}64$, 4 epochs). \PPO-Clip and \SPO{} parameter updates rotate to cosine $\approx 0.37$--$0.51$ under $\Delta b\in\{-5,+5\}$. \BIPO-RB also shifts because of shared-batch advantage normalization and finite-minibatch variance. Panel (b) shows full-training returns, where \BIPO-RB stays flatter than \PPO-Clip and \SPO. Panel (c) shows the cloned-action bandit ($K\in\{4..128\}$, $\Delta b=+3.0$), where the \PPO-Clip gap doubles from $14.38$ to $33.77$ and the \BIPO-RB gap stays bounded.}
 \label{fig:bandit_scaling}
 \end{figure*}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_pendulum_scaling.pdf}
-\caption{\textbf{Discretized continuous control (\texttt{DiscretizedPendulum}), $\tau$-sensitivity, and reward-scale equivariance.} \textbf{(a)} Under \texttt{lag\_bias} (\texttt{critic\_epochs=1}, \texttt{state\_bias\_scale=2.0}, 20 seeds), \PPO-Clip and \SPO{} collapse as $K$ grows to $81$, while \BIPO-$\chisq$-RB ($-524$) outperforms sampled \BIPO-$\chisq$ ($-817$) by $+293$ return. \textbf{(b)} $\tau$-sensitivity at $K{=}41$ (\texttt{lag\_bias}): \BIPO-RB beats \PPO-Clip across $\tau\in[0.25,1.0]$. \textbf{(c)} Rescaling rewards by $c\in\{0.01,1.0,100.0\}$ breaks unscaled \BIPO-RB ($-997.7$ at $c{=}0.01$), while both \texttt{NN-Diff} ($-200.1$) and \texttt{Adaptive-}$\tau$ ($-200.9$) restore equivariance at $c\in\{0.01,1.0\}$ (and drop moderately at $c{=}100$, where Adam's critic LR saturates).}
+\caption{Discretized continuous control (\texttt{DiscretizedPendulum}), $\tau$-sensitivity, and reward-scale equivariance. Panel (a) uses \texttt{lag\_bias} (\texttt{critic\_epochs=1}, \texttt{state\_bias\_scale=2.0}, 20 seeds). \PPO-Clip and \SPO{} collapse as $K$ grows to $81$, and \BIPO-$\chisq$-RB ($-524$) beats sampled \BIPO-$\chisq$ ($-817$) by $293$ return. Panel (b) shows $\tau$-sensitivity at $K{=}41$ (\texttt{lag\_bias}), where \BIPO-RB beats \PPO-Clip across $\tau\in[0.25,1.0]$. Panel (c) rescales rewards by $c\in\{0.01,1.0,100.0\}$. Unscaled \BIPO-RB breaks ($-997.7$ at $c{=}0.01$), while \texttt{NN-Diff} ($-200.1$) and \texttt{Adaptive-}$\tau$ ($-200.9$) restore equivariance at $c\in\{0.01,1.0\}$. Both drop moderately at $c{=}100$, where the Adam critic learning rate saturates.}
 \label{fig:pendulum_scaling}
 \end{figure*}
 
-\Cref{fig:bandit_scaling,fig:pendulum_scaling} and \Cref{tab:bandit-physics} summarize our scaling and baseline-shift results:
-\begin{itemize}
-\item \textbf{Matched-rollout and cloned-action bandits.} On identical rollouts (\texttt{Bandit K=64}), shifting $\Delta b$ from $0$ to $\pm 5$ rotates \PPO-Clip and \SPO{} updates ($\cos\approx 0.37$--$0.51$) and degrades full-training return ($32.9\to 10.8$ for \PPO-Clip at $\Delta b=+5$). On the cloned-action bandit (4 archetypes replicated to $K\in\{4..128\}$), \PPO-Clip's optimality gap at $K{=}128$ jumps from $14.38$ ($\Delta b{=}0$) to $33.77$ ($\Delta b{=}+3.0$); adding \texttt{target\_kl=0.015} halves this jump ($9.11\to 18.39$) without eliminating it. At $K{=}128$, \BIPO-$\chisq$-RB reaches peak ratio $3.97$ while holding $\mathrm{KL}=0.020$, because $1/K$-weighted $\chisq$ allows a rare optimal action without global KL blowup, whereas sampled \BIPO-$\chisq$ over-penalizes rare actions by $K\times$ ($r^*_{\max}=1.82$, gap $35.42$). \Cref{tab:app-diagnostics} confirms Theorem~4: \BIPO-RB's own penalty variance is identically $0$, while the $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$) at $\approx 15$\,s wall-clock cost.
-\item \textbf{Discretized continuous control.} On \texttt{DiscretizedPendulum} with clean critics, all methods reach $-210$ to $-249$ across $K\in\{5..81\}$. Under \texttt{lag\_bias}, \PPO-Clip collapses to $-1196$ at $K{=}81$, whereas \BIPO-$\chisq$-RB achieves $-524$ (\BIPO-KL-RB $-551$, sampled \BIPO-$\chisq$ $-817$). On \texttt{CartPole} ($K{=}2,11$), \BIPO-$\chisq$-RB reaches $500.0$ and $499.0$ vs.\ $471.4$ and $480.2$ for \PPO-Clip.
-\item \textbf{Scale equivariance and Probe 3A.} Under reward rescaling $c{=}0.01$ on \texttt{Pendulum K=41} (\cref{fig:pendulum_scaling}c), unscaled \BIPO-RB fails ($-997.7$), while \texttt{NN-Diff} ($-200.1$) and \texttt{Adaptive-}$\tau$ ($-200.9$) match \PPO-Clip ($-208.8$) and outperform it at $c{=}1.0$ ($-200.5$ vs.\ $-228.3$). Note that on Probe 3A (\texttt{Bandit K=32} with extreme $V_0$ offset $100$), all methods have $\approx 67$--$69$ gap due to critic lag.
-\end{itemize}
+\Cref{fig:bandit_scaling,fig:pendulum_scaling} and \Cref{tab:bandit-physics} summarize our scaling and baseline-shift results.
+
+\paragraph{Matched-rollout and cloned-action bandits.}
+On identical rollouts (\texttt{Bandit K=64}), shifting $\Delta b$ from $0$ to $\pm 5$ rotates \PPO-Clip and \SPO{} updates ($\cos\approx 0.37$--$0.51$). It also degrades full-training return ($32.9\to 10.8$ for \PPO-Clip at $\Delta b=+5$). On the cloned-action bandit (4 archetypes replicated to $K\in\{4..128\}$), the \PPO-Clip optimality gap at $K{=}128$ jumps from $14.38$ ($\Delta b{=}0$) to $33.77$ ($\Delta b{=}+3.0$). Adding \texttt{target\_kl=0.015} halves this jump ($9.11\to 18.39$) but does not remove it. At $K{=}128$, \BIPO-$\chisq$-RB reaches peak ratio $3.97$ at $\mathrm{KL}=0.020$. The $1/K$-weighted $\chisq$ allows a rare optimal action without a global KL blowup. Sampled \BIPO-$\chisq$ over-penalizes rare actions by $K\times$ ($r^*_{\max}=1.82$, gap $35.42$). \Cref{tab:app-diagnostics} confirms Theorem~4. The penalty variance of \BIPO-RB is identically $0$. The $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$) at $\approx 15$\,s wall-clock cost.
+
+\paragraph{Discretized continuous control.}
+On \texttt{DiscretizedPendulum} with clean critics, all methods reach $-210$ to $-249$ across $K\in\{5..81\}$. Under \texttt{lag\_bias}, \PPO-Clip collapses to $-1196$ at $K{=}81$. \BIPO-$\chisq$-RB reaches $-524$, \BIPO-KL-RB reaches $-551$, and sampled \BIPO-$\chisq$ reaches $-817$. On \texttt{CartPole} ($K{=}2,11$), \BIPO-$\chisq$-RB reaches $500.0$ and $499.0$ against $471.4$ and $480.2$ for \PPO-Clip.
+
+\paragraph{Scale equivariance and Probe 3A.}
+Under reward rescaling $c{=}0.01$ on \texttt{Pendulum K=41} (\cref{fig:pendulum_scaling}c), unscaled \BIPO-RB fails ($-997.7$). \texttt{NN-Diff} ($-200.1$) and \texttt{Adaptive-}$\tau$ ($-200.9$) match \PPO-Clip ($-208.8$). At $c{=}1.0$ they outperform it ($-200.5$ vs.\ $-228.3$). On Probe 3A (\texttt{Bandit K=32} with extreme $V_0$ offset $100$), all methods have a gap of $\approx 67$--$69$ because of critic lag.
 
 \input{tables/tab2_bandit_and_physics}
 
-\subsection{Continuous-Action Gaussian Control and Deep Pixel / Atari}\label{subsec:exp_deep}
+\subsection{Continuous-Action Gaussian Control and Deep Pixel and Atari Benchmarks}\label{subsec:exp_deep}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5_ablations_and_coldstart.pdf}
-\caption{\textbf{Unperturbed continuous-action Gaussian control, shared-torso pixel/Atari, and multi-epoch overfitting.} \textbf{(a)} On \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$), \BIPO-KL-RB leads at $d_a{=}2,6$ while \BIPO-$\chisq$-RB leads at $d_a{=}12$. \textbf{(b)} Shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5} (8 seeds): \BIPO-KL-RB (\texttt{Adap.-}$\tau$) reaches $7.05$ vs.\ $1.88$ (\PPO-Clip+KL-Stop) and $1.52$ (\PPO-Clip). \textbf{(c)} Sweeping actor epochs $E_\pi\in\{1..32\}$ on \texttt{Pendulum K=41}: \PPO-Clip and \SPO{} overfit past $E_\pi{=}4$, while \BIPO-$\chisq$-RB improves monotonically to $-194.8$.}
+\caption{Unperturbed continuous-action Gaussian control, shared-torso pixel and Atari benchmarks, and multi-epoch overfitting. Panel (a) shows \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$), where \BIPO-KL-RB leads at $d_a{=}2,6$ and \BIPO-$\chisq$-RB leads at $d_a{=}12$. Panel (b) shows shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5} (8 seeds). \BIPO-KL-RB (\texttt{Adap.-}$\tau$) reaches $7.05$ vs.\ $1.88$ for \PPO-Clip+KL-Stop and $1.52$ for \PPO-Clip. Panel (c) sweeps actor epochs $E_\pi\in\{1..32\}$ on \texttt{Pendulum K=41}. \PPO-Clip and \SPO{} overfit past $E_\pi{=}4$, and \BIPO-$\chisq$-RB improves monotonically to $-194.8$.}
 \label{fig:ablations}
 \end{figure*}
 
-\Cref{fig:ablations} and \Cref{tab:continuous-deep} report unperturbed (\texttt{state\_bias\_scale=0.0}) benchmarks:
-\begin{itemize}
-\item \textbf{Continuous-action Gaussian control.} On \texttt{Reacher2D} and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$), \BIPO-KL-RB (\texttt{NN-Diff}) achieves the strongest IQM on \texttt{Swimmer} $d_a{=}2$ ($53.3$) and $d_a{=}6$ ($179.9$ vs.\ $89.0$ for \PPO-Clip), while \BIPO-$\chisq$-RB leads at $d_a{=}12$ ($18.8$ vs.\ $12.5$ for \PPO-Clip+KL-Stop). On \texttt{MountainCar} with \texttt{energy} or \texttt{deceptive\_position} shaping, \texttt{Std PBRS} degrades returns ($-0.49$ to $-0.81$ and $-0.12$ to $-0.19$), while \textsc{BC-APRP} restores the unshaped $-0.01$ baseline.
-\item \textbf{Shared-torso ConvNet and Atari.} On MinAtar, \BIPO-$\chisq$-RB leads \texttt{Breakout K=9} ($1.79$ vs.\ $1.53$ \PPO-Clip) and \BIPO-KL-RB leads \texttt{Asterix K=15} ($2.12$ vs.\ $1.40$). On 18-action \texttt{ALE/Boxing-v5} (8 seeds, 150 updates), \BIPO-KL-RB (\texttt{Adap.-}$\tau$) reaches $7.05$ $[3.36, 18.48]$, outperforming \PPO-Clip+KL-Stop ($1.88$), \SPO{} ($1.77$), and \PPO-Clip ($1.52$).
-\item \textbf{Multi-epoch overfitting boundary.} On \texttt{Pendulum K=41} (\cref{fig:ablations}c), increasing $E_\pi$ from $4$ to $32$ degrades \PPO-Clip ($-228.3\to -255.7$) and \SPO{} ($-262.8\to -281.8$), whereas \BIPO-$\chisq$-RB improves monotonically ($-224.6\to -194.8$). On the high-noise single-step \texttt{Bandit K=32} (Probe 3B), \PPO-Clip keeps a lower gap despite U-shaped overfitting past $8$ epochs ($34.9\to 41.0$) than \BIPO-$\chisq$-RB ($44.4$), whereas on multi-step \texttt{CartPole K=11} \PPO-Clip drops from $464.8$ to $411.2$ while \BIPO-KL-RB stays at $492.2$.
-\end{itemize}
+\Cref{fig:ablations} and \Cref{tab:continuous-deep} report unperturbed (\texttt{state\_bias\_scale=0.0}) benchmarks.
+
+\paragraph{Continuous-action Gaussian control.}
+On \texttt{Reacher2D} and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$), \BIPO-KL-RB (\texttt{NN-Diff}) has the strongest IQM on \texttt{Swimmer} $d_a{=}2$ ($53.3$) and $d_a{=}6$ ($179.9$ vs.\ $89.0$ for \PPO-Clip). \BIPO-$\chisq$-RB leads at $d_a{=}12$ ($18.8$ vs.\ $12.5$ for \PPO-Clip+KL-Stop). On \texttt{MountainCar} with \texttt{energy} or \texttt{deceptive\_position} shaping, \texttt{Std PBRS} degrades returns ($-0.49$ to $-0.81$ and $-0.12$ to $-0.19$). \textsc{BC-APRP} restores the unshaped $-0.01$ baseline.
+
+\paragraph{Shared-torso ConvNet and Atari.}
+On MinAtar, \BIPO-$\chisq$-RB leads \texttt{Breakout K=9} ($1.79$ vs.\ $1.53$ for \PPO-Clip) and \BIPO-KL-RB leads \texttt{Asterix K=15} ($2.12$ vs.\ $1.40$). On 18-action \texttt{ALE/Boxing-v5} (8 seeds, 150 updates), \BIPO-KL-RB (\texttt{Adap.-}$\tau$) reaches $7.05$ $[3.36, 18.48]$. It outperforms \PPO-Clip+KL-Stop ($1.88$), \SPO{} ($1.77$), and \PPO-Clip ($1.52$).
+
+\paragraph{Multi-epoch overfitting boundary.}
+On \texttt{Pendulum K=41} (\cref{fig:ablations}c), increasing $E_\pi$ from $4$ to $32$ degrades \PPO-Clip ($-228.3\to -255.7$) and \SPO{} ($-262.8\to -281.8$). \BIPO-$\chisq$-RB improves monotonically ($-224.6\to -194.8$). On the high-noise single-step \texttt{Bandit K=32} (Probe 3B), \PPO-Clip keeps a lower gap than \BIPO-$\chisq$-RB ($44.4$) despite U-shaped overfitting past $8$ epochs ($34.9\to 41.0$). On multi-step \texttt{CartPole K=11}, \PPO-Clip drops from $464.8$ to $411.2$ and \BIPO-KL-RB stays at $492.2$.
 
 \input{tables/tab5_continuous_and_deep}
 
@@ -57,15 +65,19 @@ To avoid asymmetric hyperparameter tuning, \BIPO-RB uses fixed $\tau=1.0, \epsil
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig6_pbrs_complementarity.pdf}
-\caption{\textbf{40-seed $2{\times}2$ complementarity on \texttt{UWall K=16} and critic-basis baselines.} \textbf{(a)} Neither \BIPO-RB alone nor \textsc{BC-APRP} alone solves \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta{=}10$) across $\lambda < 1$, while \BIPO-$\chisq$-RB + \textsc{BC-APRP} reaches $0.618$ at $\lambda{=}0.50$. \textbf{(b)} Pre-normalization $\Var(\hat{A}_t)$ jumps $>30\times$ at $\lambda{=}1.00$ ($4.8\times 10^{-3}$ vs.\ $1.5\times 10^{-4}$ at $\lambda{=}0.50$), explaining the $\lambda{=}1.00$ collapse and wider CIs. \textbf{(c)} On \texttt{Acrobot}, \texttt{Std PBRS} and \textsc{Critic-Skip-Phi} collapse at $\beta{=}-10$, whereas \APRP{} and \textsc{BC-APRP} remain invariant across $\beta\in[-10,50]$.}
+\caption{The $2{\times}2$ complementarity study on \texttt{UWall K=16} with 40 seeds, plus critic-basis baselines on \texttt{Acrobot}. Panel (a) shows that neither \BIPO-RB alone nor \textsc{BC-APRP} alone solves \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta{=}10$) across $\lambda < 1$. \BIPO-$\chisq$-RB + \textsc{BC-APRP} reaches $0.618$ at $\lambda{=}0.50$. Panel (b) shows that the pre-normalization $\Var(\hat{A}_t)$ jumps $>30\times$ at $\lambda{=}1.00$ ($4.8\times 10^{-3}$ vs.\ $1.5\times 10^{-4}$ at $\lambda{=}0.50$). This explains the $\lambda{=}1.00$ collapse and the wider CIs. In panel (c), \texttt{Std PBRS} and \textsc{Critic-Skip-Phi} collapse at $\beta{=}-10$, and \APRP{} and \textsc{BC-APRP} stay invariant across $\beta\in[-10,50]$.}
 \label{fig:pbrs_complementarity}
 \end{figure*}
 
-\Cref{fig:pbrs_complementarity} and \Cref{tab:pbrs-factorial} establish three findings:
-\begin{enumerate}
-\item \textbf{Modular ablation.} Stepwise additions on \texttt{Pendulum K=41 Lag}, \texttt{UWall K=16}, and \texttt{Acrobot} ($\beta{=}-10$) show that \texttt{KL-Stop} alone does not fix \texttt{Acrobot} ($-500$) or \texttt{UWall} ($0.000$); switching to \BIPO-RB + \texttt{Adaptive-}$\tau$ / \texttt{NN-Diff} + \textsc{BC-APRP} resolves all three ($-556$, $0.375$, $-85.1$).
-\item \textbf{Critic-basis comparison.} On \texttt{Acrobot} ($\beta{=}-10$), \texttt{Std PBRS} ($-500.0$) and \textsc{Critic-Skip-Phi} ($-459.2$) fail under deceptive sign flips, \textsc{Critic-Feat-Phi} partially recovers ($-139.0$), and \textsc{BC-APRP} achieves $-107.2$ across all $\beta\in[-10,50]$. On \texttt{UWall K=16}, \textsc{BC-APRP} and \APRP{} outperform \texttt{Std PBRS} ($0.38$--$0.43$ vs.\ $0.00$ at $\beta{=}50$). On short horizons ($T{=}4$--$16$, \cref{tab:app-diagnostics}), \textsc{BC-APRP} consistently beats basic \APRP.
-\item \textbf{40-seed complementarity and $\lambda{=}1$ variance.} Across 40 seeds on \texttt{UWall K=16} at $\lambda{=}0.50$, \BIPO-$\chisq$-RB + \textsc{BC-APRP} scores $0.618$ $[0.317, 0.916]$ vs.\ $0.267$ for \PPO-Clip+KL-Stop+\textsc{BC-APRP}, $0.148$ for \BIPO-$\chisq$-RB+\texttt{Std PBRS}, and $0.000$ for \PPO-Clip+\texttt{Std PBRS}. At $\lambda{=}1.00$, Monte Carlo return variance inflates $\Var(\hat{A}_t)$ over $30\times$ ($4.8\times 10^{-3}$ vs.\ $1.5\times 10^{-4}$), widening CIs and collapsing all methods near $0$. Finally, on sparse \texttt{MountainCar} (Probe 3C, \cref{prop:cold_start}), zero-prior \APRP{} resists deceptive potentials ($0.274$ vs.\ $0.000$) while \textsc{EB-APRP} recovers helpful cold-start ($1.000$).
-\end{enumerate}
+\Cref{fig:pbrs_complementarity} and \Cref{tab:pbrs-factorial} support three findings.
+
+\paragraph{Modular ablation.}
+We add components stepwise on \texttt{Pendulum K=41 Lag}, \texttt{UWall K=16}, and \texttt{Acrobot} ($\beta{=}-10$). \texttt{KL-Stop} alone does not fix \texttt{Acrobot} ($-500$) or \texttt{UWall} ($0.000$). Switching to \BIPO-RB + \texttt{Adaptive-}$\tau$ / \texttt{NN-Diff} + \textsc{BC-APRP} resolves all three ($-556$, $0.375$, $-85.1$).
+
+\paragraph{Critic-basis comparison.}
+On \texttt{Acrobot} ($\beta{=}-10$), \texttt{Std PBRS} ($-500.0$) and \textsc{Critic-Skip-Phi} ($-459.2$) fail under deceptive sign flips. \textsc{Critic-Feat-Phi} partially recovers ($-139.0$), and \textsc{BC-APRP} reaches $-107.2$ across all $\beta\in[-10,50]$. On \texttt{UWall K=16}, \textsc{BC-APRP} and \APRP{} outperform \texttt{Std PBRS} ($0.38$--$0.43$ vs.\ $0.00$ at $\beta{=}50$). On short horizons ($T{=}4$--$16$, \cref{tab:app-diagnostics}), \textsc{BC-APRP} consistently beats basic \APRP.
+
+\paragraph{40-seed complementarity and $\lambda{=}1$ variance.}
+Across 40 seeds on \texttt{UWall K=16} at $\lambda{=}0.50$, \BIPO-$\chisq$-RB + \textsc{BC-APRP} scores $0.618$ $[0.317, 0.916]$. The other three pairings score $0.267$ for \PPO-Clip+KL-Stop+\textsc{BC-APRP}, $0.148$ for \BIPO-$\chisq$-RB+\texttt{Std PBRS}, and $0.000$ for \PPO-Clip+\texttt{Std PBRS}. At $\lambda{=}1.00$, Monte Carlo return variance inflates $\Var(\hat{A}_t)$ over $30\times$ ($4.8\times 10^{-3}$ vs.\ $1.5\times 10^{-4}$). This widens the CIs and collapses all methods near $0$. Finally, on sparse \texttt{MountainCar} (Probe 3C, \cref{prop:cold_start}), zero-prior \APRP{} resists deceptive potentials ($0.274$ vs.\ $0.000$) and \textsc{EB-APRP} recovers helpful cold-start ($1.000$).
 
 \input{tables/tab4_pbrs_factorial}
