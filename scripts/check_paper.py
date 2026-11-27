@@ -122,10 +122,17 @@ def main():
         problems.append("main.blg missing")
 
     pats = [(re.compile(r"\b" + p if p[0].isalpha() else p, re.I), p) for p in BANNED]
+    artifact_pats = [
+        (re.compile(r"\.(?:json|py)\b"), "internal filename (.json/.py)"),
+        (re.compile(r"\bV[123]\b"), "internal version tag (V1/V2/V3)"),
+        (re.compile(r"\\texttt\{[^}]*_[^}]*\}"), "snake_case code identifier in \\texttt"),
+    ]
+    blank_cell_rx = re.compile(r"&\s*--\s*(?:&|\\\\)")
     tex_files = sorted(list(PAPER.glob("*.tex")) + list((PAPER / "tables").glob("*.tex")))
     for tex in tex_files:
         text = tex.read_text(errors="replace")
         rel_name = str(tex.relative_to(PAPER))
+        is_table = tex.parent.name == "tables"
         dashes = 0
         for i, line in enumerate(text.splitlines(), 1):
             code = strip_comments(line)
@@ -133,6 +140,11 @@ def main():
             for rx, p in pats:
                 if rx.search(code):
                     problems.append(f"slop {rel_name}:{i}: /{p}/ -> {code.strip()[:70]}")
+            for rx, desc in artifact_pats:
+                if rx.search(code):
+                    problems.append(f"artifact {rel_name}:{i}: {desc} -> {code.strip()[:70]}")
+            if is_table and blank_cell_rx.search(code):
+                problems.append(f"table-blank {rel_name}:{i}: '--' blank cell -> {code.strip()[:70]}")
         if dashes > MAX_EMDASH:
             problems.append(f"slop {rel_name}: {dashes} em-dashes ('---' or U+2014, max {MAX_EMDASH})")
 
