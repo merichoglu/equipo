@@ -14,7 +14,7 @@ Because ``baseline invariance'' can mean different things across theory and deep
 2. Per-state surrogate (\cref{def:baseline_inv}) & $\mathcal{L}_s(\pi;\hat{A}+\Delta b\mathbf{1}) - \mathcal{L}_s(\pi;\hat{A})$ constant in $\pi$ & Fails & Iff decoupled ($K \ge 3$, \cref{thm:bipo_char}) \\
 3. Exact simplex maximizer & $\argmax_{\pi\in\Delta(\mathcal{A})} \mathcal{L}_s(\pi;\hat{A})$ & Fails (3 regimes, \cref{thm:simplex_regimes}) & Invariant \\
 4. Finite-epoch fixed-rollout update & Softmax / SGD iterates (\cref{prop:finite_sgd}) & Invariant $E_\pi{=}1$; biased $E_\pi{\ge}2$ & Unbiased in expectation ($E_\pi{\ge}1$) \\
-5. Shared-torso neural actor-critic & Critic loss $L_V$ shares trunk with $\pi_\theta$ & Confounded by $L_V$ & Tested empirically (\cref{sec:exp}) \\
+5. Shared-torso neural actor-critic & Critic loss $L_V$ shares trunk with $\pi_\theta$ & Coupled through $L_V$ & Tested empirically (\cref{sec:exp}) \\
 \bottomrule
 \end{tabular}%
 }
@@ -67,7 +67,7 @@ $n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions get $r^*_a=0$ (entropy c
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_simplex_regimes.pdf}
-\caption{\textbf{Simplex non-invariance of \PPO-Clip and \SPO{} (\cref{thm:simplex_regimes,prop:noise_drift}).} \textbf{(a)} Optimal ratio $r^*(a^*)$ versus shift $\Delta b$ at $K=32$, $\epsilon=0.2$: \PPO-Clip leaves $[1-\epsilon,1+\epsilon]$ under negative shifts, \SPO{} spikes then stalls, while \BIPO-$\chisq$ and \BIPO-KL are exactly invariant. \textbf{(b)} The peak $1+(K-1)\epsilon$ grows linearly in $K$ (26.4 at $K=128$). \textbf{(c)} Positive shifts zero out $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions for $K\ge1+1/\epsilon$. \textbf{(d)} Zero-mean noise $\xi\sim\mathcal{N}(0,\sigma^2)$ induces an inward drift $\mp\sigma\phi(0)$.}
+\caption{\textbf{Simplex non-invariance of \PPO-Clip and \SPO{} (\cref{thm:simplex_regimes,prop:noise_drift}).} \textbf{(a)} Optimal ratio $r^*(a^*)$ versus shift $\Delta b$ at $K=32$, $\epsilon=0.2$: \PPO-Clip leaves $[1-\epsilon,1+\epsilon]$ under negative shifts, \SPO{} spikes then stalls, while \BIPO-$\chisq$ and \BIPO-KL are exactly invariant. \textbf{(b)} The peak $1+(K-1)\epsilon$ grows linearly in $K$ (26.4 at $K=128$). \textbf{(c)} Positive shifts zero out $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions for $K\ge1+1/\epsilon$. \textbf{(d)} Zero-mean noise $\xi\sim\mathcal{N}(0,\sigma^2)$ causes an inward drift $\mp\sigma\phi(0)$.}
 \label{fig:simplex_regimes}
 \end{figure*}
 

@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel / Atari benchmarks (\texttt{state\_bias\_scale=0.0}, 16 seeds; Atari 8 seeds).} \textbf{(a)} Diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB exhibits zero $\chisq$ blowups here but risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$, whereas \BIPO-KL-RB has a closed-form Gaussian $\KL$. \textbf{(b)} Shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}
+\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel / Atari benchmarks (\texttt{state\_bias\_scale=0.0}, 16 seeds; Atari 8 seeds).} \textbf{(a)} Diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB has no $\chisq$ blowups here but risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$, whereas \BIPO-KL-RB has a closed-form Gaussian $\KL$. \textbf{(b)} Shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}
 \label{tab:continuous-deep}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc|ccc}

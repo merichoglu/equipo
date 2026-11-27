@@ -15,6 +15,14 @@ BANNED = [
     r"game[- ]chang(?:er|ing)", r"groundbreaking", r"cutting-edge", r"state-of-the-art landscape",
     r"in the ever-evolving", r"navigate the complexit", r"unlock(?:s|ing)? the (?:power|potential)",
     r"leverag(?:e|es|ed|ing)", r"furthermore,", r"moreover,", r"notably,", r"in conclusion,",
+    r"underpin(?:s|ned|ning)?", r"situat(?:e|es|ed|ing)", r"pillar[s]?", r"toolkit[s]?",
+    r"candidly", r"merit(?:s|ed)?", r"navigat(?:e|es|ed|ing)", r"gracefully", r"akin",
+    r"elucidat(?:e|es|ed|ing)", r"endeavor(?:s|ed|ing)?", r"utiliz(?:e|es|ed|ing)",
+    r"facilitat(?:e|es|ed|ing)", r"aforementioned", r"concomitant(?:ly)?", r"thereby",
+    r"nonetheless", r"albeit", r"ubiquitous", r"salient", r"tantamount", r"ostensibly",
+    r"bolster(?:s|ed|ing)?", r"engender(?:s|ed|ing)?", r"manifest(?:s|ed|ing)?",
+    r"annihilation", r"incur(?:s|red|ring)?", r"exhibit(?:s|ed|ing)?",
+    r"mitigat(?:e|es|ed|ing)", r"induc(?:e|es|ed|ing)",
 ]
 MAX_EMDASH = 1  # '---' and U+2014 occurrences per file
 
@@ -73,17 +81,19 @@ def main():
         problems.append("main.blg missing")
 
     pats = [(re.compile(r"\b" + p if p[0].isalpha() else p, re.I), p) for p in BANNED]
-    for tex in sorted(PAPER.glob("*.tex")):
+    tex_files = sorted(list(PAPER.glob("*.tex")) + list((PAPER / "tables").glob("*.tex")))
+    for tex in tex_files:
         text = tex.read_text(errors="replace")
+        rel_name = str(tex.relative_to(PAPER))
         dashes = 0
         for i, line in enumerate(text.splitlines(), 1):
             code = strip_comments(line)
             dashes += code.count("---") + code.count("\u2014")
             for rx, p in pats:
                 if rx.search(code):
-                    problems.append(f"slop {tex.name}:{i}: /{p}/ -> {code.strip()[:70]}")
+                    problems.append(f"slop {rel_name}:{i}: /{p}/ -> {code.strip()[:70]}")
         if dashes > MAX_EMDASH:
-            problems.append(f"slop {tex.name}: {dashes} em-dashes ('---' or U+2014, max {MAX_EMDASH})")
+            problems.append(f"slop {rel_name}: {dashes} em-dashes ('---' or U+2014, max {MAX_EMDASH})")
 
     print("\n".join(info))
     if problems:
