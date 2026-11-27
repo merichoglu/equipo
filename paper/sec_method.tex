@@ -1,6 +1,6 @@
 \section{Method: \BIPO-RB and Critic-Level Potential Projection}\label{sec:method}
 
-The theory points to three modular ingredients: an invariant surrogate with an exact penalty (\cref{subsec:bipo_neural}), scale control that survives state offsets and rescaled advantages (\cref{subsec:scale}), and a three-tier critic projection against leaky potentials (\cref{subsec:aprp}).
+The theory points to three practical parts: an invariant surrogate with an exact penalty (\cref{subsec:bipo_neural}), scale control that survives state offsets and rescaled advantages (\cref{subsec:scale}), and a three-tier critic projection against leaky potentials (\cref{subsec:aprp}).
 
 \subsection{The \BIPO-RB Objective}\label{subsec:bipo_neural}
 
@@ -31,11 +31,11 @@ Because the \BIPO{} update depends on $(\hat{A},\tau)$ only through $\hat{A}/\ta
 Pair each sample with its nearest neighbor in state space and set $\hat{\tau}_{\mathrm{NN}}^2=\tfrac{1}{2B}\sum_i(\hat{A}_i-\hat{A}_{\mathrm{nn}(i)})^2$. Under a low-dimensional smoothness assumption on $V_0$, differences between nearby states cancel an unknown offset $V_0(s)$ without needing $\Phi(s)$.
 
 \begin{proposition}[NN-difference scale and dual equivariance]\label{prop:nndiff}
-If $V_0$ is $L$-Lipschitz on a $d$-dimensional state manifold and advantage noise has variance $\tau_\star^2$, then $0\le\E[\hat{\tau}^2_{\mathrm{NN}}]-\tau_\star^2=O(L^2B^{-2/d})$, whereas the batch standard deviation is biased by $\sqrt{\Var V_0}$ for every $B$. Separately, the dual update~\eqref{eq:dual_tau} is trajectory-equivariant under $\hat{A}\mapsto c\hat{A}$ ($c>0$) with $\tau_0\propto c$, and fixed-point equivariant ($\tau^*\mapsto c\tau^*$) from arbitrary $\tau_0$.
+If $V_0$ is $L$-Lipschitz on a $d$-dimensional state space and advantage noise has variance $\tau_\star^2$, then $0\le\E[\hat{\tau}^2_{\mathrm{NN}}]-\tau_\star^2=O(L^2B^{-2/d})$, whereas the batch standard deviation is biased by $\sqrt{\Var V_0}$ for every $B$. Separately, the dual update~\eqref{eq:dual_tau} is trajectory-equivariant under $\hat{A}\mapsto c\hat{A}$ ($c>0$) with $\tau_0\propto c$, and fixed-point equivariant ($\tau^*\mapsto c\tau^*$) from arbitrary $\tau_0$.
 \end{proposition}
 \emph{Proof idea.} Neighbor distances shrink like $B^{-1/d}$, so the squared offset difference is $O(L^2B^{-2/d})$ while zero-mean noise terms average to $2\tau_\star^2$; for~\eqref{eq:dual_tau}, invariance of $\hat{A}/\tau$ preserves $\hat{D}$ at every step. Full proof in \cref{app:nndiff}.
 
-\textbf{Takeaway.} Both devices remove dependence on advantage units. The NN scale requires low intrinsic state dimension: in our simulation with offset amplitude $100$ its relative error falls from $2.8$ to $0.009$ for $d=1$, $B=64\to2048$, but only to $7.8$ for $d=3$ and stays above $41$ for $d=10$ (still below the batch standard deviation at $\approx 69$).
+\textbf{Takeaway.} Both methods remove dependence on advantage units. The NN scale requires low intrinsic state dimension: in our simulation with offset amplitude $100$ its relative error falls from $2.8$ to $0.009$ for $d=1$, $B=64\to2048$, but only to $7.8$ for $d=3$ and stays above $41$ for $d=10$ (still below the batch standard deviation at $\approx 69$).
 
 \subsection{Three-Tier Critic Basis Projection: \APRP, \textsc{BC-APRP}, \textsc{EB-APRP}}\label{subsec:aprp}
 
@@ -54,11 +54,11 @@ The truncated return at step $t$ of a $T$-step rollout contains $\tau_t V_\psi(s
 u_t\approx\eta\,\bigl[\Phi(s_t)-\tau_t\Phi(s_T)\bigr]+c\,[1-\tau_t].
 \end{equation}
 \begin{proposition}[OLS unbiasedness and ridge shrinkage]\label{prop:bc_aprp}
-Suppose the critic error lies in $\operatorname{span}\{1,\Phi\}$, i.e., $V^\pi - V_\psi = \eta^*\Phi + c^*$, and return noise is mean zero. With ridge $\rho > 0$, the \textsc{BC-APRP} estimator has shrinkage bias $-\frac{\rho}{\widehat{\Var}_\perp(\tilde{x}_1)+\rho}\eta^* = O(\rho)$ (where $\widehat{\Var}_\perp(\tilde{x}_1)$ is the residual variance of $\tilde{x}_1$ after projecting out $\tilde{x}_0$). In the unregularized OLS limit $\rho = 0$ ($\rho \to 0^+$), \textsc{BC-APRP} is exactly unbiased for $(\eta^*,c^*)$ for every horizon $T$, whereas basic \APRP{} is biased by $O(\tau_t)$. In practice $\rho = 10^{-6}$ serves solely as numerical conditioning jitter when $\Var(\Phi)\approx 0$.
+Suppose the critic error lies in $\operatorname{span}\{1,\Phi\}$, i.e., $V^\pi - V_\psi = \eta^*\Phi + c^*$, and return noise is mean zero. With ridge $\rho > 0$, the \textsc{BC-APRP} estimator has shrinkage bias $-\frac{\rho}{\widehat{\Var}_\perp(\tilde{x}_1)+\rho}\eta^* = O(\rho)$ (where $\widehat{\Var}_\perp(\tilde{x}_1)$ is the residual variance of $\tilde{x}_1$ after projecting out $\tilde{x}_0$). In the unregularized OLS limit $\rho = 0$ ($\rho \to 0^+$), \textsc{BC-APRP} is exactly unbiased for $(\eta^*,c^*)$ for every horizon $T$, whereas basic \APRP{} is biased by $O(\tau_t)$. In practice $\rho = 10^{-6}$ only prevents division by zero when $\Var(\Phi)\approx 0$.
 \end{proposition}
 \emph{Proof idea.} Taking expectations of $G_t^{\mathrm{raw}}-V_\psi(s_t)$ and substituting $V^\pi-V_\psi$ cancels the bootstrap via $\tau_t(V_\psi-V^\pi)(s_T)$, matching~\eqref{eq:bc_aprp} (equivalent to Monte Carlo $\lambda{=}1$ LSTD with the boundary bootstrap removed); standard ridge algebra gives the $O(\rho)$ shrinkage term. Full proof in \cref{app:nndiff}.
 
-\textbf{Takeaway.} At $\beta=25$, basic \APRP{} errs by $10.1$ at $T=1$ and $0.59$ at $T=32$, while \textsc{BC-APRP} ($\rho=10^{-6}$) is accurate to $10^{-11}$ when the critic error lies in $\operatorname{span}\{1,\Phi\}$. Under a lagging misspecified critic outside the span, both incur $\approx 0.43$ residual error, so the unbiasedness guarantee is conditional on the basis.
+\textbf{Takeaway.} At $\beta=25$, basic \APRP{} errs by $10.1$ at $T=1$ and $0.59$ at $T=32$, while \textsc{BC-APRP} ($\rho=10^{-6}$) is accurate to $10^{-11}$ when the critic error lies in $\operatorname{span}\{1,\Phi\}$. Under a lagging misspecified critic outside the span, both have $\approx 0.43$ residual error, so the unbiasedness guarantee is conditional on the basis.
 
 \paragraph{Comparison baselines.}
 We contrast \textsc{BC-APRP} with two learned alternatives that expose $\Phi$ to the critic: \textsc{Critic-Feat-Phi} (concatenate $\Phi(s)$ as an input feature) and \textsc{Critic-Skip-Phi} (add a learned scalar skip $V_\psi(s)+w\Phi(s)$ trained by SGD). Both learn how to use $\Phi$ by gradient descent, whereas \textsc{BC-APRP} refits the projection in closed form on every rollout.
@@ -66,9 +66,9 @@ We contrast \textsc{BC-APRP} with two learned alternatives that expose $\Phi$ to
 \paragraph{Tier 3: Cold-Start No-Free-Lunch and \textsc{EB-APRP}.}
 No estimator can be simultaneously sign-invariant and informative when rollout data carry no reward signal.
 \begin{proposition}[Cold-start no-free-lunch]\label{prop:cold_start}
-If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator (including~\eqref{eq:aprp_ols} and~\eqref{eq:bc_aprp}) returns $\hat{\eta}=0$; any estimator returning $\hat{\eta}\ne0$ must assume the sign of $\beta\Phi$ and is transiently misled by deceptive potentials.
+If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator (including~\eqref{eq:aprp_ols} and~\eqref{eq:bc_aprp}) returns $\hat{\eta}=0$; any estimator returning $\hat{\eta}\ne0$ must assume the sign of $\beta\Phi$ and is temporarily misled by deceptive potentials.
 \end{proposition}
-\emph{Proof idea.} All-zero data are identical under $(\beta,\Phi)\to(-\beta,-\Phi)$. Full proof in \cref{app:nndiff}. \textsc{EB-APRP} navigates this tradeoff by interpolating between a unit prior $\eta_{\mathrm{prior}}=\tfrac12\operatorname{sign}(\beta)/(\operatorname{std}\Phi+10^{-6})$ and the rollout fit via $w=\sigma^2_{\mathrm{res}}/(\sigma^2_{\mathrm{res}}+\sigma^2_{\mathrm{prior}})$, following the prior at cold start and converging to \textsc{BC-APRP} once rewards appear.
+\emph{Proof idea.} All-zero data are identical under $(\beta,\Phi)\to(-\beta,-\Phi)$. Full proof in \cref{app:nndiff}. \textsc{EB-APRP} handles this tradeoff by interpolating between a unit prior $\eta_{\mathrm{prior}}=\tfrac12\operatorname{sign}(\beta)/(\operatorname{std}\Phi+10^{-6})$ and the rollout fit via $w=\sigma^2_{\mathrm{res}}/(\sigma^2_{\mathrm{res}}+\sigma^2_{\mathrm{prior}})$, following the prior at cold start and converging to \textsc{BC-APRP} once rewards appear.
 
 \begin{algorithm}[t]
 \caption{\BIPO-RB with scale control and \textsc{BC-APRP}}\label{alg:bipo_aprp}
