@@ -1,5 +1,25 @@
 \section{Theory: How Coupled Surrogates Break and What Fixes Them}\label{sec:theory}
 
+Because ``baseline invariance'' can mean different things across theory and deep RL implementations, \cref{tab:invariance_scope} separates the five notions we analyze under a state-only shift $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$.
+
+\begin{table*}[t]
+\centering\small
+\caption{\textbf{Five notions of baseline invariance} under $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$ and where each holds.}\label{tab:invariance_scope}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Notion} & \textbf{Object / Condition} & \textbf{\PPO-Clip / \SPO} & \textbf{\BIPO{} / \BIPO-RB} \\
+\midrule
+1. Expected policy gradient & $\E_{a\sim\pi}[\nabla_\theta\log\pi_\theta(a|s)\,\hat{A}(s,a)]$ & Invariant (at $r=\mathbf{1}$) & Invariant \\
+2. Per-state surrogate (\cref{def:baseline_inv}) & $\mathcal{L}_s(\pi;\hat{A}+\Delta b\mathbf{1}) - \mathcal{L}_s(\pi;\hat{A})$ constant in $\pi$ & Fails & Iff decoupled ($K \ge 3$, \cref{thm:bipo_char}) \\
+3. Exact simplex maximizer & $\argmax_{\pi\in\Delta(\mathcal{A})} \mathcal{L}_s(\pi;\hat{A})$ & Fails (3 regimes, \cref{thm:simplex_regimes}) & Invariant \\
+4. Finite-epoch fixed-rollout update & Softmax / SGD iterates (\cref{prop:finite_sgd}) & Invariant $E_\pi{=}1$; biased $E_\pi{\ge}2$ & Unbiased in expectation ($E_\pi{\ge}1$) \\
+5. Shared-torso neural actor-critic & Critic loss $L_V$ shares trunk with $\pi_\theta$ & Confounded by $L_V$ & Tested empirically (\cref{sec:exp}) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
 \subsection{A Three-Action Example}\label{subsec:toy}
 
 Take one state with three actions, uniform $\pi_{\mathrm{old}}=(\tfrac13,\tfrac13,\tfrac13)$, $\epsilon=0.2$, and centered advantages $A=(+1.0,+0.5,-1.5)$ for \emph{Good}, \emph{Okay}, \emph{Bad}. \PPO-Clip maximizes $\sum_a\pi_{\mathrm{old}}(a)\psi_{\mathrm{PPO}}(r_a,\hat{A}_a)$ subject to $\sum_a r_a=3$ (probabilities sum to one). A positive-advantage action gains nothing above ratio $1+\epsilon$, a negative-advantage action loses nothing below $1-\epsilon$, and the budget must go somewhere.
@@ -54,7 +74,7 @@ $n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions get $r^*_a=0$ (entropy c
 \textbf{Takeaway.} Adding one constant to all advantages of a state can let \PPO-Clip move a single action by a factor $1+(K-1)\epsilon$ or erase actions entirely; the clip range only constrains an action when its advantage has the ``right'' sign.
 
 \paragraph{Finite-step behavior.}
-Theorem~\ref{thm:simplex_regimes} describes the limit of many epochs. Real training takes few, so we also characterize softmax SGD on the logits $z$ of one state.
+\Cref{thm:simplex_regimes} describes the limit of many epochs. Real training takes few, so we also characterize softmax SGD on the logits $z$ of one state.
 
 \begin{proposition}[Finite-step softmax drift]\label{prop:finite_sgd}
 Let $\pi=\operatorname{softmax}(z)$ and let $\mathcal{A}_{\mathrm{act}}$ be the actions whose \PPO-Clip term is not clipped, $M_{\mathrm{act}}=\sum_{a\in\mathcal{A}_{\mathrm{act}}}\pi_a$. The gradient of $\mathcal{L}^{\mathrm{PPO}}_s$ with respect to $z$ changes under $\hat{A}\mapsto\hat{A}+\Delta b\mathbf{1}$ by
@@ -82,7 +102,12 @@ Let $\tilde{r}_t$ be as in~\eqref{eq:pbrs_def}. For any critic $\tilde{V}_\psi$ 
 \tilde{A}_t^{\mathrm{GAE}}(\tilde{V}_\psi)&=A_t^{\mathrm{GAE}}(\tilde{V}_\psi)-\beta\Phi(s_t)\nonumber\\
 &\quad+\beta\gamma(1-\lambda)\sum_{l\ge0}(\gamma\lambda)^l\Phi(s_{t+l+1}).\label{eq:pbrs_gae_inf}
 \end{align}
-On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs to $l=H-2$ and one extra term $\beta\gamma(\gamma\lambda)^{H-1}\Phi(s_{t+H})$ appears. If the critic absorbs the potential ($\tilde{V}_\psi=V^\pi-\beta\Phi$) the extra terms cancel; for a critic $V^\pi-\alpha\beta\Phi+e$ with $\alpha\ne1$ they leave a $(1-\alpha)$ fraction. With $\lambda=1$ the future sum vanishes, but $-\beta\Phi(s_t)$ remains.
+On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs to $l=H-2$ and one extra term $\beta\gamma(\gamma\lambda)^{H-1}\Phi(s_{t+H})$ appears. Separating three levels of invariance:
+\begin{enumerate}
+\item[(i)] \textbf{Zero algebraic residual in $\tilde{A}_t^{\mathrm{GAE}}$:} holds when the critic absorbs the potential ($\tilde{V}_\psi = V^\pi - \beta\Phi$, or more generally $\tilde{V}_\psi = V_\psi - \beta\Phi$ relative to an unshaped critic $V_\psi$); for $\tilde{V}_\psi = V^\pi - \alpha\beta\Phi + e$ with $\alpha \ne 1$, a $(1-\alpha)$ fraction of the potential terms remains.
+\item[(ii)] \textbf{Zero expected policy-gradient bias:} holds either when the critic absorbs $-\beta\Phi$, or when $\lambda = 1$ (since future leakage vanishes and $-\beta\Phi(s_t)$ is state-only).
+\item[(iii)] \textbf{Zero proximal surrogate distortion:} requires \emph{both} removing $\lambda < 1$ future leakage (via critic absorption or $\lambda = 1$) \emph{and} using a baseline-invariant surrogate, because $-\beta\Phi(s_t)$ otherwise triggers \cref{thm:simplex_regimes}.
+\end{enumerate}
 \end{theorem}
 \emph{Proof idea.} Shaped TD residuals differ from unshaped ones by $\beta(\gamma\Phi_{t+1}-\Phi_t)$. Summing with weights $(\gamma\lambda)^l$ telescopes almost completely, except that each $\Phi_{t+l+1}$ appears with coefficient $\gamma(\gamma\lambda)^l-(\gamma\lambda)^{l+1}=\gamma(1-\lambda)(\gamma\lambda)^l$; only $\lambda=1$ cancels it. Full proof in \cref{app:pbrs}.
 
@@ -108,7 +133,10 @@ i.e. the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ th
 \end{theorem}
 \emph{Proof idea.} Sufficiency is one line: the shift adds $c_1\Delta b\sum_a\pi_a=c_1\Delta b$, a constant. For necessity, the invariance condition says a sum of three one-variable continuous functions is constant on the probability simplex; the classical Cauchy argument forces each to be affine in the probability mass, hence $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with an $\hat{A}$-free slope, and Cauchy's additive equation makes that slope linear in $\delta$. Full proof in \cref{app:char}.
 
-\textbf{Takeaway.} A proximal surrogate is immune to baseline shifts exactly when its ratio--advantage interaction is the plain product $r\hat{A}$ and the trust-region penalty never looks at $\hat{A}$.
+\paragraph{The $K=2$ boundary.}
+Sufficiency of~\eqref{eq:bipo_decomp} holds for all $K \ge 2$, covering binary-action tasks such as \texttt{CartPole} ($K=2$). Necessity requires $K \ge 3$ so three probability masses can vary independently on $\Delta(\mathcal{A})$: at $K=2$, the constraint $m_1 + m_2 = 1$ restricts variations to a one-dimensional segment, allowing non-decoupled artifacts in principle. Even at $K=2$, however, \PPO-Clip and \SPO{} still fail baseline invariance whenever $\pi_{\mathrm{old}}$ is non-uniform or a shift flips advantage signs.
+
+\textbf{Takeaway.} A proximal surrogate is immune to baseline shifts exactly when its ratio--advantage interaction is the plain product $r\hat{A}$ and the trust-region penalty never looks at $\hat{A}$ (for $K \ge 3$).
 
 Taking $c_1=1$, $c_2=0$ and a quadratic or entropic penalty gives
 \begin{align}
@@ -118,16 +146,16 @@ Taking $c_1=1$, $c_2=0$ and a quadratic or entropic penalty gives
 Their simplex maximizers are explicit and shift-free: $\pi^*\propto\pi_{\mathrm{old}}\exp(\epsilon\hat{A}/\tau)$ for $\KL$, and $r^*_a=\max\{0,1+\tfrac{\epsilon}{\tau}(\hat{A}_a-\nu)\}$ for $\chisq$, where $\nu$ normalizes. The $\KL$ case is the policy mirror descent update~\citep{tomar2022mdpo,lan2023pmd} and so is a \emph{derivation} of that update from the invariance axiom, not a new algorithm; \BIPO-$\chisq$ is the baseline-invariant counterpart of \SPO.
 
 \paragraph{Rao-Blackwellization.}
-Because $D_\tau$ ignores $\hat{A}$, its average over $a\sim\pi_{\mathrm{old}}$ is available exactly from the logits: $\E[\tfrac{\tau}{2\epsilon}(r_a-1)^2]=\tfrac{\tau}{2\epsilon}\chisq(\pi_\theta\|\pi_{\mathrm{old}})$ and $\E[\tfrac{\tau}{\epsilon}(r_a\log r_a-r_a+1)]=\tfrac{\tau}{\epsilon}\KL(\pi_\theta\|\pi_{\mathrm{old}})$. Let $Z_a=\nabla_\theta r_a$, $W_a=\nabla_\theta D_\tau(r_a)$, $\hat{g}_{\mathrm{sample}}=\hat{A}_aZ_a-W_a$ and $\hat{g}_{\mathrm{RB}}=\hat{A}_aZ_a-\E[W_a]$.
+Because $D_\tau$ ignores $\hat{A}$, its average over $a\sim\pi_{\mathrm{old}}$ can be evaluated analytically from the logits: $\E[\tfrac{\tau}{2\epsilon}(r_a-1)^2]=\tfrac{\tau}{2\epsilon}\chisq(\pi_\theta\|\pi_{\mathrm{old}})$ and $\E[\tfrac{\tau}{\epsilon}(r_a\log r_a-r_a+1)]=\tfrac{\tau}{\epsilon}\KL(\pi_\theta\|\pi_{\mathrm{old}})$. Let $Z_a=\nabla_\theta r_a$, $W_a=\nabla_\theta D_\tau(r_a)$, $\hat{g}_{\mathrm{sample}}=\hat{A}_aZ_a-W_a$ and $\hat{g}_{\mathrm{RB}}=\hat{A}_aZ_a-\E[W_a]$.
 
 \begin{theorem}[Rao-Blackwell covariance identity]\label{thm:rao_blackwell}
 Both estimators have the same mean $\nabla_\theta\mathcal{L}_s$, and exactly
 \begin{multline}\label{eq:rb_identity}
 \Cov(\hat{g}_{\mathrm{sample}})-\Cov(\hat{g}_{\mathrm{RB}})\\=\Cov(W_a)-2\operatorname{Sym}\Cov(\hat{A}_aZ_a,W_a),
 \end{multline}
-with $\operatorname{Sym}M=\tfrac12(M+M^\top)$. Hence Rao-Blackwellization removes the penalty sampling covariance $\Cov(W_a)$ but also removes the cross term; it reduces variance whenever the right side of~\eqref{eq:rb_identity} is positive semidefinite, for example when $\hat{A}_aZ_a$ and $W_a$ are uncorrelated. Coupled surrogates cannot be Rao-Blackwellized from single-action rollouts, because their penalty needs $\hat{A}(s,a')$ for unsampled $a'$.
+with $\operatorname{Sym}M=\tfrac12(M+M^\top)$. Hence analytical evaluation removes the penalty sampling covariance $\Cov(W_a)$ but also removes the cross term; it reduces variance whenever the right side of~\eqref{eq:rb_identity} is positive semidefinite, for example when $\hat{A}_aZ_a$ and $W_a$ are uncorrelated. Coupled surrogates cannot be Rao-Blackwellized from single-action rollouts, because their penalty needs $\hat{A}(s,a')$ for unsampled $a'$.
 \end{theorem}
-\emph{Proof idea.} The RB estimator replaces the random penalty gradient by its mean, which is constant. Expanding the covariance of a difference gives \eqref{eq:rb_identity}. Full proof in \cref{app:char}.
+\emph{Proof idea.} The RB estimator replaces the random penalty gradient by its mean, which is constant. Expanding the covariance of a difference gives~\eqref{eq:rb_identity}. Full proof in \cref{app:char}.
 
 \textbf{Takeaway.} Exact penalties never add noise of their own, but they are not uniformly better: in our sweeps the sample-to-RB trace ratio ranges from $14.7\times$ (baseline shifts and noise, $K{\le}128$) up to $278\times$ (a full step at $K{=}128$), yet is below one (down to $0.009$) for noiseless, aligned, small steps where the sampled penalty happens to be negatively correlated with the signal.
 
