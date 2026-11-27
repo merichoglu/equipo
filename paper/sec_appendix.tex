@@ -81,3 +81,10 @@ Hence the ridge shrinkage bias is $-\frac{\rho}{\widehat{\Var}_\perp(\tilde{x}_1
 \begin{proof}[Proof of \cref{prop:cold_start}]
 If $r_t\equiv0$ and $V_\psi\equiv0$ then $u_t\equiv0$, so $\hat{\eta}=\operatorname{Cov}(\Phi,u)/(\Var\Phi+\rho)=0$ in~\eqref{eq:aprp_ols} and~\eqref{eq:bc_aprp}. More generally the data $(s_t,a_t,r_t{=}0,\Phi(s_t))$ are identical under $(\beta,\Phi)\mapsto(-\beta,-\Phi)$, so any estimator returning $\hat{\eta}\ne0$ on them must have been told the sign of $\beta\Phi$ in advance, and is wrong on one of the two worlds.
 \end{proof}
+
+\section{Empirical Diagnostics and Hyperparameters}\label{app:exp_tables}
+
+\Cref{tab:app-diagnostics} reports the empirical Theorem~4 variance decomposition ($\mathrm{Tr}\,\Cov(W_a)$ and $-2\mathrm{Tr}\,\Cov(\hat{A}_a Z_a, W_a)$), minibatch gradient SNR, and wall-clock cost on the cloned-action bandit ($K=128$, $\Delta b=+3.0$), together with the rollout-horizon ablation ($T \in \{4,8,16,64\}$) on \texttt{Acrobot}. \Cref{tab:app-hparams} summarizes network architectures, rollout budgets, and the equal-tuning protocol across all V2 benchmarks.
+
+\input{tables/tab_app_diagnostics}
+\input{tables/tab_app_hparams}

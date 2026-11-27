@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering\small
+\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all V2 benchmarks.}}
+\label{tab:app-hparams}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Params} & \textbf{Fixed \BIPO{} Params} \\
+\midrule
+Matched Rollout \& Cloned Bandit & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (or $16 \times 1$) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \epsilon{=}0.2$ \\
+Discretized Control (\texttt{Pendulum}, \texttt{CP}, \texttt{Acr}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 200$ & $4 / 4$ (Lag: $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
+\texttt{UWall} 40-Seed \& Critic-Basis & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \rho{=}10^{-6}$ \\
+Continuous Gaussian (\texttt{Reacher}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 200$ & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
+MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}64$) & $16 \times 64$ & $4 / 4$ & $\epsilon{=}0.2$ & $\tau{=}1.0$, NN-Diff \\
+Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Nature-CNN (shared) & $8 \times 128$ (150 upd.) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
