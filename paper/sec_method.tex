@@ -34,7 +34,7 @@ If $V_0$ is $L$-Lipschitz on a $d$-dimensional state space and advantage noise h
 
 \subsection{Three-Tier Critic Basis Projection}\label{subsec:aprp}
 
-To stop the leakage in \cref{thm:pbrs_gae} without requiring $\lambda=1$ or an exact critic, we keep raw rewards $r_t$ untouched and treat $\Phi$ as a critic basis function. We organize this into three tiers. These are \APRP{} (basic rollout OLS), \textsc{BC-APRP} (boundary-corrected rollout OLS), and \textsc{EB-APRP} (empirical-Bayes cold-start interpolation). Let $G_t^{\mathrm{raw}}$ be the truncated return from raw rewards and $u_t = G_t^{\mathrm{raw}} - V_\psi(s_t)$.
+Conventional PBRS modifies rewards via $\tilde{r}_t = r_t + \beta(\gamma\Phi(s_{t+1})-\Phi(s_t))$. To avoid the leakage in \cref{thm:pbrs_gae} without requiring $\lambda=1$ or an exact critic, we keep raw rewards $r_t$ untouched in \textsc{GAE} and treat $\Phi$ as a critic basis function. We organize this into three tiers. These are \APRP{} (basic rollout OLS), \textsc{BC-APRP} (boundary-corrected rollout OLS), and \textsc{EB-APRP} (empirical-Bayes cold-start interpolation). Let $G_t^{\mathrm{raw}}$ be the truncated return from raw rewards and $u_t = G_t^{\mathrm{raw}} - V_\psi(s_t)$.
 
 \paragraph{Tier 1 Basic \APRP.}
 On each rollout, \APRP{} fits a two-parameter ridge-regularized projection of $u_t$ onto $\{1,\Phi\}$.

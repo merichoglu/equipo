@@ -119,7 +119,7 @@ On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs
 \subsection{Characterization of Baseline-Invariant Surrogates}\label{subsec:bipo_theory}
 
 \begin{theorem}[Characterization without smoothness]\label{thm:bipo_char}
-Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$. We assume no differentiability, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ is baseline-invariant (\cref{def:baseline_inv}) if and only if
+Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$. We assume no differentiability, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ satisfies simplex baseline invariance (\cref{def:baseline_inv}), meaning invariance up to a policy-independent constant on $\Delta(\mathcal{A})$, if and only if
 \begin{equation}\label{eq:bipo_decomp}
 \psi(r,\hat{A},\tau)=c_1(\tau)\,r\hat{A}-D_\tau(r)+c_2(\hat{A},\tau),
 \end{equation}
