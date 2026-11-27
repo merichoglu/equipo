@@ -44,17 +44,17 @@ def write_tab1(simplex: dict | None):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} $\psi(r,\hat{A},\tau)$ is the per-sample objective with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char} (no differentiability required), a continuous surrogate is simplex baseline-invariant for $K\ge 3$ iff its shift difference $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$. \BIPO-KL-RB recovers \textsc{MDPO}/\textsc{PMD}~\citep{tomar2022mdpo,lan2023pmd} from the invariance axiom.}",
+        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} The table lists the per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if its shift difference $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$. No differentiability is required. \BIPO-KL-RB recovers \textsc{MDPO}/\textsc{PMD}~\citep{tomar2022mdpo,lan2023pmd} from the invariance axiom.}",
         r"\label{tab:surrogate-summary}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lcccccc}",
         r"\toprule",
-        r"\textbf{Surrogate} & \textbf{Per-sample $\psi(r,\hat{A},\tau)$} & \textbf{Shift Diff.\ $\psi(r,\hat{A}{+}\delta){-}\psi(r,\hat{A})$} & \textbf{Invariant?} & \textbf{Regime I ($\Delta b \ll 0$)} & \textbf{Regime III ($\Delta b \gg 0$)} & \textbf{Exact Penalty?} \\",
+        r"\textbf{Surrogate} & \textbf{Per-sample $\psi(r,\hat{A},\tau)$} & \textbf{Shift difference $\psi(r,\hat{A}{+}\delta){-}\psi(r,\hat{A})$} & \textbf{Invariant} & \textbf{Regime I ($\Delta b \ll 0$)} & \textbf{Regime III ($\Delta b \gg 0$)} & \textbf{Exact penalty} \\",
         r"\midrule",
-        r"REINFORCE / A2C & $r\hat{A}$ & $r\delta$ (unbounded) & Yes (unreg.) & $r^* = K$ (collapse) & $r^* = K$ (collapse) & N/A \\",
-        r"PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Piecewise-linear, sign-dep. & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) & No \\",
+        r"REINFORCE / A2C & $r\hat{A}$ & $r\delta$ (unbounded) & Yes (unregularized) & $r^* = K$ (collapse) & $r^* = K$ (collapse) & None \\",
+        r"PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Piecewise-linear, sign-dependent & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) & No \\",
         r"KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ & Yes \\",
-        r"SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1+(K-1)\epsilon$; $O(1/|\Delta b|)$ & $O(1/\Delta b)$ paralysis & No \\",
+        r"SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1+(K-1)\epsilon$ at rate $O(1/|\Delta b|)$ & $O(1/\Delta b)$ paralysis & No \\",
         rf"\textbf{{BIPO-$\chisq$-RB (Ours)}} & $r\hat{{A}} - \frac{{\tau}}{{2\epsilon}}\chisq(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & \textbf{{Invariant}} & \textbf{{Invariant}} & \textbf{{Yes (exact)}} \\",
         rf"\textbf{{BIPO-KL-RB (MDPO/PMD)}} & $r\hat{{A}} - \frac{{\tau}}{{\epsilon}}\KL(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & \textbf{{Invariant}} & \textbf{{Invariant}} & \textbf{{Yes (exact)}} \\",
         r"\bottomrule",
@@ -73,13 +73,13 @@ def write_tab2(diag: dict | None, physics: dict | None):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{\textbf{Matched-rollout diagnostics, cloned-action bandit $K$-scaling, and discretized continuous control.} \textbf{(a)} Identical rollout batch ($N{=}16, T{=}64$, 4 epochs) evaluated at $\Delta b\in\{-5, 0, +5\}$: parameter-update cosine $\cos(\Delta\theta(\Delta b),\Delta\theta(0))$ and full-training return (16 seeds, IQM). \textbf{(b)} Cloned-action bandit ($K\in\{4..128\}$ identical copies of 4 archetypes, 16 seeds): \PPO-Clip degrades sharply under $\Delta b=+3.0$, while \BIPO-RB keeps $\mathrm{KL}\approx 0.020$ and bounded gap. At $K=128$, $1/K$-weighted $\chisq$ allows a rare optimal action ($r^*=3.97$ at $\mathrm{KL}=0.020$) whereas sampled \BIPO-$\chisq$ over-penalizes rare actions by $K\times$ ($r^*=1.82$). \textbf{(c)} \texttt{DiscretizedPendulum} ($K\in\{5..81\}$) and \texttt{CartPole} ($K\in\{2,11\}$, 20 seeds).}",
+        r"\caption{\textbf{Matched-rollout diagnostics, cloned-action bandit $K$-scaling, and discretized continuous control.} Panel (a) uses an identical rollout batch ($N{=}16, T{=}64$, 4 epochs) evaluated at $\Delta b\in\{-5, 0, +5\}$. It reports the parameter-update cosine $\cos(\Delta\theta(\Delta b),\Delta\theta(0))$ and the full-training return (16 seeds, IQM). Panel (b) uses the cloned-action bandit ($K\in\{4..128\}$ identical copies of 4 archetypes, 16 seeds). \PPO-Clip degrades sharply under $\Delta b=+3.0$, but \BIPO-RB keeps $\mathrm{KL}\approx 0.020$ and a bounded gap. At $K=128$, the $1/K$-weighted $\chisq$ allows a rare optimal action ($r^*=3.97$ at $\mathrm{KL}=0.020$). Sampled \BIPO-$\chisq$ over-penalizes rare actions by a factor of $K$ ($r^*=1.82$). Panel (c) uses \texttt{DiscretizedPendulum} ($K\in\{5..81\}$) and \texttt{CartPole} ($K\in\{2,11\}$, 20 seeds).}",
         r"\label{tab:bandit-physics}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{l|cc|ccc|cccc}",
         r"\toprule",
         r"& \multicolumn{2}{c|}{\textbf{(a) Matched Rollout (\texttt{Bandit K=64})}} & \multicolumn{3}{c|}{\textbf{(b) Cloned Bandit $K{=}128$ (Gap $\downarrow$)}} & \multicolumn{4}{c}{\textbf{(c) Discretized Control (Return $\uparrow$)}} \\",
-        r"\textbf{Method} & $\cos(\Delta b{=}-5)$ & Return ($\Delta b{=}-5 / 0 / +5$) & $\Delta b{=}0$ & $\Delta b{=}+3$ & $r^*_{\max}$ / $\mathrm{KL}$ ($+3$) & \texttt{Pend} $K{=}5$ & \texttt{Pend} $K{=}81$ & \texttt{Lag} $K{=}81$ & \texttt{CP} $K{=}11$ \\",
+        r"\textbf{Method} & $\cos(\Delta b{=}-5)$ & Return ($\Delta b{=}-5 / 0 / +5$) & $\Delta b{=}0$ & $\Delta b{=}+3$ & $r^*_{\max}$ / $\mathrm{KL}$ ($+3$) & Pendulum ($K{=}5$) & Pendulum ($K{=}81$) & Lagged Pendulum ($K{=}81$) & CartPole ($K{=}11$) \\",
         r"\midrule",
     ]
 
@@ -147,13 +147,13 @@ def write_tab4(diag: dict | None, base: dict | None):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{\textbf{Modular component ablation, critic-basis comparison, and 40-seed $2{\times}2$ complementarity.} \textbf{(a)} Stepwise ablation (16 seeds, IQM). \textbf{(b)} Critic-basis baselines on \texttt{UWall K=16} ($\beta\in\{10,50\}$) and \texttt{Acrobot} ($\beta\in\{-10,50\}$) under \BIPO-$\chisq$-RB (16 seeds). \textbf{(c)} 40-seed \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta=10$) across $\lambda$, with pre-normalization advantage variance $\Var(\hat{A}_t)$ explaining the $\lambda=1.00$ Monte Carlo variance jump.}",
+        r"\caption{\textbf{Modular component ablation, critic-basis comparison, and 40-seed $2{\times}2$ complementarity.} Panel (a) shows the stepwise ablation (16 seeds, IQM). Panel (b) compares critic-basis baselines on \texttt{UWall K=16} ($\beta\in\{10,50\}$) and \texttt{Acrobot} ($\beta\in\{-10,50\}$) under \BIPO-$\chisq$-RB (16 seeds). Panel (c) reports 40-seed \texttt{UWall K=16} (\texttt{deceptive\_euclidean}, $\beta=10$) across $\lambda$. The pre-normalization advantage variance $\Var(\hat{A}_t)$ explains the $\lambda=1.00$ Monte Carlo variance jump.}",
         r"\label{tab:pbrs-factorial}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccc|lcccc}",
         r"\toprule",
         r"\multicolumn{4}{c|}{\textbf{(a) Modular Component Ablation (16 seeds)}} & \multicolumn{5}{c}{\textbf{(b) Critic-Basis Comparison (\BIPO-$\chisq$-RB, 16 seeds)}} \\",
-        r"\textbf{Step} & \texttt{Pend K41 Lag} & \texttt{UWall K16} & \texttt{Acrobot} ($\beta{=}-10$) & \textbf{Shaping / Basis} & \texttt{UW} $\beta{=}10$ & \texttt{UW} $\beta{=}50$ & \texttt{Acr} $\beta{=}-10$ & \texttt{Acr} $\beta{=}50$ \\",
+        r"\textbf{Step} & Lagged Pendulum ($K{=}41$) & UWall ($K{=}16$) & Acrobot ($\beta{=}-10$) & \textbf{Shaping basis} & UWall ($\beta{=}10$) & UWall ($\beta{=}50$) & Acrobot ($\beta{=}-10$) & Acrobot ($\beta{=}50$) \\",
         r"\midrule",
     ]
 
@@ -161,18 +161,18 @@ def write_tab4(diag: dict | None, base: dict | None):
     bas = {(r["task"], r["beta"], r["method"], r["loss"]): r["final_return"] for r in base["baselines"]} if base else {}
 
     mod_steps = [
-        ("1_ppo_clip_bn", "1. PPO-Clip (BN)"),
+        ("1_ppo_clip_bn", "1. PPO-Clip (batch norm)"),
         ("2_ppo_clip_klstop", "2. + KL-Stop (0.015)"),
         ("3_bipo_chi2_sampled_bn", r"3. BIPO-$\chisq$ Sampled"),
-        ("4_bipo_chi2_rb_bn", r"4. + RB (BN)"),
+        ("4_bipo_chi2_rb_bn", r"4. + RB (batch norm)"),
         ("5a_bipo_chi2_rb_adaptive", r"5a. + Adaptive-$\tau$"),
         ("5b_bipo_chi2_rb_nndiff", r"5b. + NN-Diff"),
         ("6_bipo_chi2_rb_nndiff_aprp", r"6. + APRP (NN-Diff)"),
         ("7a_bipo_chi2_rb_nndiff_bcaprp", r"7a. + BC-APRP (NN-Diff)"),
-        ("7b_bipo_chi2_rb_adaptive_bcaprp", r"7b. + BC-APRP (Adap.-$\tau$)"),
+        ("7b_bipo_chi2_rb_adaptive_bcaprp", r"7b. + BC-APRP (Adaptive-$\tau$)"),
     ]
     bas_rows = [
-        ("std_pbrs", "Std PBRS"),
+        ("std_pbrs", "Standard PBRS"),
         ("critic_feat_phi", "Critic-Feat-Phi"),
         ("critic_skip_phi", "Critic-Skip-Phi"),
         ("naive_aprp", "APRP (basic)"),
@@ -206,9 +206,9 @@ def write_tab4(diag: dict | None, base: dict | None):
 
     uw40 = {(r["lam"], r["method"], r["mode"]): r for r in diag["uwall_40seed"]} if diag else {}
     uw_rows = [
-        ("ppo_clip", "standard_pbrs", "PPO-Clip + Std PBRS"),
+        ("ppo_clip", "standard_pbrs", "PPO-Clip + Standard PBRS"),
         ("ppo_clip_klstop", "bc_aprp", "PPO-Clip + KL-Stop + BC-APRP"),
-        ("bipo_chi2_rb", "standard_pbrs", r"BIPO-$\chisq$-RB + Std PBRS"),
+        ("bipo_chi2_rb", "standard_pbrs", r"BIPO-$\chisq$-RB + Standard PBRS"),
         ("bipo_chi2_rb", "aprp", r"BIPO-$\chisq$-RB + APRP"),
         ("bipo_chi2_rb", "bc_aprp", r"\textbf{BIPO-$\chisq$-RB + BC-APRP}"),
     ]
@@ -243,13 +243,13 @@ def write_tab5(cont: dict | None, deep: dict | None):
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel / Atari benchmarks (\texttt{state\_bias\_scale=0.0}, 16 seeds; Atari 8 seeds).} \textbf{(a)} Diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB has no $\chisq$ blowups here but risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$, whereas \BIPO-KL-RB has a closed-form Gaussian $\KL$. \textbf{(b)} Shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}",
+        r"\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel and Atari benchmarks.} All runs use \texttt{state\_bias\_scale=0.0} with 16 seeds, except Atari with 8 seeds. Panel (a) shows a diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB has no $\chisq$ blowups here, but it risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$. \BIPO-KL-RB has a closed-form Gaussian $\KL$. Panel (b) shows shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}",
         r"\label{tab:continuous-deep}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccc|ccc}",
         r"\toprule",
         r"& \multicolumn{5}{c|}{\textbf{(a) Continuous-Action Gaussian Control (IQM)}} & \multicolumn{3}{c}{\textbf{(b) Deep Pixel / Atari (IQM)}} \\",
-        r"\textbf{Method} & \texttt{Pendulum} & \texttt{Reacher2D} & \texttt{Swim} $d_a{=}2$ & \texttt{Swim} $d_a{=}6$ & \texttt{Swim} $d_a{=}12$ & \texttt{Breakout K9} & \texttt{Asterix K15} & \texttt{Boxing K18} \\",
+        r"\textbf{Method} & Pendulum & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) & Breakout ($K{=}9$) & Asterix ($K{=}15$) & Boxing ($K{=}18$) \\",
         r"\midrule",
     ]
     cr = {(r["env"], r.get("shared", True), r["method"]): r["final_return"] for r in cont["runs"]} if cont else {}
@@ -263,7 +263,7 @@ def write_tab5(cont: dict | None, deep: dict | None):
         ("kl_ppo", "KL-PPO", "kl_ppo", None),
         ("bipo_chi2_rb", r"BIPO-$\chisq$-RB", "bipo_chi2_rb_nndiff", "bipo_chi2_rb_nndiff"),
         ("bipo_kl_rb_nndiff", r"\textbf{BIPO-KL-RB (NN-Diff)}", "bipo_kl_rb_nndiff", "bipo_kl_rb_nndiff"),
-        ("bipo_kl_rb_adaptive", r"\textbf{BIPO-KL-RB (Adap.-$\tau$)}", None, "bipo_kl_rb_adaptive"),
+        ("bipo_kl_rb_adaptive", r"\textbf{BIPO-KL-RB (Adaptive-$\tau$)}", None, "bipo_kl_rb_adaptive"),
     ]
     for mc, lbl, mp, ma in rows:
         p = fmt_iqm(cr.get(("Pendulum", True, mc)), 1)
@@ -293,13 +293,13 @@ def write_tab_app_diag(diag: dict | None, base: dict | None, scale: dict | None)
     lines = [
         r"\begin{table*}[t]",
         r"\centering\small",
-        r"\caption{\textbf{Empirical Theorem~4 variance decomposition, gradient SNR, wall-clock cost, and rollout-horizon ablation.} In (a), \BIPO-RB's own penalty variance is identically $0$; the $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$).}",
+        r"\caption{\textbf{Empirical Theorem~4 variance decomposition, gradient SNR, wall-clock cost, and rollout-horizon ablation.} In panel (a), the penalty variance of \BIPO-RB is identically $0$. The $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$).}",
         r"\label{tab:app-diagnostics}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lcccc|lcc|lccc}",
         r"\toprule",
-        r"\multicolumn{5}{c|}{\textbf{(a) Cloned Bandit $K{=}128$ ($\Delta b{=}+3.0$, \cref{thm:rao_blackwell})}} & \multicolumn{3}{c|}{\textbf{(b) Minibatch Grad.\ SNR ($\uparrow$)}} & \multicolumn{4}{c}{\textbf{(c) Horizon $T$ on \texttt{Acrobot} ($\beta{=}10$)}} \\",
-        r"\textbf{Method} & $\mathrm{Tr}\,\Cov(W_a)$ & $-2\mathrm{Tr}\Cov(AZ,W)$ & $\mathrm{KL}_{\mathrm{end}}$ & Time (s) & $K$ & Sampled & RB & $T$ & \texttt{Std PBRS} & \texttt{APRP} & \texttt{BC-APRP} \\",
+        r"\multicolumn{5}{c|}{\textbf{(a) Cloned Bandit $K{=}128$ ($\Delta b{=}+3.0$, \cref{thm:rao_blackwell})}} & \multicolumn{3}{c|}{\textbf{(b) Minibatch Gradient SNR ($\uparrow$)}} & \multicolumn{4}{c}{\textbf{(c) Horizon $T$ on Acrobot ($\beta{=}10$)}} \\",
+        r"\textbf{Method} & $\mathrm{Tr}\,\Cov(W_a)$ & $-2\mathrm{Tr}\Cov(AZ,W)$ & $\mathrm{KL}_{\mathrm{end}}$ & Time (s) & $K$ & Sampled & Rao-Blackwellized & $T$ & Standard PBRS & APRP & BC-APRP \\",
         r"\midrule",
     ]
     cb = {(r["K"], r["method"], r["db"]): r for r in diag["cloned_bandit"]} if diag else {}
@@ -308,7 +308,7 @@ def write_tab_app_diag(diag: dict | None, base: dict | None, scale: dict | None)
 
     left_rows = [
         ("ppo_clip", "PPO-Clip"),
-        ("ppo_clip_klstop", "PPO-Clip+KL"),
+        ("ppo_clip_klstop", "PPO-Clip + KL-Stop"),
         ("spo", "SPO"),
         ("bipo_chi2", r"BIPO-$\chisq$"),
         ("bipo_chi2_rb", r"BIPO-$\chisq$-RB"),
@@ -356,14 +356,14 @@ def write_tab_app_hparams():
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Params} & \textbf{Fixed \BIPO{} Params} \\",
+        r"\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{Fixed \BIPO{} Parameters} \\",
         r"\midrule",
         r"Matched Rollout \& Cloned Bandit & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (or $16 \times 1$) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \epsilon{=}0.2$ \\",
-        r"Discretized Control (\texttt{Pendulum}, \texttt{CP}, \texttt{Acr}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd.) & $4 / 4$ (Lag: $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\",
+        r"Discretized Control (\texttt{Pendulum}, \texttt{CartPole}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates) & $4 / 4$ (Lagged Pendulum uses $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\",
         r"\texttt{UWall} 40-Seed \& Critic-Basis & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \rho{=}10^{-6}$ \\",
-        r"Continuous Gaussian (\texttt{Pend}, \texttt{Reacher}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd.) & $10/10$ (\texttt{Pend}); $4/4$ (\texttt{Reach}/\texttt{Swim}) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\",
-        r"MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (60 upd., 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$ & $\tau{=}1.0$, NN-Diff \\",
-        r"Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared $256{\times}256$ ReLU MLP (RAM) & $16 \times 64$ (150 upd., 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$, $\delta_{\mathrm{tgt}}{=}0.015$ \\",
+        r"Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates) & $10/10$ for \texttt{Pendulum} and $4/4$ for \texttt{Reacher} and \texttt{Swimmer} & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\",
+        r"MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (60 updates, 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$ & $\tau{=}1.0$, NN-Diff \\",
+        r"Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared $256{\times}256$ ReLU MLP (RAM) & $16 \times 64$ (150 updates, 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$, $\delta_{\mathrm{tgt}}{=}0.015$ \\",
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",

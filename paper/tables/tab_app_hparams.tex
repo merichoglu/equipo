@@ -5,14 +5,14 @@
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Params} & \textbf{Fixed \BIPO{} Params} \\
+\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{Fixed \BIPO{} Parameters} \\
 \midrule
 Matched Rollout \& Cloned Bandit & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (or $16 \times 1$) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \epsilon{=}0.2$ \\
-Discretized Control (\texttt{Pendulum}, \texttt{CP}, \texttt{Acr}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd.) & $4 / 4$ (Lag: $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
+Discretized Control (\texttt{Pendulum}, \texttt{CartPole}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates) & $4 / 4$ (Lagged Pendulum uses $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
 \texttt{UWall} 40-Seed \& Critic-Basis & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0, \rho{=}10^{-6}$ \\
-Continuous Gaussian (\texttt{Pend}, \texttt{Reacher}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd.) & $10/10$ (\texttt{Pend}); $4/4$ (\texttt{Reach}/\texttt{Swim}) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
-MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (60 upd., 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$ & $\tau{=}1.0$, NN-Diff \\
-Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared $256{\times}256$ ReLU MLP (RAM) & $16 \times 64$ (150 upd., 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
+Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates) & $10/10$ for \texttt{Pendulum} and $4/4$ for \texttt{Reacher} and \texttt{Swimmer} & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$ or $\delta_{\mathrm{tgt}}{=}0.015$ \\
+MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (60 updates, 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$ & $\tau{=}1.0$, NN-Diff \\
+Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared $256{\times}256$ ReLU MLP (RAM) & $16 \times 64$ (150 updates, 8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\tau{=}1.0$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
 \bottomrule
 \end{tabular}%
 }

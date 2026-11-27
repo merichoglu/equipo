@@ -22,13 +22,54 @@ BANNED = [
     r"nonetheless", r"albeit", r"ubiquitous", r"salient", r"tantamount", r"ostensibly",
     r"bolster(?:s|ed|ing)?", r"engender(?:s|ed|ing)?", r"manifest(?:s|ed|ing)?",
     r"annihilation", r"incur(?:s|red|ring)?", r"exhibit(?:s|ed|ing)?",
-    r"mitigat(?:e|es|ed|ing)", r"induc(?:e|es|ed|ing)",
+    r"mitigat(?:e|es|ed|ing)", r"induc(?:e|es|ed|ing)", r"transient",
+    r"rather than", r"serves as", r"stands as", r"boasts?", r"in order to",
+    r"important to note", r"could potentially", r"note that", r"crucial(?:ly)?",
+    r"key\s+[a-z]+", r"robust(?:ness|ly)?", r"enhanc(?:e|es|ed|ing)", r"foster(?:s|ed|ing)?",
+    r"showcas(?:e|es|ed|ing)", r"intricate", r"landscape", r"that said", r"which means",
+    r"this is why", r"the catch is", r"here's the thing",
 ]
-MAX_EMDASH = 1  # '---' and U+2014 occurrences per file
+MAX_EMDASH = 0
 
 
 def strip_comments(line):
     return re.sub(r"(?<!\\)%.*", "", line)
+
+
+MATH_ENVS = r"equation\*?|align\*?|multline\*?|gather\*?|eqnarray\*?|tikzpicture|tabular\*?|lstlisting|verbatim"
+
+
+def prose_of(text):
+    t = "\n".join(strip_comments(l) for l in text.splitlines())
+    t = re.sub(r"\\begin\{(" + MATH_ENVS + r")\}.*?\\end\{\1\}", " ", t, flags=re.S) if False else t
+    t = re.sub(r"\\begin\{(equation\*?|align\*?|multline\*?|gather\*?|eqnarray\*?|tikzpicture|lstlisting|verbatim)\}.*?\\end\{\1\}", " ", t, flags=re.S)
+    t = re.sub(r"\\\[.*?\\\]", " ", t, flags=re.S)
+    t = re.sub(r"\$\$.*?\$\$", " ", t, flags=re.S)
+    t = re.sub(r"(?<!\\)\$.*?(?<!\\)\$", " M ", t, flags=re.S)
+    t = re.sub(r"\\(?:label|ref|cref|Cref|eqref|cite[a-z]*|input|includegraphics|usepackage|bibliography|bibliographystyle|begin|end|newcommand|renewcommand|providecommand|setlength|hypersetup|DeclareMathOperator|newtheorem|pagestyle|usetikzlibrary|geometry|captionsetup|setcounter|definecolor|crefname|Crefname|theoremstyle|bibliographystyle|documentclass|centering|resizebox|small|footnotesize|scriptsize)\*?(?:\[[^\]]*\])*(?:\{[^{}]*\})*", " ", t)
+    return t
+
+
+def prose_checks(rel, text, problems, sents):
+    t = prose_of(text)
+    if rel == "preamble.tex":
+        return
+    for ch, name in ((";", "semicolon"), (":", "colon")):
+        for m in re.finditer(re.escape(ch), t):
+            ctx = t[max(0, m.start() - 40):m.end() + 20].replace("\n", " ")
+            problems.append(f"plain-voice {rel}: {name} in prose -> ...{ctx}")
+    if re.search(r"\\item\s*\\textbf\{", text):
+        problems.append(f"plain-voice {rel}: bold-prefix list item")
+    t2 = prose_of(re.sub(r"\\begin\{tabular\*?\}.*?\\end\{tabular\*?\}", " ", text, flags=re.S))
+    t2 = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?", " ", t2)
+    t2 = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?", " ", t2)
+    t2 = re.sub(r"[{}~&\\]", " ", t2)
+    t2 = re.sub(r"\bet al\.", "et al", t2)
+    t2 = re.sub(r"\b(?:e\.g|i\.e|cf|vs|Eq|Fig|Sec|Thm|No)\.", "x", t2)
+    for sent in re.split(r"(?<=[.!?])\s+", t2):
+        n = len(sent.split())
+        if n >= 3:
+            sents.append((n, rel, sent.strip()[:80]))
 
 
 def main():
@@ -95,6 +136,21 @@ def main():
         if dashes > MAX_EMDASH:
             problems.append(f"slop {rel_name}: {dashes} em-dashes ('---' or U+2014, max {MAX_EMDASH})")
 
+    sents = []
+    for tex in tex_files:
+        prose_checks(str(tex.relative_to(PAPER)), tex.read_text(errors="replace"), problems, sents)
+    if sents:
+        ns = sorted(n for n, _, _ in sents)
+        med = ns[len(ns) // 2]
+        over28 = sum(1 for n in ns if n > 28) / len(ns)
+        info.append(f"prose sentences: {len(ns)}, median {med} words, {over28:.1%} over 28")
+        if med > 22:
+            problems.append(f"median sentence length {med} > 22")
+        if over28 >= 0.10:
+            problems.append(f"{over28:.1%} of sentences over 28 words (max 10%)")
+        for n, rel, st in sents:
+            if n > 38:
+                problems.append(f"sentence over 38 words ({n}) {rel}: {st}")
     print("\n".join(info))
     if problems:
         print(f"\n{len(problems)} problem(s):")

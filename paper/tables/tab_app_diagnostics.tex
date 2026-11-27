@@ -1,15 +1,15 @@
 \begin{table*}[t]
 \centering\small
-\caption{\textbf{Empirical Theorem~4 variance decomposition, gradient SNR, wall-clock cost, and rollout-horizon ablation.} In (a), \BIPO-RB's own penalty variance is identically $0$; the $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$).}
+\caption{\textbf{Empirical Theorem~4 variance decomposition, gradient SNR, wall-clock cost, and rollout-horizon ablation.} In panel (a), the penalty variance of \BIPO-RB is identically $0$. The $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$).}
 \label{tab:app-diagnostics}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc|lcc|lccc}
 \toprule
-\multicolumn{5}{c|}{\textbf{(a) Cloned Bandit $K{=}128$ ($\Delta b{=}+3.0$, \cref{thm:rao_blackwell})}} & \multicolumn{3}{c|}{\textbf{(b) Minibatch Grad.\ SNR ($\uparrow$)}} & \multicolumn{4}{c}{\textbf{(c) Horizon $T$ on \texttt{Acrobot} ($\beta{=}10$)}} \\
-\textbf{Method} & $\mathrm{Tr}\,\Cov(W_a)$ & $-2\mathrm{Tr}\Cov(AZ,W)$ & $\mathrm{KL}_{\mathrm{end}}$ & Time (s) & $K$ & Sampled & RB & $T$ & \texttt{Std PBRS} & \texttt{APRP} & \texttt{BC-APRP} \\
+\multicolumn{5}{c|}{\textbf{(a) Cloned Bandit $K{=}128$ ($\Delta b{=}+3.0$, \cref{thm:rao_blackwell})}} & \multicolumn{3}{c|}{\textbf{(b) Minibatch Gradient SNR ($\uparrow$)}} & \multicolumn{4}{c}{\textbf{(c) Horizon $T$ on Acrobot ($\beta{=}10$)}} \\
+\textbf{Method} & $\mathrm{Tr}\,\Cov(W_a)$ & $-2\mathrm{Tr}\Cov(AZ,W)$ & $\mathrm{KL}_{\mathrm{end}}$ & Time (s) & $K$ & Sampled & Rao-Blackwellized & $T$ & Standard PBRS & APRP & BC-APRP \\
 \midrule
 PPO-Clip & 24.02 & -0.09 & 0.050 & 14.5 & 4 & 17.11 & 16.90 & 4 & -85.6 & -88.3 & -86.0 \\
-PPO-Clip+KL & 2.86 & -0.09 & 0.026 & 16.5 & 16 & 2.77 & 2.78 & 8 & -86.7 & -88.7 & -88.3 \\
+PPO-Clip + KL-Stop & 2.86 & -0.09 & 0.026 & 16.5 & 16 & 2.77 & 2.78 & 8 & -86.7 & -88.7 & -88.3 \\
 SPO & 0.82 & -1.06 & 0.010 & 14.5 & 64 & 0.70 & 0.70 & 16 & -92.7 & -103.8 & -96.8 \\
 BIPO-$\chisq$ & 28.88 & -0.95 & 0.030 & 14.8 & 128 & 0.46 & 0.46 & 64 & -195.9 & -174.9 & -160.8 \\
 BIPO-$\chisq$-RB & 4.10 & -7.36 & 0.020 & 15.2 &  & &  &  & & &  \\

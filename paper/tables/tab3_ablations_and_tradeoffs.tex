@@ -1,14 +1,14 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM [95\% CI]).} \textbf{(a)} Negative result for scalar advantage normalization under unmodeled state offsets (\texttt{Bandit K=32}, \texttt{critic\_epochs=1}): both \texttt{batch\_norm} and \texttt{td\_scale} suffer between-state variance inflation, while unnormalized \texttt{none} saturates at $\mathrm{KL}=0$. \textbf{(b)} Multi-epoch noise overfitting boundary (\texttt{Bandit K=32, $\sigma_{\text{high}}=3$} \& \texttt{CartPole K=11}): \PPO-Clip degrades past 8 epochs as peak KL spikes, while \BIPO-$\chisq$-RB remains tightly bounded. \textbf{(c)} Cold-start vs.\ deceptive potential No-Free-Lunch ($\beta=20$): zero-prior \APRP{} is immune to deceptive potentials ($\hat{\eta}\approx 0$) but suffers cold-start blindness on sparse \texttt{MountainCar}, whereas \texttt{EB-APRP} accelerates helpful cold-start exploration at the cost of temporarily trusting deceptive potentials.}
+\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM with 95\% CI).} Panel (a) shows scalar advantage normalization under unmodeled state offsets (\texttt{Bandit K=32}, \texttt{critic\_epochs=1}). Both \texttt{batch\_norm} and \texttt{td\_scale} suffer between-state variance inflation, and unnormalized \texttt{none} saturates at $\mathrm{KL}=0$. Panel (b) shows multi-epoch noise overfitting (\texttt{Bandit K=32, $\sigma_{\text{high}}=3$} and \texttt{CartPole K=11}). \PPO-Clip degrades past 8 epochs as peak KL spikes, while \BIPO-$\chisq$-RB stays tightly bounded. Panel (c) shows cold start against deceptive potentials ($\beta=20$). Zero-prior \APRP{} is immune to deceptive potentials ($\hat{\eta}\approx 0$) but blind at cold start on sparse \texttt{MountainCar}. \texttt{EB-APRP} speeds up helpful cold-start exploration and temporarily trusts deceptive potentials.}
 \label{tab:ablations-tradeoffs}
 \begin{subtable}{\textwidth}
 \centering
-\caption{Probe 3A: Scalar Normalizer Negative Result (Bandit $K=32$, Optimality Gap $\downarrow$, \BIPO-$\chisq$-RB) \& Probe 3B: Multi-Epoch Overfitting Boundary}
+\caption{Scalar normalizer results (left) and multi-epoch overfitting boundary (right)}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccc|lcccccc}
 \toprule
-\multicolumn{5}{c}{\textbf{Probe 3A: Optimality Gap $\downarrow$ (\BIPO-$\chisq$-RB)}} & \multicolumn{7}{c}{\textbf{Probe 3B: Multi-Epoch Noise Boundary (Gap $\downarrow$ / Return $\uparrow$, Peak KL)}} \\
+\multicolumn{5}{c}{\textbf{Scalar normalizers, optimality gap $\downarrow$ (\BIPO-$\chisq$-RB)}} & \multicolumn{7}{c}{\textbf{Multi-epoch noise boundary (gap $\downarrow$, return $\uparrow$, peak KL)}} \\
 \cmidrule(lr){1-5} \cmidrule(lr){6-12}
 \textbf{Normalizer} & $\text{off}=0$ & $\text{off}=5$ & $\text{off}=25$ & $\text{off}=100$ & \textbf{Method} & \multicolumn{2}{c}{\texttt{ep=1} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=8} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=32} (Bandit / CP)} \\
 \midrule
@@ -24,7 +24,7 @@
 \vspace{0.6em}
 \begin{subtable}{\textwidth}
 \centering
-\caption{Probe 3C: Cold-Start vs.\ Deceptive Potential No-Free-Lunch ($\beta = 20$, Early / Final Return IQM $\uparrow$ and $\hat{\eta}_0 \to \hat{\eta}_{\mathrm{end}}$)}
+\caption{Cold start against deceptive potentials ($\beta = 20$), with early and final return IQM $\uparrow$ and the change in $\hat{\eta}$}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule

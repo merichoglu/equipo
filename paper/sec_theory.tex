@@ -1,38 +1,38 @@
-\section{Theory: How Coupled Surrogates Break and What Fixes Them}\label{sec:theory}
+\section{Theoretical Analysis}\label{sec:theory}
 
-Because ``baseline invariance'' can mean different things across theory and deep RL implementations, \cref{tab:invariance_scope} separates the five notions we analyze under a state-only shift $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$.
+The phrase ``baseline invariance'' means different things in theory and in deep RL implementations. \cref{tab:invariance_scope} separates the five notions we analyze under a state-only shift $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$.
 
 \begin{table*}[t]
 \centering\small
-\caption{\textbf{Five notions of baseline invariance} under $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$ and where each holds.}\label{tab:invariance_scope}
+\caption{Five notions of baseline invariance under the shift $\hat{A}(s,a) \mapsto \hat{A}(s,a) + \Delta b(s)$. Each row names the object that is tested and says whether the two method families keep it unchanged under the shift.}\label{tab:invariance_scope}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llll}
 \toprule
-\textbf{Notion} & \textbf{Object / Condition} & \textbf{\PPO-Clip / \SPO} & \textbf{\BIPO{} / \BIPO-RB} \\
+\textbf{Notion} & \textbf{Object and condition} & \textbf{\PPO-Clip and \SPO} & \textbf{\BIPO{} and \BIPO-RB} \\
 \midrule
-1. Expected policy gradient & $\E_{a\sim\pi}[\nabla_\theta\log\pi_\theta(a|s)\,\hat{A}(s,a)]$ & Invariant (at $r=\mathbf{1}$) & Invariant \\
-2. Per-state surrogate (\cref{def:baseline_inv}) & $\mathcal{L}_s(\pi;\hat{A}+\Delta b\mathbf{1}) - \mathcal{L}_s(\pi;\hat{A})$ constant in $\pi$ & Fails & Iff decoupled ($K \ge 3$, \cref{thm:bipo_char}) \\
-3. Exact simplex maximizer & $\argmax_{\pi\in\Delta(\mathcal{A})} \mathcal{L}_s(\pi;\hat{A})$ & Fails (3 regimes, \cref{thm:simplex_regimes}) & Invariant \\
-4. Finite-epoch fixed-rollout update & Softmax / SGD iterates (\cref{prop:finite_sgd}) & Invariant $E_\pi{=}1$; biased $E_\pi{\ge}2$ & Unbiased in expectation ($E_\pi{\ge}1$) \\
+1. Expected policy gradient & $\E_{a\sim\pi}[\nabla_\theta\log\pi_\theta(a|s)\,\hat{A}(s,a)]$ & Invariant at $r=\mathbf{1}$ & Invariant \\
+2. Per-state surrogate (\cref{def:baseline_inv}) & $\mathcal{L}_s(\pi;\hat{A}+\Delta b\mathbf{1}) - \mathcal{L}_s(\pi;\hat{A})$ constant in $\pi$ & Fails & Invariant if and only if decoupled for $K \ge 3$ (\cref{thm:bipo_char}) \\
+3. Exact simplex maximizer & $\argmax_{\pi\in\Delta(\mathcal{A})} \mathcal{L}_s(\pi;\hat{A})$ & Fails in three regimes (\cref{thm:simplex_regimes}) & Invariant \\
+4. Finite-epoch fixed-rollout update & Softmax SGD iterates (\cref{prop:finite_sgd}) & Invariant for $E_\pi{=}1$ and biased for $E_\pi{\ge}2$ & Unbiased in expectation for $E_\pi{\ge}1$ \\
 5. Shared-torso neural actor-critic & Critic loss $L_V$ shares trunk with $\pi_\theta$ & Coupled through $L_V$ & Tested empirically (\cref{sec:exp}) \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-\subsection{A Three-Action Example}\label{subsec:toy}
+\subsection{Three-Action Example}\label{subsec:toy}
 
-Take one state with three actions, uniform $\pi_{\mathrm{old}}=(\tfrac13,\tfrac13,\tfrac13)$, $\epsilon=0.2$, and centered advantages $A=(+1.0,+0.5,-1.5)$ for \emph{Good}, \emph{Okay}, \emph{Bad}. \PPO-Clip maximizes $\sum_a\pi_{\mathrm{old}}(a)\psi_{\mathrm{PPO}}(r_a,\hat{A}_a)$ subject to $\sum_a r_a=3$ (probabilities sum to one). A positive-advantage action gains nothing above ratio $1+\epsilon$, a negative-advantage action loses nothing below $1-\epsilon$, and the budget must go somewhere.
+Take one state with three actions, uniform $\pi_{\mathrm{old}}=(\tfrac13,\tfrac13,\tfrac13)$, $\epsilon=0.2$, and centered advantages $A=(+1.0,+0.5,-1.5)$ for \emph{Good}, \emph{Okay}, \emph{Bad}. \PPO-Clip maximizes $\sum_a\pi_{\mathrm{old}}(a)\psi_{\mathrm{PPO}}(r_a,\hat{A}_a)$ subject to $\sum_a r_a=3$ because probabilities sum to one. A positive-advantage action gains nothing above ratio $1+\epsilon$. A negative-advantage action loses nothing below $1-\epsilon$. The mass budget must still go somewhere. We compare three cases.
 \begin{itemize}
-\item \textbf{Centered ($\Delta b=0$).} Good and Okay rise to the cap $1.2$; Bad takes the leftover $3-2.4=0.6$.
-\item \textbf{Negative shift ($\Delta b=-1.5$, $\hat{A}=(-0.5,-1.0,-3.0)$).} Now \emph{every} action looks bad, so Good's upper clip switches off. Okay and Bad sit at the lower clip $0.8$ and all freed mass flows to Good: $r_1^*=3-0.8-0.8=1.4=1+2\epsilon$. With $K=128$ actions the same leak gives $1+127\epsilon=26.4$.
-\item \textbf{Positive shift ($\Delta b=+2$, $\hat{A}=(3,2.5,0.5)$).} Bad now has a positive advantage, so its lower clip switches off and nothing protects it. At $K=3$ the budget still leaves it $0.6$, but for $K\ge 1+1/\epsilon=6$ the bottom actions are drained to exactly zero (\cref{tab:toy}).
+\item First, for the centered case ($\Delta b=0$), Good and Okay rise to the cap $1.2$. Bad takes the leftover mass $3-2.4=0.6$.
+\item Second, for a negative shift ($\Delta b=-1.5$, $\hat{A}=(-0.5,-1.0,-3.0)$), every action looks bad, so Good's upper clip switches off. Okay and Bad sit at the lower clip $0.8$ and all freed mass flows to Good, which gives $r_1^*=3-0.8-0.8=1.4=1+2\epsilon$. With $K=128$ actions the same leak gives $1+127\epsilon=26.4$.
+\item Third, for a positive shift ($\Delta b=+2$, $\hat{A}=(3,2.5,0.5)$), Bad has a positive advantage, so its lower clip switches off and nothing protects it. At $K=3$ the budget still leaves it $0.6$. For $K\ge 1+1/\epsilon=6$ the bottom actions drop to exactly zero (\cref{tab:toy}).
 \end{itemize}
-The true preferences are identical in all three rows; only a constant moved.
+The true preferences are identical in all three cases, and only a constant changed.
 
 \begin{table}[t]
 \centering\small
-\caption{Optimal \PPO-Clip ratios $r^*$ for the example ($\epsilon{=}0.2$, uniform $\pi_{\mathrm{old}}$). For $K{=}10$ the ranking Good $>$ Okay $>$ Bad is spread over ten actions, and the positive shift zeroes $\lfloor K\epsilon/(1{+}\epsilon)\rfloor{=}1$ of them.}\label{tab:toy}
+\caption{Optimal \PPO-Clip ratios $r^*$ for the three-action example with $\epsilon{=}0.2$ and uniform $\pi_{\mathrm{old}}$. Each row gives one shift $\Delta b$ and the ratio of each action. For $K{=}10$ the ranking Good $>$ Okay $>$ Bad is spread over ten actions, and the positive shift zeroes $\lfloor K\epsilon/(1{+}\epsilon)\rfloor{=}1$ of them.}\label{tab:toy}
 \begin{tabular}{lccc}
 \toprule
 Shift $\Delta b$ & Good & Okay & Bad\\
@@ -45,56 +45,52 @@ $+2$ & $1.2$ & $1.2$ & $0.6$ ($0$ for $K{\ge}6$)\\
 \end{tabular}
 \end{table}
 
-\subsection{Exact Optima of the Coupled Surrogates}\label{subsec:simplex_regimes}
+\subsection{Exact Simplex Optima of Coupled Surrogates}\label{subsec:simplex_regimes}
 
-The example generalizes. Fix $\pi_{\mathrm{old}}\in\operatorname{int}\Delta(\mathcal{A})$, centered advantages $A_1\ge\dots\ge A_K$ with $A_1>A_K$ and $\sum_a\pi_{\mathrm{old}}(a)A_a=0$, and $\hat{A}_a=A_a+\Delta b$.
+The example generalizes to any state. Fix $\pi_{\mathrm{old}}\in\operatorname{int}\Delta(\mathcal{A})$, centered advantages $A_1\ge\dots\ge A_K$ with $A_1>A_K$ and $\sum_a\pi_{\mathrm{old}}(a)A_a=0$, and $\hat{A}_a=A_a+\Delta b$.
 
 \begin{theorem}[Asymptotic target and three failure regimes]\label{thm:simplex_regimes}
-For fixed $\hat{A}$, the per-state \PPO-Clip problem is a separable concave piecewise-linear program in $r$ over $\{r\ge0:\sum_a\pi_{\mathrm{old}}(a)r_a=1\}$, solved by greedy water-filling; its maximizers are the \emph{inner-loop target} as the number of policy epochs $E_\pi\to\infty$. Neither \PPO-Clip nor \SPO{} is baseline-invariant:
+For fixed $\hat{A}$, the per-state \PPO-Clip problem is a separable concave piecewise-linear program in $r$ over $\{r\ge0:\sum_a\pi_{\mathrm{old}}(a)r_a=1\}$, solved by greedy water-filling. Its maximizers are the \emph{inner-loop target} as the number of policy epochs $E_\pi\to\infty$. Neither \PPO-Clip nor \SPO{} is baseline-invariant, and three regimes arise.
 \begin{enumerate}
-\item \textbf{Negative shift ($\Delta b<-A_1$).} All $\hat{A}_a<0$ and any maximizer has $r^*_a=1-\epsilon$ for $a\ne a^*\in\argmax A$ and
+\item First, for negative shifts ($\Delta b<-A_1$), all $\hat{A}_a<0$ and any maximizer has $r^*_a=1-\epsilon$ for $a\ne a^*\in\argmax A$ and
 \begin{equation}\label{eq:regime1_ratio}
 r^*(a^*)=1+\epsilon\,\frac{1-\pi_{\mathrm{old}}(a^*)}{\pi_{\mathrm{old}}(a^*)}\;\overset{\text{unif.}}{=}\;1+(K-1)\epsilon.
 \end{equation}
-\SPO{} approaches the same value as $\Delta b\to(-A_1)^-$, then stalls: $r^*_a-1=O(1/|\Delta b|)$ as $\Delta b\to-\infty$.
-\item \textbf{Intermediate shift ($-A_1<\Delta b<-A_K$).} Every action with $0<A_a<-\Delta b$ has its sign flipped and, below the water-filling threshold, is pushed down to $1-\epsilon$ despite a positive true advantage.
-\item \textbf{Positive shift ($\Delta b>-A_K$).} Under uniform $\pi_{\mathrm{old}}$ and $K\ge1+1/\epsilon$, exactly
-$n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions get $r^*_a=0$ (entropy collapse); \SPO{} again has $O(1/\Delta b)$ paralysis.
+\SPO{} approaches the same value as $\Delta b\to(-A_1)^-$ and then stalls, with $r^*_a-1=O(1/|\Delta b|)$ as $\Delta b\to-\infty$.
+\item Second, for intermediate shifts ($-A_1<\Delta b<-A_K$), every action with $0<A_a<-\Delta b$ has its sign flipped. Below the water-filling threshold, it is pushed down to $1-\epsilon$ despite a positive true advantage.
+\item Third, for positive shifts ($\Delta b>-A_K$) under uniform $\pi_{\mathrm{old}}$ and $K\ge1+1/\epsilon$, exactly
+$n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions get $r^*_a=0$, which is entropy collapse. \SPO{} again shows $O(1/\Delta b)$ paralysis.
 \end{enumerate}
 \end{theorem}
-\emph{Proof idea.} Each action contributes a concave piecewise-linear function of its ratio whose slope changes sign or vanishes at the clip points. Maximizing a sum of such functions under a shared mass budget is water-filling: spend mass on the steepest segments first. Which segments are flat depends on the \emph{sign} of $\hat{A}_a$, and a shift changes signs. Full proof in \cref{app:thm1}.
+\emph{Proof idea.} Each action contributes a concave piecewise-linear function of its ratio whose slope changes sign or vanishes at the clip points. Maximizing a sum of such functions under a shared mass budget is water-filling. It spends mass on the steepest segments first. Which segments are flat depends on the \emph{sign} of $\hat{A}_a$, and a shift changes signs. Adding one constant to all advantages of a state lets \PPO-Clip move a single action by a factor $1+(K-1)\epsilon$ or erase actions entirely. The clip range only constrains an action when its advantage has the ``right'' sign. Full proof in \cref{app:thm1}.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_simplex_regimes.pdf}
-\caption{\textbf{Simplex non-invariance of \PPO-Clip and \SPO{} (\cref{thm:simplex_regimes,prop:noise_drift}).} \textbf{(a)} Optimal ratio $r^*(a^*)$ versus shift $\Delta b$ at $K=32$, $\epsilon=0.2$: \PPO-Clip leaves $[1-\epsilon,1+\epsilon]$ under negative shifts, \SPO{} spikes then stalls, while \BIPO-$\chisq$ and \BIPO-KL are exactly invariant. \textbf{(b)} The peak $1+(K-1)\epsilon$ grows linearly in $K$ (26.4 at $K=128$). \textbf{(c)} Positive shifts zero out $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions for $K\ge1+1/\epsilon$. \textbf{(d)} Zero-mean noise $\xi\sim\mathcal{N}(0,\sigma^2)$ causes an inward drift $\mp\sigma\phi(0)$.}
+\caption{Simplex non-invariance of \PPO-Clip and \SPO{} (\cref{thm:simplex_regimes,prop:noise_drift}). Panel (a) plots the optimal ratio $r^*(a^*)$ against the shift $\Delta b$ at $K=32$ and $\epsilon=0.2$. \PPO-Clip leaves $[1-\epsilon,1+\epsilon]$ under negative shifts and \SPO{} spikes and then stalls, while \BIPO-$\chisq$ and \BIPO-KL stay exactly invariant. Panel (b) shows that the peak $1+(K-1)\epsilon$ grows linearly in $K$ and reaches 26.4 at $K=128$. Panel (c) shows that positive shifts zero out $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions for $K\ge1+1/\epsilon$. Panel (d) shows that zero-mean noise $\xi\sim\mathcal{N}(0,\sigma^2)$ causes an inward drift $\mp\sigma\phi(0)$.}
 \label{fig:simplex_regimes}
 \end{figure*}
 
-\textbf{Takeaway.} Adding one constant to all advantages of a state can let \PPO-Clip move a single action by a factor $1+(K-1)\epsilon$ or erase actions entirely; the clip range only constrains an action when its advantage has the ``right'' sign.
-
 \paragraph{Finite-step behavior.}
-\Cref{thm:simplex_regimes} describes the limit of many epochs. Real training takes few, so we also characterize softmax SGD on the logits $z$ of one state.
+\Cref{thm:simplex_regimes} describes the limit of many epochs. Real training takes few epochs, so we also characterize softmax SGD on the logits $z$ of one state.
 
 \begin{proposition}[Finite-step softmax drift]\label{prop:finite_sgd}
-Let $\pi=\operatorname{softmax}(z)$ and let $\mathcal{A}_{\mathrm{act}}$ be the actions whose \PPO-Clip term is not clipped, $M_{\mathrm{act}}=\sum_{a\in\mathcal{A}_{\mathrm{act}}}\pi_a$. The gradient of $\mathcal{L}^{\mathrm{PPO}}_s$ with respect to $z$ changes under $\hat{A}\mapsto\hat{A}+\Delta b\mathbf{1}$ by
+Let $\pi=\operatorname{softmax}(z)$ and let $\mathcal{A}_{\mathrm{act}}$ be the actions whose \PPO-Clip term is not clipped. Define $M_{\mathrm{act}}=\sum_{a\in\mathcal{A}_{\mathrm{act}}}\pi_a$. The gradient of $\mathcal{L}^{\mathrm{PPO}}_s$ with respect to $z$ changes under $\hat{A}\mapsto\hat{A}+\Delta b\mathbf{1}$ by
 \begin{equation}\label{eq:logit_bias}
 \Delta b\;\pi\odot\bigl(\mathbf{1}_{\mathcal{A}_{\mathrm{act}}}-M_{\mathrm{act}}\mathbf{1}\bigr).
 \end{equation}
-On epoch 1, $r=\mathbf{1}$ so $\mathcal{A}_{\mathrm{act}}=\mathcal{A}$, $M_{\mathrm{act}}=1$ and the update is exactly invariant. On epochs $m\ge2$ with $0<M_{\mathrm{act}}<1$ the bias is nonzero.
+On epoch 1, $r=\mathbf{1}$, so $\mathcal{A}_{\mathrm{act}}=\mathcal{A}$ and $M_{\mathrm{act}}=1$, and the update is exactly invariant. On epochs $m\ge2$ with $0<M_{\mathrm{act}}<1$ the bias is nonzero.
 \end{proposition}
-\emph{Proof idea.} For softmax, a unit shift on the active actions contributes $\pi_j(\mathbf{1}[j\in\mathcal{A}_{\mathrm{act}}]-M_{\mathrm{act}})$ to logit $j$; with no clipped actions this sums to zero by the softmax identity, with some clipped actions it does not. Full proof in \cref{app:finite_sgd}.
+\emph{Proof idea.} For softmax, a unit shift on the active actions contributes $\pi_j(\mathbf{1}[j\in\mathcal{A}_{\mathrm{act}}]-M_{\mathrm{act}})$ to logit $j$. With no clipped actions this sums to zero by the softmax identity, but with some clipped actions it does not. The first epoch is therefore safe, and leakage begins as soon as some actions are clipped. Full proof in \cref{app:finite_sgd}.
 
-\textbf{Takeaway.} The first epoch is safe; leakage begins as soon as some actions are clipped. In our $K{=}32$ simulation with $\Delta b=-5$ (\texttt{finite\_sgd\_bridge.json}), the maximum ratio is $2.05$ at $E_\pi=4$ with Adam plus gradient clipping and grows to $7.92$ at $E_\pi=256$, approaching the \cref{thm:simplex_regimes} limit ($8.2$ for that advantage draw), while \BIPO-$\chisq$-RB stays at $1.58$ for every $\Delta b$.
+In our $K{=}32$ simulation with $\Delta b=-5$ (\texttt{finite\_sgd\_bridge.json}), the maximum ratio is $2.05$ at $E_\pi=4$ with Adam plus gradient clipping. It grows to $7.92$ at $E_\pi=256$, which approaches the \cref{thm:simplex_regimes} limit of $8.2$ for that advantage draw. In contrast, \BIPO-$\chisq$-RB stays at $1.58$ for every $\Delta b$.
 
 \begin{proposition}[Heteroscedastic noise drift]\label{prop:noise_drift}
 Let $\hat{A}_a=A_a+\xi_a$, $\xi_a\sim\mathcal{N}(0,\sigma_a^2)$. The noise-averaged \PPO-Clip surrogate equals $rA_a$ on $[1-\epsilon,1+\epsilon]$, and at $A_a=0$ has slope $-\sigma_a\phi(0)$ for $r>1+\epsilon$ and $+\sigma_a\phi(0)$ for $r<1-\epsilon$, where $\phi$ is the standard normal density.
 \end{proposition}
-\emph{Proof idea.} Outside the clip band the surrogate is linear in $r$ with slope $\hat{A}\,\mathbf{1}\{\text{sign is unclipped}\}$; averaging over $\xi$ leaves $\E[\hat{A}\mathbf{1}\{\hat{A}<0\}]$ (or $>0$), a truncated-normal mean equal to $-\sigma\phi(0)$ at $A=0$. Full proof in \cref{app:noise}.
+\emph{Proof idea.} Outside the clip band the surrogate is linear in $r$ with slope $\hat{A}\,\mathbf{1}\{\text{sign is unclipped}\}$. Averaging over $\xi$ leaves $\E[\hat{A}\mathbf{1}\{\hat{A}<0\}]$ (or $>0$), a truncated-normal mean equal to $-\sigma\phi(0)$ at $A=0$. Hence even with zero baseline shift, noise makes \PPO-Clip pull ratios back toward the band, which acts as an unintended regularizer. Full proof in \cref{app:noise}.
 
-\textbf{Takeaway.} Even with zero baseline shift, noise makes \PPO-Clip pull ratios back toward the band: it acts as an unintended regularizer.
-
-\subsection{Reward Shaping Leaks Through GAE}\label{subsec:pbrs_gae}
+\subsection{Potential-Based Reward Shaping and GAE}\label{subsec:pbrs_gae}
 
 \begin{theorem}[Exact PBRS--GAE decomposition]\label{thm:pbrs_gae}
 Let $\tilde{r}_t$ be as in~\eqref{eq:pbrs_def}. For any critic $\tilde{V}_\psi$ and $\lambda\in[0,1]$, along any trajectory
@@ -102,61 +98,55 @@ Let $\tilde{r}_t$ be as in~\eqref{eq:pbrs_def}. For any critic $\tilde{V}_\psi$ 
 \tilde{A}_t^{\mathrm{GAE}}(\tilde{V}_\psi)&=A_t^{\mathrm{GAE}}(\tilde{V}_\psi)-\beta\Phi(s_t)\nonumber\\
 &\quad+\beta\gamma(1-\lambda)\sum_{l\ge0}(\gamma\lambda)^l\Phi(s_{t+l+1}).\label{eq:pbrs_gae_inf}
 \end{align}
-On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs to $l=H-2$ and one extra term $\beta\gamma(\gamma\lambda)^{H-1}\Phi(s_{t+H})$ appears. Separating three levels of invariance:
+On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs to $l=H-2$ and one extra term $\beta\gamma(\gamma\lambda)^{H-1}\Phi(s_{t+H})$ appears. We separate three levels of invariance.
 \begin{enumerate}
-\item[(i)] \textbf{Zero algebraic residual in $\tilde{A}_t^{\mathrm{GAE}}$:} holds when the critic absorbs the potential ($\tilde{V}_\psi = V^\pi - \beta\Phi$, or more generally $\tilde{V}_\psi = V_\psi - \beta\Phi$ relative to an unshaped critic $V_\psi$); for $\tilde{V}_\psi = V^\pi - \alpha\beta\Phi + e$ with $\alpha \ne 1$, a $(1-\alpha)$ fraction of the potential terms remains.
-\item[(ii)] \textbf{Zero expected policy-gradient bias:} holds either when the critic absorbs $-\beta\Phi$, or when $\lambda = 1$ (since future leakage vanishes and $-\beta\Phi(s_t)$ is state-only).
-\item[(iii)] \textbf{Zero proximal surrogate distortion:} requires \emph{both} removing $\lambda < 1$ future leakage (via critic absorption or $\lambda = 1$) \emph{and} using a baseline-invariant surrogate, because $-\beta\Phi(s_t)$ otherwise triggers \cref{thm:simplex_regimes}.
+\item[(i)] First, the algebraic residual in $\tilde{A}_t^{\mathrm{GAE}}$ is zero when the critic absorbs the potential. This means $\tilde{V}_\psi = V^\pi - \beta\Phi$, or more generally $\tilde{V}_\psi = V_\psi - \beta\Phi$ relative to an unshaped critic $V_\psi$. For $\tilde{V}_\psi = V^\pi - \alpha\beta\Phi + e$ with $\alpha \ne 1$, a $(1-\alpha)$ fraction of the potential terms remains.
+\item[(ii)] Second, the expected policy-gradient bias is zero when the critic absorbs $-\beta\Phi$ or when $\lambda = 1$. For $\lambda = 1$ the future leakage vanishes and $-\beta\Phi(s_t)$ is state-only.
+\item[(iii)] Third, the proximal surrogate distortion is zero only if two conditions hold. The $\lambda < 1$ future leakage must be removed by critic absorption or by $\lambda = 1$, and the surrogate must be baseline-invariant, because $-\beta\Phi(s_t)$ otherwise triggers \cref{thm:simplex_regimes}.
 \end{enumerate}
 \end{theorem}
-\emph{Proof idea.} Shaped TD residuals differ from unshaped ones by $\beta(\gamma\Phi_{t+1}-\Phi_t)$. Summing with weights $(\gamma\lambda)^l$ telescopes almost completely, except that each $\Phi_{t+l+1}$ appears with coefficient $\gamma(\gamma\lambda)^l-(\gamma\lambda)^{l+1}=\gamma(1-\lambda)(\gamma\lambda)^l$; only $\lambda=1$ cancels it. Full proof in \cref{app:pbrs}.
-
-\textbf{Takeaway.} PBRS is only ``free'' if the critic has already learned the potential. Otherwise $\lambda<1$ leaks future potentials into the advantage, and $\lambda=1$ gives a pure state offset, which by \cref{thm:simplex_regimes} breaks coupled surrogates.
+\emph{Proof idea.} Shaped TD residuals differ from unshaped ones by $\beta(\gamma\Phi_{t+1}-\Phi_t)$. Summing with weights $(\gamma\lambda)^l$ telescopes almost completely. Each $\Phi_{t+l+1}$ survives with coefficient $\gamma(\gamma\lambda)^l-(\gamma\lambda)^{l+1}=\gamma(1-\lambda)(\gamma\lambda)^l$, and only $\lambda=1$ cancels it. Hence PBRS is free only if the critic has already learned the potential. Otherwise $\lambda<1$ leaks future potentials into the advantage, and $\lambda=1$ gives a pure state offset that breaks coupled surrogates by \cref{thm:simplex_regimes}. Full proof in \cref{app:pbrs}.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_gae_leakage_tabular.pdf}
-\caption{\textbf{Potential leakage in \textsc{GAE} (\cref{thm:pbrs_gae}) on the $7\times7$ U-Wall Trap.} \textbf{(a)} Cosine between the shaped \textsc{GAE} gradient and the true gradient versus $\lambda$ ($\beta=50$, deceptive potential, linear critic): standard PBRS is negative for $\lambda<1$; \APRP{} restores alignment. \textbf{(b)} Cosine versus $\beta$ at $\lambda=0.95$. \textbf{(c)} \PPO-Clip, \SPO{} and plain \BIPO-$\chisq$ are trapped at $J=0$ under standard PBRS; \BIPO-$\chisq$+\APRP{} reaches $J^*=0.6938$.}
+\caption{Potential leakage in \textsc{GAE} (\cref{thm:pbrs_gae}) on the $7\times7$ U-Wall Trap. Panel (a) plots the cosine between the shaped \textsc{GAE} gradient and the true gradient against $\lambda$ with $\beta=50$, a deceptive potential and a linear critic. Standard PBRS gives a negative cosine for $\lambda<1$ and \APRP{} restores alignment. Panel (b) plots the cosine against $\beta$ at $\lambda=0.95$. In panel (c), \PPO-Clip, \SPO{} and plain \BIPO-$\chisq$ stay trapped at $J=0$ under standard PBRS, while \BIPO-$\chisq$+\APRP{} reaches $J^*=0.6938$.}
 \label{fig:gae_leakage}
 \end{figure*}
 
-\Cref{fig:gae_leakage} confirms the identity: plain \BIPO-$\chisq$ cannot fix $\lambda<1$ leakage, since that term is not a state-only shift. Both a baseline-invariant surrogate and a potential projection are needed.
+\Cref{fig:gae_leakage} confirms the identity. Plain \BIPO-$\chisq$ cannot fix $\lambda<1$ leakage because that term is not a state-only shift. Hence the method needs both a baseline-invariant surrogate and a potential projection.
 
-\subsection{Which Surrogates Are Baseline-Invariant?}\label{subsec:bipo_theory}
+\subsection{Characterization of Baseline-Invariant Surrogates}\label{subsec:bipo_theory}
 
-\begin{theorem}[Characterization, no smoothness required]\label{thm:bipo_char}
-Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$; no differentiability is assumed, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ is baseline-invariant (\cref{def:baseline_inv}) if and only if
+\begin{theorem}[Characterization without smoothness]\label{thm:bipo_char}
+Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$. We assume no differentiability, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ is baseline-invariant (\cref{def:baseline_inv}) if and only if
 \begin{equation}\label{eq:bipo_decomp}
 \psi(r,\hat{A},\tau)=c_1(\tau)\,r\hat{A}-D_\tau(r)+c_2(\hat{A},\tau),
 \end{equation}
-i.e. the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip and \SPO{} are continuous but not of form~\eqref{eq:bipo_decomp}, so they are ruled out.
+that is, the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip and \SPO{} are continuous but have no form~\eqref{eq:bipo_decomp}, so they are ruled out.
 \end{theorem}
-\emph{Proof idea.} Sufficiency is one line: the shift adds $c_1\Delta b\sum_a\pi_a=c_1\Delta b$, a constant. For necessity, the invariance condition says a sum of three one-variable continuous functions is constant on the probability simplex; the classical Cauchy argument forces each to be affine in the probability mass, hence $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with an $\hat{A}$-free slope, and Cauchy's additive equation makes that slope linear in $\delta$. Full proof in \cref{app:char}.
+\emph{Proof idea.} Sufficiency takes one line because the shift adds $c_1\Delta b\sum_a\pi_a=c_1\Delta b$, a constant. For necessity, the invariance condition says a sum of three one-variable continuous functions is constant on the probability simplex. The classical Cauchy argument forces each to be affine in the probability mass. Hence $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with an $\hat{A}$-free slope, and Cauchy's additive equation makes that slope linear in $\delta$. Therefore a proximal surrogate is immune to baseline shifts exactly when its ratio and advantage interaction is the plain product $r\hat{A}$ and the penalty never looks at $\hat{A}$ for $K \ge 3$. Full proof in \cref{app:char}.
 
 \paragraph{The $K=2$ boundary.}
-Sufficiency of~\eqref{eq:bipo_decomp} holds for all $K \ge 2$, covering binary-action tasks such as \texttt{CartPole} ($K=2$). Necessity requires $K \ge 3$ so three probability masses can vary independently on $\Delta(\mathcal{A})$: at $K=2$, the constraint $m_1 + m_2 = 1$ restricts variations to a one-dimensional segment, allowing non-decoupled artifacts in principle. Even at $K=2$, however, \PPO-Clip and \SPO{} still fail baseline invariance whenever $\pi_{\mathrm{old}}$ is non-uniform or a shift flips advantage signs.
+Sufficiency of~\eqref{eq:bipo_decomp} holds for all $K \ge 2$, covering binary-action tasks such as \texttt{CartPole} ($K=2$). Necessity requires $K \ge 3$ so three probability masses can vary independently on $\Delta(\mathcal{A})$. At $K=2$ the constraint $m_1 + m_2 = 1$ restricts variations to a one-dimensional segment, which allows non-decoupled artifacts in principle. Even at $K=2$, \PPO-Clip and \SPO{} still fail baseline invariance whenever $\pi_{\mathrm{old}}$ is non-uniform or a shift flips advantage signs.
 
-\textbf{Takeaway.} A proximal surrogate is immune to baseline shifts exactly when its ratio--advantage interaction is the plain product $r\hat{A}$ and the trust-region penalty never looks at $\hat{A}$ (for $K \ge 3$).
-
-Taking $c_1=1$, $c_2=0$ and a quadratic or entropic penalty gives
+Taking $c_1=1$, $c_2=0$ and a quadratic or entropic penalty gives two surrogates.
 \begin{align}
 \psi_{\BIPO\text{-}\chisq}&=r\hat{A}-\tfrac{\tau}{2\epsilon}(r-1)^2,\label{eq:bipo_chi2}\\
 \psi_{\BIPO\text{-}\mathrm{KL}}&=r\hat{A}-\tfrac{\tau}{\epsilon}(r\log r-r+1).\label{eq:bipo_kl}
 \end{align}
-Their simplex maximizers are explicit and shift-free: $\pi^*\propto\pi_{\mathrm{old}}\exp(\epsilon\hat{A}/\tau)$ for $\KL$, and $r^*_a=\max\{0,1+\tfrac{\epsilon}{\tau}(\hat{A}_a-\nu)\}$ for $\chisq$, where $\nu$ normalizes. The $\KL$ case is the policy mirror descent update~\citep{tomar2022mdpo,lan2023pmd} and so is a \emph{derivation} of that update from the invariance axiom, not a new algorithm; \BIPO-$\chisq$ is the baseline-invariant counterpart of \SPO.
+Their simplex maximizers are explicit and shift-free. The maximizer is $\pi^*\propto\pi_{\mathrm{old}}\exp(\epsilon\hat{A}/\tau)$ for $\KL$ and $r^*_a=\max\{0,1+\tfrac{\epsilon}{\tau}(\hat{A}_a-\nu)\}$ for $\chisq$, where $\nu$ normalizes. The $\KL$ case is the policy mirror descent update~\citep{tomar2022mdpo,lan2023pmd}, and the invariance axiom derives that update. \BIPO-$\chisq$ is the baseline-invariant counterpart of \SPO.
 
 \paragraph{Rao-Blackwellization.}
-Because $D_\tau$ ignores $\hat{A}$, its average over $a\sim\pi_{\mathrm{old}}$ can be evaluated analytically from the logits: $\E[\tfrac{\tau}{2\epsilon}(r_a-1)^2]=\tfrac{\tau}{2\epsilon}\chisq(\pi_\theta\|\pi_{\mathrm{old}})$ and $\E[\tfrac{\tau}{\epsilon}(r_a\log r_a-r_a+1)]=\tfrac{\tau}{\epsilon}\KL(\pi_\theta\|\pi_{\mathrm{old}})$. Let $Z_a=\nabla_\theta r_a$, $W_a=\nabla_\theta D_\tau(r_a)$, $\hat{g}_{\mathrm{sample}}=\hat{A}_aZ_a-W_a$ and $\hat{g}_{\mathrm{RB}}=\hat{A}_aZ_a-\E[W_a]$.
+Because $D_\tau$ ignores $\hat{A}$, its average over $a\sim\pi_{\mathrm{old}}$ can be evaluated analytically from the logits. The two averages are $\E[\tfrac{\tau}{2\epsilon}(r_a-1)^2]=\tfrac{\tau}{2\epsilon}\chisq(\pi_\theta\|\pi_{\mathrm{old}})$ and $\E[\tfrac{\tau}{\epsilon}(r_a\log r_a-r_a+1)]=\tfrac{\tau}{\epsilon}\KL(\pi_\theta\|\pi_{\mathrm{old}})$. Let $Z_a=\nabla_\theta r_a$, $W_a=\nabla_\theta D_\tau(r_a)$, $\hat{g}_{\mathrm{sample}}=\hat{A}_aZ_a-W_a$ and $\hat{g}_{\mathrm{RB}}=\hat{A}_aZ_a-\E[W_a]$.
 
 \begin{theorem}[Rao-Blackwell covariance identity]\label{thm:rao_blackwell}
 Both estimators have the same mean $\nabla_\theta\mathcal{L}_s$, and exactly
 \begin{multline}\label{eq:rb_identity}
 \Cov(\hat{g}_{\mathrm{sample}})-\Cov(\hat{g}_{\mathrm{RB}})\\=\Cov(W_a)-2\operatorname{Sym}\Cov(\hat{A}_aZ_a,W_a),
 \end{multline}
-with $\operatorname{Sym}M=\tfrac12(M+M^\top)$. Hence analytical evaluation removes the penalty sampling covariance $\Cov(W_a)$ but also removes the cross term; it reduces variance whenever the right side of~\eqref{eq:rb_identity} is positive semidefinite, for example when $\hat{A}_aZ_a$ and $W_a$ are uncorrelated. Coupled surrogates cannot be Rao-Blackwellized from single-action rollouts, because their penalty needs $\hat{A}(s,a')$ for unsampled $a'$.
+with $\operatorname{Sym}M=\tfrac12(M+M^\top)$. Hence analytical evaluation removes the penalty sampling covariance $\Cov(W_a)$ and also removes the cross term. It reduces variance whenever the right side of~\eqref{eq:rb_identity} is positive semidefinite, for example when $\hat{A}_aZ_a$ and $W_a$ are uncorrelated. Coupled surrogates cannot be Rao-Blackwellized from single-action rollouts, because their penalty needs $\hat{A}(s,a')$ for unsampled $a'$.
 \end{theorem}
-\emph{Proof idea.} The RB estimator replaces the random penalty gradient by its mean, which is constant. Expanding the covariance of a difference gives~\eqref{eq:rb_identity}. Full proof in \cref{app:char}.
-
-\textbf{Takeaway.} Exact penalties never add noise of their own, but they are not uniformly better: in our sweeps the sample-to-RB trace ratio ranges from $14.7\times$ (baseline shifts and noise, $K{\le}128$) up to $278\times$ (a full step at $K{=}128$), yet is below one (down to $0.009$) for noiseless, aligned, small steps where the sampled penalty happens to be negatively correlated with the signal.
+\emph{Proof idea.} The RB estimator replaces the random penalty gradient by its mean, which is constant. Expanding the covariance of a difference gives~\eqref{eq:rb_identity}. Exact penalties add no noise of their own, but they are not uniformly better. In our sweeps the sample-to-RB trace ratio ranges from $14.7\times$ for baseline shifts and noise with $K{\le}128$ up to $278\times$ for a full step at $K{=}128$. It falls below one, down to $0.009$, for noiseless, aligned, small steps where the sampled penalty is negatively correlated with the signal. Full proof in \cref{app:char}.
 
 \input{tables/tab1_surrogate_summary}

@@ -1,12 +1,12 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel / Atari benchmarks (\texttt{state\_bias\_scale=0.0}, 16 seeds; Atari 8 seeds).} \textbf{(a)} Diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB has no $\chisq$ blowups here but risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$, whereas \BIPO-KL-RB has a closed-form Gaussian $\KL$. \textbf{(b)} Shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}
+\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel and Atari benchmarks.} All runs use \texttt{state\_bias\_scale=0.0} with 16 seeds, except Atari with 8 seeds. Panel (a) shows a diagonal Gaussian actor-critic across \texttt{Pendulum}, \texttt{Reacher2D} (shared trunk), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). \BIPO-$\chisq$-RB has no $\chisq$ blowups here, but it risks divergence when $\sigma_1^2 \ge 2\sigma_0^2$. \BIPO-KL-RB has a closed-form Gaussian $\KL$. Panel (b) shows shared-torso ConvNet MinAtar (\texttt{Breakout K=9}, \texttt{Asterix K=15}) and 18-action Atari \texttt{ALE/Boxing-v5}.}
 \label{tab:continuous-deep}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc|ccc}
 \toprule
 & \multicolumn{5}{c|}{\textbf{(a) Continuous-Action Gaussian Control (IQM)}} & \multicolumn{3}{c}{\textbf{(b) Deep Pixel / Atari (IQM)}} \\
-\textbf{Method} & \texttt{Pendulum} & \texttt{Reacher2D} & \texttt{Swim} $d_a{=}2$ & \texttt{Swim} $d_a{=}6$ & \texttt{Swim} $d_a{=}12$ & \texttt{Breakout K9} & \texttt{Asterix K15} & \texttt{Boxing K18} \\
+\textbf{Method} & Pendulum & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) & Breakout ($K{=}9$) & Asterix ($K{=}15$) & Boxing ($K{=}18$) \\
 \midrule
 PPO-Clip & -670.0 & -22.3 & 31.1 & 89.0 & 11.3 & 1.53 & 1.40 & 1.52 \\
 PPO-Clip + KL-Stop & -763.2 & -23.8 & 27.2 & 86.7 & 12.5 & -- & -- & 1.88 \\
@@ -14,7 +14,7 @@ SPO & -1051.7 & -20.1 & 34.2 & 59.6 & 1.5 & 1.22 & 0.35 & 1.77 \\
 KL-PPO & -559.3 & -22.5 & 31.1 & 159.3 & 13.4 & 1.39 & 1.30 & -- \\
 BIPO-$\chisq$-RB & -929.8 & -20.2 & 33.8 & 88.7 & 18.8 & 1.79 & 1.91 & 2.42 \\
 \textbf{BIPO-KL-RB (NN-Diff)} & -670.6 & -19.4 & 53.3 & 179.9 & 6.1 & 1.44 & 2.12 & 3.77 \\
-\textbf{BIPO-KL-RB (Adap.-$\tau$)} & -892.9 & -20.5 & 30.6 & 50.2 & 2.9 & -- & -- & 7.05 \\
+\textbf{BIPO-KL-RB (Adaptive-$\tau$)} & -892.9 & -20.5 & 30.6 & 50.2 & 2.9 & -- & -- & 7.05 \\
 \bottomrule
 \end{tabular}%
 }
