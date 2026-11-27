@@ -233,7 +233,7 @@ def make_fig5():
         axes[1].bar(x2 + (i - 1.5) * w, vals, width=w, color=col, label=ml, alpha=0.9)
     axes[1].set_xticks(x2)
     axes[1].set_xticklabels([t[0] for t in tasks])
-    axes[1].set_title(r"(b) Shared-Torso Pixel \& Atari Boxing")
+    axes[1].set_title(r"(b) Shared-Torso Pixel & Atari Boxing")
     axes[1].set_ylabel("Final return (IQM)")
     axes[1].legend(loc="upper left", frameon=True, framealpha=0.88, fontsize=6.8)
 
