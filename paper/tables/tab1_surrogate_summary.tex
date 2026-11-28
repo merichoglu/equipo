@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Analytical comparison of proximal policy surrogates.} The table lists the per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if its shift difference $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$. No differentiability is required. \BIPO-KL-RB recovers \textsc{MDPO}/\textsc{PMD}~\citep{tomar2022mdpo,lan2023pmd} from the invariance axiom.}
+\caption{\textbf{Analytical comparison of proximal policy surrogates.} The table lists the per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if its shift difference $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$. No differentiability is required. \BIPO-KL-RB recovers \textsc{MDPO}/\textsc{PMD}~\citep{tomar2022mdpo,lan2023pmd} from the invariance axiom, and \EQUIPO{} pairs $D_B$ with calibrated scale and \textsc{GLS-BC-APRP}.}
 \label{tab:surrogate-summary}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -11,8 +11,11 @@ REINFORCE / A2C & $r\hat{A}$ & $r\delta$ (unbounded) & Yes (unregularized) & $r^
 PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Piecewise-linear, sign-dependent & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) & No \\
 KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ & Yes \\
 SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1+(K-1)\epsilon$ at rate $O(1/|\Delta b|)$ & $O(1/\Delta b)$ paralysis & No \\
-\textbf{BIPO-$\chisq$-RB (Ours)} & $r\hat{A} - \frac{\tau}{2\epsilon}\chisq(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant} & \textbf{Invariant} & \textbf{Yes (exact)} \\
-\textbf{BIPO-KL-RB (MDPO/PMD)} & $r\hat{A} - \frac{\tau}{\epsilon}\KL(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant} & \textbf{Invariant} & \textbf{Yes (exact)} \\
+BPPO~\citep{trivedi2026overlap} & $\min(r\hat{A}, \clip(\sqrt{r},1\pm\frac{\epsilon}{2})^2\hat{A})$ & Nonlinear, sign-dependent & No & $1+(K-1)\epsilon'$ & $r_K^* = 0$ (greedy LP) & No \\
+BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \frac{4}{\epsilon}(1-e^{-D_B})$ & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays in $d_a$) & $r_a^* > 0$ & Yes \\
+BIPO-$\chisq$-RB & $r\hat{A} - \frac{\tau}{2\epsilon}\chisq(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Invariant ($\chisq$ blows up if $\sigma_1^2{\ge}2\sigma_0^2$) & Invariant & Yes (exact) \\
+BIPO-KL-RB (MDPO/PMD) & $r\hat{A} - \frac{\tau}{\epsilon}\KL(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Invariant & Invariant & Yes (exact) \\
+\textbf{\EQUIPO{} (Ours)} & $r(\hat{A}/\tau) - \frac{4}{\epsilon}D_B(\pi,\pi_{\mathrm{old}})$ & $r\delta/\tau$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant ($d_{\mathrm{eff}}$-calibrated)} & \textbf{Invariant (smooth $\forall\sigma_1,\sigma_0$)} & \textbf{Yes (exact)} \\
 \bottomrule
 \end{tabular}%
 }

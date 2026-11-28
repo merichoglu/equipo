@@ -83,7 +83,7 @@ On epoch 1, $r=\mathbf{1}$, so $\mathcal{A}_{\mathrm{act}}=\mathcal{A}$ and $M_{
 \end{proposition}
 \emph{Proof idea.} For softmax, a unit shift on the active actions contributes $\pi_j(\mathbf{1}[j\in\mathcal{A}_{\mathrm{act}}]-M_{\mathrm{act}})$ to logit $j$. With no clipped actions this sums to zero by the softmax identity, but with some clipped actions it does not. The first epoch is therefore safe, and leakage begins as soon as some actions are clipped. Full proof in \cref{app:finite_sgd}.
 
-In our $K{=}32$ simulation with $\Delta b=-5$ (\texttt{finite\_sgd\_bridge.json}), the maximum ratio is $2.05$ at $E_\pi=4$ with Adam plus gradient clipping. It grows to $7.92$ at $E_\pi=256$, which approaches the \cref{thm:simplex_regimes} limit of $8.2$ for that advantage draw. In contrast, \BIPO-$\chisq$-RB stays at $1.58$ for every $\Delta b$.
+In our $K{=}32$ finite-step simulation with $\Delta b=-5$, the maximum ratio is $2.05$ at $E_\pi=4$ with Adam plus gradient clipping. It grows to $7.92$ at $E_\pi=256$, which approaches the \cref{thm:simplex_regimes} limit of $8.2$ for that advantage draw. In contrast, \BIPO-$\chisq$-RB stays at $1.58$ for every $\Delta b$.
 
 \begin{proposition}[Heteroscedastic noise drift]\label{prop:noise_drift}
 Let $\hat{A}_a=A_a+\xi_a$, $\xi_a\sim\mathcal{N}(0,\sigma_a^2)$. The noise-averaged \PPO-Clip surrogate equals $rA_a$ on $[1-\epsilon,1+\epsilon]$, and at $A_a=0$ has slope $-\sigma_a\phi(0)$ for $r>1+\epsilon$ and $+\sigma_a\phi(0)$ for $r<1-\epsilon$, where $\phi$ is the standard normal density.
@@ -119,11 +119,11 @@ On an $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$ the sum runs
 \subsection{Characterization of Baseline-Invariant Surrogates}\label{subsec:bipo_theory}
 
 \begin{theorem}[Characterization without smoothness]\label{thm:bipo_char}
-Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$. We assume no differentiability, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ is baseline-invariant (\cref{def:baseline_inv}) if and only if
+Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\times\R\times(0,\infty)$. We assume no differentiability, so piecewise-linear and locally Lipschitz surrogates are covered. Then $\psi$ satisfies simplex baseline invariance (\cref{def:baseline_inv}), meaning invariance up to a policy-independent constant on $\Delta(\mathcal{A})$, if and only if
 \begin{equation}\label{eq:bipo_decomp}
 \psi(r,\hat{A},\tau)=c_1(\tau)\,r\hat{A}-D_\tau(r)+c_2(\hat{A},\tau),
 \end{equation}
-that is, the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip and \SPO{} are continuous but have no form~\eqref{eq:bipo_decomp}, so they are ruled out.
+that is, the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip, \SPO, and \BPPO~\citep{trivedi2026overlap}, whose square-root clipping $\min(r\hat{A},\clip(\sqrt{r},1{-}\epsilon/2,1{+}\epsilon/2)^2\hat{A})$ couples its penalty nonlinearly to $\hat{A}$, are continuous but have no form~\eqref{eq:bipo_decomp}, so they are ruled out. At $\Delta b=+5$, \BPPO{}'s update has cosine similarity $-0.352$ to the unshifted gradient.
 \end{theorem}
 \emph{Proof idea.} Sufficiency takes one line because the shift adds $c_1\Delta b\sum_a\pi_a=c_1\Delta b$, a constant. For necessity, the invariance condition says a sum of three one-variable continuous functions is constant on the probability simplex. The classical Cauchy argument forces each to be affine in the probability mass. Hence $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with an $\hat{A}$-free slope, and Cauchy's additive equation makes that slope linear in $\delta$. Therefore a proximal surrogate is immune to baseline shifts exactly when its ratio and advantage interaction is the plain product $r\hat{A}$ and the penalty never looks at $\hat{A}$ for $K \ge 3$. Full proof in \cref{app:char}.
 
