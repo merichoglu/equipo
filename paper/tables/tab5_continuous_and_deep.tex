@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $-215.9$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $19.5$ $[11.6, 31.6]$ with overlapping CIs against \PPO-Clip+KL-Stop ($18.2$) and \BTRPO{} ($16.3$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $12.50$ $[9.75, 15.81]$, overlapping KL-PPO ($10.83$).}
+\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $\ContPendShEq$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $\ContSwimTwelveEq$ $\ContSwimTwelveEqCI$ with overlapping CIs against \PPO-Clip+KL-Stop ($\ContSwimTwelveKlStop$) and \BTRPO{} ($\ContSwimTwelveBtrpo$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $\BreakoutEq$, overlapping KL-PPO ($\BreakoutKlPpo$).}
 \label{tab:continuous-deep}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.90}
@@ -11,12 +11,12 @@
 \textbf{Method} & Pendulum (Shared) & Pendulum (Sep.) & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) \\
 \midrule
 PPO-Clip & -527.9 \scriptsize{[-581.5, -465.6]} & -381.1 \scriptsize{[-508.3, -324.9]} & -23.1 \scriptsize{[-24.7, -21.5]} & 31.8 \scriptsize{[30.1, 32.8]} & 48.3 \scriptsize{[36.9, 74.4]} & 15.1 \scriptsize{[7.9, 21.2]} \\
-PPO-Clip + KL-Stop & -1201.0 \scriptsize{[-1322.6, -1013.9]} & -259.6 \scriptsize{[-325.1, -231.6]} & -22.7 \scriptsize{[-24.1, -20.7]} & 27.0 \scriptsize{[26.0, 29.4]} & 36.8 \scriptsize{[26.6, 50.6]} & 18.2 \scriptsize{[14.2, 22.8]} \\
+PPO-Clip + KL-Stop & -1201.0 \scriptsize{[-1322.6, -1013.9]} & -259.6 \scriptsize{[-325.1, -231.6]} & -22.7 \scriptsize{[-24.1, -20.7]} & 27.0 \scriptsize{[26.0, 29.4]} & 36.8 \scriptsize{[26.6, 50.6]} & \textbf{18.2} \scriptsize{[14.2, 22.8]} \\
 SPO & -1050.4 \scriptsize{[-1146.3, -950.0]} & -253.7 \scriptsize{[-289.1, -231.3]} & \textbf{-19.9} \scriptsize{[-20.6, -19.2]} & \textbf{34.1} \scriptsize{[32.5, 35.2]} & 61.2 \scriptsize{[46.2, 87.7]} & 4.5 \scriptsize{[2.1, 7.7]} \\
 KL-PPO & -727.4 \scriptsize{[-755.3, -645.5]} & -242.1 \scriptsize{[-284.5, -226.7]} & -21.9 \scriptsize{[-23.2, -21.2]} & 29.5 \scriptsize{[28.0, 31.0]} & 38.0 \scriptsize{[21.1, 69.9]} & 15.4 \scriptsize{[9.6, 27.6]} \\
 BPPO~\citep{trivedi2026overlap} & -449.3 \scriptsize{[-546.6, -365.2]} & -355.3 \scriptsize{[-403.5, -309.1]} & -22.4 \scriptsize{[-23.7, -20.7]} & 31.3 \scriptsize{[29.5, 33.7]} & 50.2 \scriptsize{[31.7, 88.6]} & 7.9 \scriptsize{[5.6, 9.6]} \\
 BTRPO~\citep{trivedi2026overlap} & -551.4 \scriptsize{[-650.6, -436.9]} & -230.1 \scriptsize{[-262.8, -208.7]} & -21.0 \scriptsize{[-21.7, -20.4]} & 32.5 \scriptsize{[32.0, 53.1]} & \textbf{115.3} \scriptsize{[92.5, 139.7]} & 16.3 \scriptsize{[11.2, 23.1]} \\
-\textbf{\EQUIPO{} (Ours)} & \textbf{-215.9} \scriptsize{[-250.1, -199.9]} & \textbf{-225.1} \scriptsize{[-266.1, -198.1]} & -22.3 \scriptsize{[-23.7, -20.9]} & 28.1 \scriptsize{[26.2, 30.1]} & 34.3 \scriptsize{[26.0, 55.6]} & \textbf{19.5} \scriptsize{[11.6, 31.6]} \\
+\textbf{\EQUIPO{} (Ours)} & \textbf{-226.3} \scriptsize{[-255.8, -210.4]} & \textbf{-196.5} \scriptsize{[-222.2, -184.2]} & -22.5 \scriptsize{[-24.1, -21.7]} & 28.0 \scriptsize{[25.0, 114.0]} & 35.7 \scriptsize{[24.5, 49.6]} & 17.7 \scriptsize{[4.2, 39.1]} \\
 \bottomrule
 \end{tabular}%
 }

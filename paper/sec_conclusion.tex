@@ -1,14 +1,13 @@
 \section{Discussion, Limitations, and Conclusion}\label{sec:conclusion}
 
-We separate our findings into what is established mathematically, what is shown empirically, and what remains open.
 
 \paragraph{Proven mathematically.}
 State-dependent baseline shifts $\Delta b(s)$ and PBRS potentials $\Phi(s)$ break invariance in coupled proximal actor-critics. On the $K$-action simplex, \PPO-Clip, \SPO, and \BPPO{} are non-invariant (\cref{thm:simplex_regimes}). Finite-epoch softmax SGD drifts from epoch~2 onward (\cref{prop:finite_sgd}), and zero-mean noise causes inward clipping drift (\cref{prop:noise_drift}). In \textsc{GAE}, $\lambda < 1$ leaks future potentials whenever the critic is imperfect, while $\lambda = 1$ leaves a $-\beta\Phi(s_t)$ offset (\cref{lem:pbrs_gae}).
 
-Without smoothness assumptions, a continuous surrogate with $K \ge 3$ is simplex baseline-invariant if and only if its penalty is additively decoupled from $\hat{A}$ (\cref{thm:bipo_char}). Decoupling allows closed-form penalty evaluation under the policy, removing $\Cov(W_a)$ in the covariance identity (\cref{lem:rao_blackwell}). Synthesizing these results yields \EQUIPO{}, which pairs the coordinate-additive log-overlap penalty $\tfrac{4}{\epsilon}D_B$ with $d_{\mathrm{eff}}$-calibrated dual $\tau$, running Return-RMS critic scaling, and \textsc{IV-APRP} or \textsc{GLS-BC-APRP} (\cref{prop:nndiff,prop:bc_aprp,rem:cold_start,prop:equipo}).
+Without smoothness assumptions, a continuous surrogate with $K \ge 3$ is simplex baseline-invariant if and only if its penalty is additively decoupled from $\hat{A}$ (\cref{thm:bipo_char}). Decoupling allows closed-form penalty evaluation under the policy, removing $\Cov(W_a)$ in the covariance identity (\cref{lem:rao_blackwell}). Synthesizing these results yields \EQUIPO{}, which pairs the coordinate-additive log-overlap penalty $\tfrac{4}{\epsilon}D_B$ with $d_{\mathrm{eff}}$-calibrated dual $\tau$, running Return-RMS critic scaling, and \textsc{GLS-BC-APRP}, with \textsc{IV-APRP} as a consistent but higher-variance alternative (\cref{prop:nndiff,prop:bc_aprp,rem:cold_start,prop:equipo}).
 
 \paragraph{Demonstrated empirically.}
-We tested \EQUIPO{} and all baselines across matched-rollout diagnostics, constant and group-shift bandits ($K{=}64$), cloned-action bandits ($K\le 128$), discretized control (\texttt{Pendulum}, \texttt{Acrobot}), one-component ablations, and $10{,}000\times$ reward-scale sweeps. We also evaluated 40-seed \texttt{UWall} complementarity, shaping controls, 16-seed continuous Gaussian control (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}), natural \PPO-Clip diagnostics, and 16-seed MinAtar ConvNets. \EQUIPO{} prevents baseline-shift, reward-scale, and deceptive-shaping collapse with one default configuration, and outperforms Return-RMS-matched \PPO-Clip on shared-trunk \texttt{Pendulum}.
+Across the bandit, control, ablation, reward-scale, shaping and MinAtar experiments of \cref{sec:exp}, \EQUIPO{} prevents baseline-shift, reward-scale, and deceptive-shaping collapse with one default configuration, and outperforms Return-RMS-matched \PPO-Clip on shared-trunk \texttt{Pendulum}.
 
 \paragraph{Open hypotheses and limitations.}
 Four limitations remain.

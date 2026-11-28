@@ -63,9 +63,9 @@ CONT_METHODS = {
     "spo_ret_rms": dict(loss_type="spo", ret_rms=True),
     "bppo_ret_rms": dict(loss_type="bppo", ret_rms=True),
     "btrpo_005_ret_rms": dict(loss_type="btrpo", btrpo_beta=0.05, ret_rms=True),
-    "equipo": dict(loss_type="equipo", ret_rms=True, adaptive_tau=True, use_iv=True),
-    "equipo_kl": dict(loss_type="bipo_kl_rb", ret_rms=True, adaptive_tau=True, use_iv=True),
-    "equipo_h2": dict(loss_type="equipo_h2", ret_rms=True, adaptive_tau=True, use_iv=True),
+    "equipo": dict(loss_type="equipo", ret_rms=True, adaptive_tau=True, use_gls=True),
+    "equipo_kl": dict(loss_type="bipo_kl_rb", ret_rms=True, adaptive_tau=True, use_gls=True),
+    "equipo_h2": dict(loss_type="equipo_h2", ret_rms=True, adaptive_tau=True, use_gls=True),
 }
 DMC_METHODS = ["ppo_clip_ret_rms", "kl_ppo_adaptive_ret_rms", "bppo_ret_rms", "btrpo_005_ret_rms",
                "equipo", "equipo_kl", "equipo_h2"]
@@ -198,7 +198,7 @@ def _cont_obj(loss_type, ratio, adv, eps, tau, kl_beta, kl_on, kl_no, db_div, bt
     raise ValueError(loss_type)
 
 
-def _compute_gae_iv(rew, val, v_last, done, gamma, lam, use_iv: bool, valid):
+def _compute_gae_gls(rew, val, v_last, done, gamma, lam, use_gls: bool, valid):
     T, N = rew.shape
     tgt = np.zeros((T, N), dtype=np.float32)
     ret_acc = v_last.astype(np.float32).copy()
@@ -207,23 +207,22 @@ def _compute_gae_iv(rew, val, v_last, done, gamma, lam, use_iv: bool, valid):
         tgt[t] = ret_acc
 
     v_eff, v_last_eff = val, v_last
-    if use_iv:
+    if use_gls:
+        # GLS-BC-APRP with Phi = 0: fit the constant critic offset c, as the pixel trainer does.
         kappa_boot = np.zeros((T, N), dtype=np.float32)
         s_next = np.ones(N, dtype=np.float32)
         for t in range(T - 1, -1, -1):
             s_t = gamma * (1.0 - done[t]) * s_next
             kappa_boot[t] = s_t
             s_next = s_t
-        t_idx = np.arange(T, dtype=np.float32)[:, None]
-        z0 = np.broadcast_to(1.0 - (gamma ** (T - t_idx)), (T, N)).reshape(-1)
         x0 = (1.0 - kappa_boot).reshape(-1)
         u = (tgt - val).reshape(-1)
         # Masked autoreset steps get zero weight.
-        w_raw = valid.reshape(-1) / np.maximum(z0, 1.0 - gamma)
+        w_raw = valid.reshape(-1) / np.maximum(x0, 1.0 - gamma)
         w = w_raw / np.sum(w_raw)
-        c_iv = float(np.sum(w * z0 * u) / (np.sum(w * z0 * x0) + 1e-8))
-        v_eff = val + c_iv
-        v_last_eff = v_last + c_iv
+        c_gls = float(np.sum(w * x0 * u) / (np.sum(w * x0 * x0) + 1e-8))
+        v_eff = val + c_gls
+        v_last_eff = v_last + c_gls
 
     adv = np.zeros((T, N), dtype=np.float32)
     acc = np.zeros(N, dtype=np.float32)
@@ -271,7 +270,7 @@ def _make_cont_env_fn(suite: str, env_id: str):
 
 
 def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, num_envs: int = 8, rollout_len: int = 256,
-                        ret_rms: bool = True, adaptive_tau: bool = False, use_iv: bool = False,
+                        ret_rms: bool = True, adaptive_tau: bool = False, use_gls: bool = False,
                         target_kl: float = 0.0, btrpo_beta: float = -1.0, cleanrl: bool = False) -> dict:
     # The 64x64 MLP sees 8 rows per env step. On the GPU the per-step host-device copies would dominate.
     device = torch.device("cpu")
@@ -360,7 +359,7 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
             v_last = v_last_raw.cpu().numpy() * sigma_ret
 
         # A masked row never leaks into the rows before it, because the row before it has done=1.
-        adv_np, tgt_np = _compute_gae_iv(rew_b, val_b, v_last, done_b, gamma, lam, use_iv=use_iv, valid=valid_b)
+        adv_np, tgt_np = _compute_gae_gls(rew_b, val_b, v_last, done_b, gamma, lam, use_gls=use_gls, valid=valid_b)
         if cleanrl:
             tgt_np = adv_np + val_b
         keep = np.flatnonzero(valid_b.reshape(B) > 0.5)

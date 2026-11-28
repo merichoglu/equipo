@@ -15,7 +15,7 @@
 3. + RB (BN) & -790 \scriptsize{[-826, -747]} & 0.245 \scriptsize{[0.014, 0.637]} & -500.0 \scriptsize{[-500.0, -500.0]} \\
 4. + Adaptive-$\tau$ & -654 \scriptsize{[-724, -569]} & 0.000 \scriptsize{[0.000, 0.122]} & -168.1 \scriptsize{[-334.5, -84.4]} \\
 5. + BC-APRP & -603 \scriptsize{[-649, -557]} & 0.616 \scriptsize{[0.200, 1.000]} & -84.5 \scriptsize{[-85.0, -83.8]} \\
-\textbf{6. \EQUIPO{} (Ours)} & \textbf{-273} \scriptsize{[-289, -257]} & \textbf{0.862} \scriptsize{[0.451, 1.000]} & \textbf{-84.3} \scriptsize{[-84.7, -83.8]} \\
+\textbf{6. \EQUIPO{} (Ours)} & \textbf{-287} \scriptsize{[-304, -270]} & \textbf{0.900} \scriptsize{[0.500, 1.000]} & \textbf{-83.9} \scriptsize{[-84.6, -83.1]} \\
 \bottomrule
 \end{tabular}%
 }
@@ -28,12 +28,12 @@
 \toprule
 \textbf{Method} & $c{=}0.01$ & $c{=}1$ & $c{=}100$ \\
 \midrule
-PPO+KL-Stop (Unsc.) & -198.8 \scriptsize{[-205.8, -191.0]} & -230.6 \scriptsize{[-246.4, -215.5]} & -895.4 \scriptsize{[-992.6, -797.1]} \\
+PPO+KL-Stop (Unsc.) & \textbf{-198.8} \scriptsize{[-205.8, -191.0]} & -230.6 \scriptsize{[-246.4, -215.5]} & -895.4 \scriptsize{[-992.6, -797.1]} \\
 PPO+KL-Stop (Ret-RMS) & -203.9 \scriptsize{[-215.5, -192.2]} & -206.3 \scriptsize{[-212.9, -196.8]} & -204.0 \scriptsize{[-212.4, -192.8]} \\
 BIPO-$\chisq$-RB ($\tau{=}1$) & -997.5 \scriptsize{[-1014.9, -981.0]} & -245.6 \scriptsize{[-276.3, -218.3]} & -1426.2 \scriptsize{[-1511.9, -1355.5]} \\
 BPPO (Unsc.) & -209.2 \scriptsize{[-219.7, -200.9]} & -227.2 \scriptsize{[-248.3, -219.6]} & -948.3 \scriptsize{[-1074.8, -809.3]} \\
 BTRPO (Unsc.) & -249.6 \scriptsize{[-262.2, -236.3]} & -262.4 \scriptsize{[-279.2, -247.0]} & -1014.4 \scriptsize{[-1038.8, -995.6]} \\
-\textbf{\EQUIPO{} (Ours)} & \textbf{-199.8} \scriptsize{[-206.5, -193.1]} & \textbf{-196.5} \scriptsize{[-209.5, -187.6]} & \textbf{-200.2} \scriptsize{[-213.7, -192.8]} \\
+\textbf{\EQUIPO{} (Ours)} & -200.6 \scriptsize{[-206.5, -195.8]} & \textbf{-204.5} \scriptsize{[-220.0, -191.4]} & \textbf{-202.0} \scriptsize{[-213.1, -194.4]} \\
 \bottomrule
 \end{tabular}%
 }
@@ -51,7 +51,7 @@ PPO-Clip+KL-Stop + BC-APRP & 0.267 \scriptsize{[0.001, 0.570]} & 0.312 \scriptsi
 BPPO + Std PBRS & 0.535 \scriptsize{[0.223, 0.824]} & 0.463 \scriptsize{[0.167, 0.775]} & 0.365 \scriptsize{[0.053, 0.646]} & 0.008 \scriptsize{[0.000, 0.213]} \\
 BTRPO + Std PBRS & \textbf{1.000} \scriptsize{[0.947, 1.000]} & \textbf{0.999} \scriptsize{[0.855, 1.000]} & \textbf{0.822} \scriptsize{[0.552, 0.994]} & 0.006 \scriptsize{[0.000, 0.198]} \\
 BIPO-$\chisq$-RB + BC-APRP & 0.618 \scriptsize{[0.317, 0.916]} & 0.420 \scriptsize{[0.132, 0.715]} & 0.146 \scriptsize{[0.002, 0.431]} & 0.016 \scriptsize{[0.000, 0.236]} \\
-\textbf{\EQUIPO{} (GLS-BC-APRP, Ours)} & 0.269 \scriptsize{[0.029, 0.564]} & 0.391 \scriptsize{[0.100, 0.700]} & 0.763 \scriptsize{[0.463, 1.000]} & \textbf{0.489} \scriptsize{[0.201, 0.791]} \\
+\textbf{\EQUIPO{} (GLS-BC-APRP, Ours)} & 0.068 \scriptsize{[0.000, 0.369]} & 0.549 \scriptsize{[0.248, 0.849]} & 0.652 \scriptsize{[0.351, 0.928]} & \textbf{0.291} \scriptsize{[0.001, 0.591]} \\
 \bottomrule
 \end{tabular}
 \end{subtable}

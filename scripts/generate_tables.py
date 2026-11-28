@@ -30,6 +30,10 @@ def fmt_iqm_ci(iqm: float, lo: float, hi: float, dec: int = 1, bold: bool = Fals
     return rf"{s} \scriptsize{{[{lo:.{dec}f}, {hi:.{dec}f}]}}"
 
 
+def ci_str(d: dict, dec: int) -> str:
+    return f"[{d['ci_low']:.{dec}f}, {d['ci_high']:.{dec}f}]"
+
+
 def fmt_d(d: dict | None, dec: int = 1, bold: bool = False) -> str:
     assert d is not None, "Missing data cell (no blank '--' cells permitted)"
     return fmt_iqm_ci(d["iqm"], d["ci_low"], d["ci_high"], dec=dec, bold=bold)
@@ -126,6 +130,8 @@ def write_macros(proof: dict, v4: dict, sa: dict, sb: dict, sc: dict, seq: dict,
     m("ContSwimSixEq", f"{cr[('Swimmer_da6', True, 'equipo')]['iqm']:.1f}")
     m("ContSwimSixKlPpo", f"{cr[('Swimmer_da6', True, 'kl_ppo')]['iqm']:.1f}")
     m("ContSwimTwelveEq", f"{cr[('Swimmer_da12', True, 'equipo')]['iqm']:.1f}")
+    m("ContSwimTwelveEqCI", ci_str(cr[('Swimmer_da12', True, 'equipo')], 1))
+    m("ContSwimTwelveBtrpo", f"{cr[('Swimmer_da12', True, 'btrpo')]['iqm']:.1f}")
     m("ContSwimTwelveKlStop", f"{cr[('Swimmer_da12', True, 'ppo_clip_klstop')]['iqm']:.1f}")
 
     px = {**{(r["env"], r["method"]): r["final_return"] for r in sc},
@@ -151,7 +157,16 @@ def write_macros(proof: dict, v4: dict, sa: dict, sb: dict, sc: dict, seq: dict,
     uw_eq = {(r["lam"], r["method"]): r["final_return"] for r in seq["uwall_k16_lambda_40seed"]}
     sh_c = {(r.get("control"), r.get("lam"), r["method"]): r["final_return"] for r in v4["shaping_controls_and_truncation"]}
     m("UwallEqNineFive", f"{uw_eq[(0.95, 'equipo')]['iqm']:.3f}")
+    m("UwallEqNineFiveCI", ci_str(uw_eq[(0.95, 'equipo')], 3))
     m("UwallEqOneZero", f"{uw_eq[(1.0, 'equipo')]['iqm']:.3f}")
+    m("UwallEqOneZeroCI", ci_str(uw_eq[(1.0, 'equipo')], 3))
+    # The 20-seed modular waterfall (Table 4a) runs separately from the 40-seed lambda sweep.
+    uw20 = {r["method"]: r["final_return"] for r in seq["uwall_k16_ablation_20seed"]}
+    ac20 = {r["method"]: r["final_return"] for r in seq["acrobot_20seed"]}
+    m("WaterfallUwallEq", f"{uw20['equipo']['iqm']:.3f}")
+    m("WaterfallUwallEqCI", ci_str(uw20['equipo'], 3))
+    m("WaterfallAcrobotEq", f"{ac20['equipo']['iqm']:.1f}")
+    m("WaterfallAcrobotEqCI", ci_str(ac20['equipo'], 1))
     m("UwallEqZeroFive", f"{uw_eq[(0.5, 'equipo')]['iqm']:.3f}")
     m("UwallBtrpoNineFive", f"{uw_eq[(0.95, 'btrpo')]['iqm']:.3f}")
     m("UwallBtrpoOneZero", f"{uw_eq[(1.0, 'btrpo')]['iqm']:.3f}")
@@ -318,7 +333,7 @@ def write_tab5(sb: dict, sc: dict, seq: dict):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
-        r"\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $-215.9$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $19.5$ $[11.6, 31.6]$ with overlapping CIs against \PPO-Clip+KL-Stop ($18.2$) and \BTRPO{} ($16.3$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $12.50$ $[9.75, 15.81]$, overlapping KL-PPO ($10.83$).}",
+        r"\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $\ContPendShEq$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $\ContSwimTwelveEq$ $\ContSwimTwelveEqCI$ with overlapping CIs against \PPO-Clip+KL-Stop ($\ContSwimTwelveKlStop$) and \BTRPO{} ($\ContSwimTwelveBtrpo$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $\BreakoutEq$, overlapping KL-PPO ($\BreakoutKlPpo$).}",
         r"\label{tab:continuous-deep}",
         r"\begin{subtable}{\textwidth}",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
@@ -338,16 +353,17 @@ def write_tab5(sb: dict, sc: dict, seq: dict):
         ("btrpo", r"BTRPO~\citep{trivedi2026overlap}"),
         ("equipo", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
+    # Bold the method with the highest IQM in each column.
+    cont_cols = [("Pendulum", True), ("Pendulum", False), ("Reacher2D", True),
+                 ("Swimmer_da2", True), ("Swimmer_da6", True), ("Swimmer_da12", True)]
+    cont_best = {}
+    for env, shared in cont_cols:
+        cont_best[(env, shared)] = max((cr[(env, shared, mk)]["iqm"], mk) for mk, _ in rows)[1]
     for mk, lbl in rows:
-        lines.append(
-            f"{lbl} & "
-            f"{fmt_d(cr[('Pendulum', True, mk)], 1, bold=(mk == 'equipo'))} & "
-            f"{fmt_d(cr[('Pendulum', False, mk)], 1, bold=(mk == 'equipo'))} & "
-            f"{fmt_d(cr[('Reacher2D', True, mk)], 1, bold=(mk == 'spo'))} & "
-            f"{fmt_d(cr[('Swimmer_da2', True, mk)], 1, bold=(mk == 'spo'))} & "
-            f"{fmt_d(cr[('Swimmer_da6', True, mk)], 1, bold=(mk == 'btrpo'))} & "
-            f"{fmt_d(cr[('Swimmer_da12', True, mk)], 1, bold=(mk == 'equipo'))} \\\\"
-        )
+        cells = []
+        for env, shared in cont_cols:
+            cells.append(fmt_d(cr[(env, shared, mk)], 1, bold=(mk == cont_best[(env, shared)])))
+        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
 
     lines.extend([
         r"\bottomrule",
@@ -363,9 +379,12 @@ def write_tab5(sb: dict, sc: dict, seq: dict):
         r"\textbf{Method} & Breakout ($K{=}9$) & Asterix ($K{=}15$) \\",
         r"\midrule",
     ])
+    px_best = {}
+    for env in ("breakout", "asterix"):
+        px_best[env] = max((px[(env, mk)]["iqm"], mk) for mk, _ in rows)[1]
     for mk, lbl in rows:
         lines.append(
-            f"{lbl} & {fmt_d(px[('breakout', mk)], 2, bold=(mk == 'equipo'))} & {fmt_d(px[('asterix', mk)], 2, bold=(mk == 'ppo_clip'))} \\\\"
+            f"{lbl} & {fmt_d(px[('breakout', mk)], 2, bold=(mk == px_best['breakout']))} & {fmt_d(px[('asterix', mk)], 2, bold=(mk == px_best['asterix']))} \\\\"
         )
     lines.extend([
         r"\bottomrule",
@@ -431,16 +450,22 @@ def write_tab4(sa: dict, seq: dict, d0: dict, v4: dict):
         r"\textbf{Method} & $c{=}0.01$ & $c{=}1$ & $c{=}100$ \\",
         r"\midrule",
     ])
-    for mk, lbl in [
+    rs_rows = [
         ("ppo_clip_klstop_unscaled", "PPO+KL-Stop (Unsc.)"),
         ("ppo_clip_klstop_ret_rms", "PPO+KL-Stop (Ret-RMS)"),
         ("bipo_chi2_rb_none_tau1", r"BIPO-$\chisq$-RB ($\tau{=}1$)"),
         ("bppo", "BPPO (Unsc.)"),
         ("btrpo", "BTRPO (Unsc.)"),
         ("equipo", r"\textbf{\EQUIPO{} (Ours)}"),
-    ]:
-        is_eq = mk == "equipo"
-        lines.append(f"{lbl} & {fmt_d(rs[(0.01, mk)], 1, bold=is_eq)} & {fmt_d(rs[(1.0, mk)], 1, bold=is_eq)} & {fmt_d(rs[(100.0, mk)], 1, bold=is_eq)} \\\\")
+    ]
+    rs_methods = [mk for mk, _ in rs_rows]
+    for mk, lbl in rs_rows:
+        cells = []
+        for c in (0.01, 1.0, 100.0):
+            # Bold the highest IQM at each scale.
+            col_best = max(rs[(c, other)]["iqm"] for other in rs_methods)
+            cells.append(fmt_d(rs[(c, mk)], 1, bold=(rs[(c, mk)]["iqm"] == col_best)))
+        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
 
     lines.extend([
         r"\bottomrule",
@@ -480,7 +505,7 @@ def write_tab3(v4: dict):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
-        r"\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $-192.7$ to $-723.4$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($-247.4$) and Adaptive-KL PPO ($-218.2$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($0.700$ vs.\ $0.381$), while helpful $\Phi$ in sparse rewards reflects \cref{rem:cold_start}.}",
+        r"\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $\AblContPendFull$ to $\AblContPendNoRms$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($\AblContPendPpoRms$) and Adaptive-KL PPO ($\AblContPendAdKlRms$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($\UwallNoShapeEq$ vs.\ $\UwallNoShapePpo$). Under a helpful $\Phi$, \EQUIPO{} stays at its no-shaping level ($\UwallHelpEq$), as \cref{rem:cold_start} predicts.}",
         r"\label{tab:one-at-a-time}",
         r"\begin{subtable}[t]{0.57\textwidth}",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
@@ -490,13 +515,29 @@ def write_tab3(v4: dict):
         r"\toprule",
         r"\textbf{Variant} & Lag Pend. & Cont.\ Pend. & Swimmer $d_a{=}12$ \\",
         r"\midrule",
-        f"\\textbf{{Full \\EQUIPO{{}} (Ours)}} & {fmt_d(abl[('Pendulum_K41_lag', 'full_equipo')], 1, bold=True)} & {fmt_d(abl[('Pendulum_shared', 'full_equipo')], 1)} & {fmt_d(abl[('Swimmer_da12', 'full_equipo')], 2)} \\\\",
-        f"Swap $D_B \\to$ KL & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_kl')], 1)} & {fmt_d(abl[('Pendulum_shared', 'swap_db_to_kl')], 1)} & {fmt_d(abl[('Swimmer_da12', 'swap_db_to_kl')], 2)} \\\\",
-        f"Swap $D_B \\to H^2$ & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_h2')], 1)} & {fmt_d(abl[('Pendulum_shared', 'swap_db_to_h2')], 1, bold=True)} & {fmt_d(abl[('Swimmer_da12', 'swap_db_to_h2')], 2)} \\\\",
-        f"Remove Return-RMS & {fmt_d(abl[('Pendulum_K41_lag', 'remove_return_rms')], 1)} & {fmt_d(abl[('Pendulum_shared', 'remove_return_rms')], 1)} & {fmt_d(abl[('Swimmer_da12', 'remove_return_rms')], 2)} \\\\",
-        f"Fix $\\tau{{=}}1.0$ & {fmt_d(abl[('Pendulum_K41_lag', 'fix_tau_1')], 1)} & {fmt_d(abl[('Pendulum_shared', 'fix_tau_1')], 1)} & {fmt_d(abl[('Swimmer_da12', 'fix_tau_1')], 2)} \\\\",
-        r"\midrule",
-        f"PPO-Clip + Return-RMS & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_ppo_clip')], 1)} & {fmt_d(abl[('Pendulum_shared', 'ppo_clip_ret_rms')], 1)} & {fmt_d(abl[('Swimmer_da12', 'ppo_clip_ret_rms')], 2, bold=True)} \\\\",
+    ]
+    tasks = [("Pendulum_K41_lag", 1), ("Pendulum_shared", 1), ("Swimmer_da12", 2)]
+    abl_rows = [
+        (r"\textbf{Full \EQUIPO{} (Ours)}", ["full_equipo"] * 3),
+        (r"Swap $D_B \to$ KL", ["swap_db_to_kl"] * 3),
+        (r"Swap $D_B \to H^2$", ["swap_db_to_h2"] * 3),
+        ("Remove Return-RMS", ["remove_return_rms"] * 3),
+        (r"Fix $\tau{=}1.0$", ["fix_tau_1"] * 3),
+        ("PPO-Clip + Return-RMS", ["swap_db_to_ppo_clip", "ppo_clip_ret_rms", "ppo_clip_ret_rms"]),
+    ]
+    # Bold the variant with the highest IQM in each column.
+    best = []
+    for col, (task, _) in enumerate(tasks):
+        best.append(max(abl[(task, variants[col])]["iqm"] for _, variants in abl_rows))
+    for i, (lbl, variants) in enumerate(abl_rows):
+        if i == len(abl_rows) - 1:
+            lines.append(r"\midrule")
+        cells = []
+        for col, (task, dec) in enumerate(tasks):
+            d = abl[(task, variants[col])]
+            cells.append(fmt_d(d, dec, bold=(d["iqm"] == best[col])))
+        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
+    lines += [
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",

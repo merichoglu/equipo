@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $-192.7$ to $-723.4$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($-247.4$) and Adaptive-KL PPO ($-218.2$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($0.700$ vs.\ $0.381$), while helpful $\Phi$ in sparse rewards reflects \cref{rem:cold_start}.}
+\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $\AblContPendFull$ to $\AblContPendNoRms$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($\AblContPendPpoRms$) and Adaptive-KL PPO ($\AblContPendAdKlRms$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($\UwallNoShapeEq$ vs.\ $\UwallNoShapePpo$). Under a helpful $\Phi$, \EQUIPO{} stays at its no-shaping level ($\UwallHelpEq$), as \cref{rem:cold_start} predicts.}
 \label{tab:one-at-a-time}
 \begin{subtable}[t]{0.57\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.90}
@@ -10,13 +10,13 @@
 \toprule
 \textbf{Variant} & Lag Pend. & Cont.\ Pend. & Swimmer $d_a{=}12$ \\
 \midrule
-\textbf{Full \EQUIPO{} (Ours)} & \textbf{-294.5} \scriptsize{[-319.6, -271.1]} & -192.7 \scriptsize{[-262.4, -171.9]} & 24.83 \scriptsize{[14.08, 43.30]} \\
-Swap $D_B \to$ KL & -282.3 \scriptsize{[-303.2, -263.4]} & -223.1 \scriptsize{[-279.9, -194.4]} & 20.38 \scriptsize{[12.12, 32.38]} \\
-Swap $D_B \to H^2$ & -287.8 \scriptsize{[-307.6, -268.9]} & \textbf{-181.6} \scriptsize{[-206.0, -173.6]} & 21.44 \scriptsize{[16.82, 28.40]} \\
-Remove Return-RMS & -697.9 \scriptsize{[-760.6, -626.7]} & -723.4 \scriptsize{[-840.1, -565.3]} & 26.85 \scriptsize{[12.46, 53.05]} \\
-Fix $\tau{=}1.0$ & -374.7 \scriptsize{[-421.9, -329.7]} & -247.5 \scriptsize{[-308.0, -216.9]} & 9.07 \scriptsize{[4.13, 17.00]} \\
+\textbf{Full \EQUIPO{} (Ours)} & -289.0 \scriptsize{[-309.9, -271.0]} & \textbf{-187.8} \scriptsize{[-219.8, -176.5]} & 17.73 \scriptsize{[4.24, 39.11]} \\
+Swap $D_B \to$ KL & -288.9 \scriptsize{[-302.0, -273.4]} & -226.1 \scriptsize{[-270.7, -205.2]} & 17.09 \scriptsize{[8.81, 30.34]} \\
+Swap $D_B \to H^2$ & -304.5 \scriptsize{[-321.5, -289.9]} & -228.4 \scriptsize{[-288.9, -198.9]} & 12.97 \scriptsize{[8.91, 21.84]} \\
+Remove Return-RMS & -665.3 \scriptsize{[-733.4, -592.5]} & -576.7 \scriptsize{[-694.4, -452.3]} & 23.07 \scriptsize{[12.50, 37.68]} \\
+Fix $\tau{=}1.0$ & -333.4 \scriptsize{[-370.0, -301.8]} & -269.4 \scriptsize{[-362.2, -214.1]} & 11.35 \scriptsize{[7.77, 16.93]} \\
 \midrule
-PPO-Clip + Return-RMS & -280.3 \scriptsize{[-298.1, -257.8]} & -247.4 \scriptsize{[-305.6, -214.6]} & \textbf{27.54} \scriptsize{[23.52, 32.86]} \\
+PPO-Clip + Return-RMS & \textbf{-267.7} \scriptsize{[-288.8, -252.2]} & -247.4 \scriptsize{[-305.6, -214.6]} & \textbf{27.54} \scriptsize{[23.52, 32.86]} \\
 \bottomrule
 \end{tabular}%
 }
@@ -29,8 +29,8 @@ PPO-Clip + Return-RMS & -280.3 \scriptsize{[-298.1, -257.8]} & -247.4 \scriptsiz
 \toprule
 \textbf{Condition} & \PPO-Clip & \EQUIPO{} \\
 \midrule
-No shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.700} \scriptsize{[0.298, 1.000]} \\
-Helpful BFS $\Phi$ & \textbf{0.994} \scriptsize{[0.699, 1.000]} & 0.173 \scriptsize{[0.000, 0.600]} \\
+No shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.801} \scriptsize{[0.401, 0.996]} \\
+Helpful BFS $\Phi$ & \textbf{0.994} \scriptsize{[0.699, 1.000]} & 0.800 \scriptsize{[0.300, 1.000]} \\
 \bottomrule
 \end{tabular}%
 }

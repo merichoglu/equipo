@@ -18,7 +18,7 @@ Pearson $\chisq$ \BIPO & Holds & \textsc{NN-Diff} (low $d_s$ only) & Scalar $\ta
 Scalar Dual $\KL$-RB & Holds & Dual $\tau$ (trunk-fragile) & Scalar $\delta_{\mathrm{tgt}}$ & Smooth & Leaks ($\lambda<1$) \\
 Std.\ PBRS / Basic \APRP & Depends on surrogate & Depends on surrogate & Depends on surrogate & Depends on surrogate & $O(\kappa_t)$ bias / leaks \\
 \midrule
-\textbf{\EQUIPO{} (Ours)} & \textbf{Exact (decoupled)} & \textbf{Return-RMS + Dual $\tau$} & \textbf{$d_{\mathrm{eff}}$-calibrated $D_B$} & \textbf{Smooth ($\forall\sigma_1,\sigma_0>0$)} & \textbf{Unbiased (\textsc{IV-APRP})} \\
+\textbf{\EQUIPO{} (Ours)} & \textbf{Exact (decoupled)} & \textbf{Return-RMS + Dual $\tau$} & \textbf{$d_{\mathrm{eff}}$-calibrated $D_B$} & \textbf{Smooth ($\forall\sigma_1,\sigma_0>0$)} & \textbf{Boundary-corrected (\textsc{GLS-BC-APRP})} \\
 \bottomrule
 \end{tabular}%
 }
@@ -55,7 +55,7 @@ Suppose $V_0$ is $L$-Lipschitz on a $d$-dimensional state space and trajectory-i
 \end{proposition}
 \emph{Proof idea.} Cross-trajectory pairing avoids GAE residual autocorrelation between adjacent steps, neighbor distances shrink like $B^{-1/d}$, and $\hat{A}/\tau$ invariance preserves $\overline{D}_B$ at every step. Full proof in \cref{app:nndiff}.
 
-\subsection{Instrumental-Variable Potential Projection (\textsc{IV-APRP})}\label{subsec:aprp}
+\subsection{Boundary-Corrected Potential Projection (\textsc{GLS-BC-APRP})}\label{subsec:aprp}
 
 Conventional PBRS modifies rewards via $\tilde{R}_t = R_t + \beta(\gamma\Phi(s_{t+1})-\Phi(s_t))$. To avoid the leakage in \cref{lem:pbrs_gae} without requiring $\lambda=1$ or an exact critic, we keep raw rewards $R_t$ untouched in \textsc{GAE} and project critic residuals $u_t = G_t^{\mathrm{raw}} - V_\psi(s_t)$ onto $\Phi$.
 
@@ -70,12 +70,12 @@ u_t\approx c\,[1-\kappa_t]+\eta\,\bigl[\Phi(s_t)-\kappa_t\Phi_{\mathrm{boot},t}\
 \end{equation}
 However, in stochastic MDPs where rewards or transitions depend on $s_{t+1}$, the future state $s_T$ in $X_t$ correlates with the return noise $u_t - \E[u_t\mid\mathcal{F}_t]$. This correlation biases ordinary and generalized least-squares fits (\cref{app:nndiff}).
 
-\paragraph{\textsc{IV-APRP} in \EQUIPO.}
-To remove both boundary truncation bias and endogeneity bias, \EQUIPO{} solves~\eqref{eq:bc_aprp} by weighted instrumental-variable regression (\textsc{IV-APRP}, related to Monte Carlo LSTD). Using $\mathcal{F}_t$-measurable instruments $Z_t=[1-\bar{\kappa}_t,\,\Phi(s_t)]^\top$ and weights $w_t=1/\max(1-\bar{\kappa}_t,1-\gamma)$ with $\bar{\kappa}_t=\gamma^{T-t}$, we compute
+\paragraph{\textsc{GLS-BC-APRP} in \EQUIPO{} and the \textsc{IV-APRP} alternative.}
+\EQUIPO{} fits~\eqref{eq:bc_aprp} by weighted least squares with weights $w_t=1/\max(1-\kappa_t,1-\gamma)$ and ridge $\rho=10^{-6}$ on $\eta$ only (\textsc{GLS-BC-APRP}). This fit removes the boundary truncation bias, but it keeps the endogeneity bias above when rewards depend on $s_{t+1}$. Weighted instrumental-variable regression removes that bias as well (\textsc{IV-APRP}, related to Monte Carlo LSTD). Using $\mathcal{F}_t$-measurable instruments $Z_t=[1-\bar{\kappa}_t,\,\Phi(s_t)]^\top$ and weights $w_t=1/\max(1-\bar{\kappa}_t,1-\gamma)$ with $\bar{\kappa}_t=\gamma^{T-t}$, it computes
 \begin{equation}\label{eq:iv_aprp}
-\hat{\theta}_{\mathrm{IV}} = (Z^\top W X + \operatorname{diag}(0,\rho))^{-1} Z^\top W u.
+\hat{\theta}_{\mathrm{IV}} = (Z^\top W X + \operatorname{diag}(0,\rho))^{-1} Z^\top W u,
 \end{equation}
-With ridge $\rho=10^{-6}$ on $\eta$ only, we fall back to $\hat{\eta}=0$ whenever $|\det|<10^{-8}$ (such as constant $\Phi$). When sparse-reward traps yield weak correlation between $\Phi(s_t)$ and $\Phi(s_t)-\kappa_t\Phi_{\mathrm{boot},t}$, ridge-regularized \textsc{GLS-BC-APRP} trades bounded next-state bias for much lower finite-sample variance.
+and falls back to $\hat{\eta}=0$ whenever $|\det|<10^{-8}$ (such as constant $\Phi$). \textsc{IV-APRP} is consistent (\cref{prop:bc_aprp}), but weak instruments in sparse-reward traps make its variance high (\cref{subsec:exp_pbrs}). \EQUIPO{} therefore uses \textsc{GLS-BC-APRP}, trading a bounded next-state bias for much lower variance.
 
 \begin{proposition}[\textsc{IV-APRP} consistency]\label{prop:bc_aprp}
 Suppose $V^\pi - V_\psi = \eta^*\Phi + c^*$ and $\Phi(s_{\mathrm{term}})=0$. By Doob's optional stopping theorem, the return residual $\zeta_t = u_t - \eta^*[\Phi(s_t)-\kappa_t\Phi_{\mathrm{boot},t}] - c^*[1-\kappa_t]$ satisfies $\E[\zeta_t \mid \mathcal{F}_t] = 0$. Since $Z_t$ and $w_t$ are $\mathcal{F}_t$-measurable, $\E[w_t Z_t \zeta_t]=0$, so $\hat{\theta}_{\mathrm{IV}}$ is consistent as $\rho\to 0^+$ and $B\to\infty$ for every horizon $T \ge 1$, whereas basic \APRP{} has $O(\kappa_t)$ bias and \textsc{OLS}/\textsc{GLS-BC-APRP} are biased by next-state reward endogeneity.
@@ -90,7 +90,7 @@ If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator
 \emph{Proof idea.} All-zero data are identical under $(\beta,\Phi)\mapsto(-\beta,-\Phi)$. Full proof in \cref{app:nndiff}. An empirical-Bayes prior can interpolate between a fixed sign prior and~\eqref{eq:iv_aprp} when cold-start exploration is desired.
 
 \begin{proposition}[\EQUIPO{} equivariance and smoothness]\label{prop:equipo}
-\EQUIPO{} satisfies four guarantees. First, for fixed $\tau$, its surrogate objective is exactly simplex baseline-invariant (\cref{def:baseline_inv}) for all $K\ge 2$. With cross-trajectory \textsc{NN-Diff} $\tau_0$, the full algorithm is invariant to constant advantage shifts end to end. Second, $D_B^{\mathrm{Gauss}}$ has smooth finite gradients on diagonal Gaussians for all $\sigma_1,\sigma_0>0$ and $4D_B^{\mathrm{disc}}$ matches $\tfrac12\chisq$ around $r=1$. Third, up to the $10^{-8}/10^{-6}$ numerical floors, \EQUIPO{} is positive-scale trajectory-equivariant under $R_t\mapsto cR_t$ ($c>0$). Fourth, \textsc{IV-APRP} is consistent for every $T\ge 1$ when $V^\pi-V_\psi\in\operatorname{span}\{1,\Phi\}$.
+\EQUIPO{} satisfies four guarantees. First, for fixed $\tau$, its surrogate objective is exactly simplex baseline-invariant (\cref{def:baseline_inv}) for all $K\ge 2$. With cross-trajectory \textsc{NN-Diff} $\tau_0$, the full algorithm is invariant to constant advantage shifts end to end. Second, $D_B^{\mathrm{Gauss}}$ has smooth finite gradients on diagonal Gaussians for all $\sigma_1,\sigma_0>0$ and $4D_B^{\mathrm{disc}}$ matches $\tfrac12\chisq$ around $r=1$. Third, up to the $10^{-8}/10^{-6}$ numerical floors, \EQUIPO{} is positive-scale trajectory-equivariant under $R_t\mapsto cR_t$ ($c>0$). Fourth, when $V^\pi-V_\psi\in\operatorname{span}\{1,\Phi\}$, \textsc{GLS-BC-APRP} is consistent for every $T\ge 1$ if the return residual has zero mean given $(s_t,s_T)$, and \textsc{IV-APRP} is consistent without that condition.
 \end{proposition}
 \emph{Proof idea.} Because $D_B(\pi,\pi_{\mathrm{old}})$ depends only on $\pi$, adding $\Delta b$ shifts the objective by a policy-independent constant. Cross-trajectory \textsc{NN-Diff} $\tau_0$ and advantage centering remove constant shifts end to end. Smoothness follows from~\eqref{eq:db_gauss}, scale equivariance from Return-RMS and $\tau_0$, and consistency from \cref{prop:bc_aprp}. Full proof in \cref{app:nndiff}.
 
@@ -101,7 +101,7 @@ If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator
 \For{each update}
   \State Collect $N$ rollouts of length $T$ with $\pi_{\mathrm{old}}=\pi_\theta$. Compute raw returns $G_t^{\mathrm{raw}}$.
   \State Update $\hat{m}_2\leftarrow 0.99\hat{m}_2+0.01\overline{(G^{\mathrm{raw}})^2}$ ($\hat{\sigma}_{\mathrm{ret}}=\sqrt{\hat{m}_2+10^{-8}}$). Set $V_\psi=\hat{\sigma}_{\mathrm{ret}}\tilde{v}_\psi$.
-  \State Fit $(\hat{\eta},\hat{c})$ by \textsc{IV-APRP}~\eqref{eq:iv_aprp} with $w_t=1/\max(1-\bar{\kappa}_t,1-\gamma)$. Set $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$.
+  \State Fit $(\hat{\eta},\hat{c})$ by \textsc{GLS-BC-APRP}~\eqref{eq:bc_aprp} with $w_t=1/\max(1-\kappa_t,1-\gamma)$. Set $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$.
   \State Compute centered \textsc{GAE} on raw rewards using $\hat{V}_{\mathrm{eff}}$. Initialize $\tau_0=\max(\hat{\tau}_{\mathrm{NN}},10^{-6})$ at update $0$.
   \For{epoch $=1..E_\pi$} maximize $\tfrac1B\sum_i[r_{a_i}(\theta)(\hat{A}_i/\tau)-\tfrac{4}{\epsilon}D_B(\pi_{\theta,i},\pi_{\mathrm{old},i})]$. \EndFor
   \State Update $\tau$ via~\eqref{eq:dual_tau}. Regress $\tilde{v}_\psi$ on $G_t^{\mathrm{raw}}/\hat{\sigma}_{\mathrm{ret}}$ for $E_V$ epochs.

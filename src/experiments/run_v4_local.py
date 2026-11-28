@@ -152,7 +152,7 @@ def section_shift_invariance(res: dict, smoke: bool = False):
         ("bppo", dict(loss_type="bppo", adv_norm_mode="batch_norm")),
         ("btrpo_005", dict(loss_type="btrpo", btrpo_beta=0.05, adv_norm_mode="batch_norm")),
         ("btrpo_20", dict(loss_type="btrpo", btrpo_beta=20.0, adv_norm_mode="batch_norm")),
-        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
+        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
     ]
     for regime, use_const_offset in (("state_shift", False), ("const_shift", True)):
         for label, mkw in meths:
@@ -193,7 +193,7 @@ def section_one_at_a_time_ablation(res: dict, smoke: bool = False):
     nu_d = 20 if smoke else 200
     nu_c = 20 if smoke else 300
 
-    base_d = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
+    base_d = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
     variants_d = [
         ("full_equipo", dict(**base_d)),
         ("swap_db_to_ppo_clip", dict(**{**base_d, "loss_type": "ppo_clip"})),
@@ -226,7 +226,7 @@ def section_one_at_a_time_ablation(res: dict, smoke: bool = False):
         clear_caches()
 
     # Continuous one-at-a-time ablations (Shared Pendulum & Swimmer d_a=12)
-    base_c = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
+    base_c = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
     variants_c = [
         ("full_equipo", dict(**base_c)),
         ("swap_db_to_ppo_clip", dict(**{**base_c, "loss_type": "ppo_clip"})),
@@ -269,8 +269,8 @@ def section_fair_baselines(res: dict, smoke: bool = False):
         ("bppo_ret_rms", dict(loss_type="bppo", adv_norm_mode="batch_norm", return_rms_critic=True)),
         ("btrpo_005_ret_rms", dict(loss_type="btrpo", btrpo_beta=0.05, adv_norm_mode="batch_norm", return_rms_critic=True)),
         ("btrpo_20_ret_rms", dict(loss_type="btrpo", btrpo_beta=20.0, adv_norm_mode="batch_norm", return_rms_critic=True)),
-        ("equipo_kl", dict(loss_type="bipo_kl_rb", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
-        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
+        ("equipo_kl", dict(loss_type="bipo_kl_rb", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
+        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
     ]
 
     # Reward scale Pendulum K=41
@@ -346,7 +346,7 @@ def section_shaping_controls(res: dict, smoke: bool = False):
     ]
     for cname, env, beta, def_mode in controls:
         for label, mkw in base_meths:
-            mode = "iv_aprp" if label == "equipo" else def_mode
+            mode = "gls_bc_aprp" if label == "equipo" else def_mode
             if _has(res["shaping_controls_and_truncation"], control=cname, method=label):
                 continue
             cfg = V2TrainConfig(env=env, shaping_coef=beta, mode=mode, num_envs=16, rollout_len=64, num_updates=nu, actor_lr=1e-3, critic_lr=1e-3, gamma=0.99, ent_coef=0.05, **mkw)
@@ -367,7 +367,7 @@ def section_shaping_controls(res: dict, smoke: bool = False):
     a_h = AcrobotEnv(potential="height")
     for cname, env, beta in (("Acrobot_no_shaping", a_none, 0.0), ("Acrobot_deceptive", a_h, -10.0), ("Acrobot_helpful", a_h, 10.0)):
         for label, mkw in base_meths:
-            mode = "iv_aprp" if label == "equipo" else "standard_pbrs"
+            mode = "gls_bc_aprp" if label == "equipo" else "standard_pbrs"
             if _has(res["shaping_controls_and_truncation"], control=cname, method=label):
                 continue
             cfg = V2TrainConfig(env=env, shaping_coef=beta, mode=mode, num_envs=16, rollout_len=64, num_updates=nu, actor_lr=5e-4, critic_lr=1e-3, gamma=0.99, ent_coef=0.01, **mkw)
@@ -442,7 +442,7 @@ def run_quick(res: dict):
     for label, mkw in (
         ("ppo_clip", dict(loss_type="ppo_clip", adv_norm_mode="batch_norm")),
         ("bppo", dict(loss_type="bppo", adv_norm_mode="batch_norm")),
-        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
+        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
     ):
         for db in (-5.0, 0.0, 5.0):
             if _has(res["exact_shift_invariance_bandit"], regime="const_shift", method=label, db=db):
@@ -464,9 +464,9 @@ def run_quick(res: dict):
     u_help = UWallGridWorldEnv(num_dummy_actions=12, potential="bfs_optimal")
     for cname, env, beta, mkw, mode in (
         ("UWall_no_shaping", u_none, 0.0, dict(loss_type="ppo_clip", adv_norm_mode="batch_norm"), "standard_pbrs"),
-        ("UWall_no_shaping", u_none, 0.0, dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, return_rms_critic=True, adaptive_tau=True, dual_lr=0.2), "iv_aprp"),
+        ("UWall_no_shaping", u_none, 0.0, dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, return_rms_critic=True, adaptive_tau=True, dual_lr=0.2), "gls_bc_aprp"),
         ("UWall_helpful", u_help, 10.0, dict(loss_type="ppo_clip", adv_norm_mode="batch_norm"), "standard_pbrs"),
-        ("UWall_helpful", u_help, 10.0, dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, return_rms_critic=True, adaptive_tau=True, dual_lr=0.2), "iv_aprp"),
+        ("UWall_helpful", u_help, 10.0, dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, return_rms_critic=True, adaptive_tau=True, dual_lr=0.2), "gls_bc_aprp"),
     ):
         lbl = mkw["loss_type"]
         if not _has(res["shaping_controls_and_truncation"], control=cname, method=lbl):
@@ -612,7 +612,7 @@ def run_quick2(res: dict):
     # 2. True constant shift const_adv_shift on single-action Bandit K=64 (center_adv=False vs EQUIPO)
     for label, mkw in (
         ("ppo_clip_uncentered", dict(loss_type="ppo_clip", adv_norm_mode="none", center_adv=False)),
-        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
+        ("equipo", dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2)),
     ):
         for db in (-5.0, 0.0, 5.0):
             if _has(res["exact_shift_invariance_bandit"], regime="const_shift", method=label, db=db):
@@ -630,7 +630,7 @@ def run_quick2(res: dict):
 
     # 3. Compact 1-at-a-time & fair Return-RMS ablations on Lagged Pendulum K=41, Shared Pendulum, and Swimmer da=12
     pend41 = DiscretizedPendulumEnv(num_actions=41)
-    base_d = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
+    base_d = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
     for vname, vkw in (
         ("full_equipo", base_d),
         ("swap_db_to_ppo_clip", {**base_d, "loss_type": "ppo_clip"}),
@@ -645,7 +645,7 @@ def run_quick2(res: dict):
             save_res(res)
     clear_caches()
 
-    base_c = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="iv_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
+    base_c = dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, mode="gls_bc_aprp", return_rms_critic=True, adaptive_tau=True, dual_lr=0.2, target_div=0.015)
     for tname, env, tk in (
         ("Pendulum_shared", CG.PendulumContinuousJAX(), dict(shared_trunk=True, lr=1e-3, epochs=10, num_minibatches=8, gamma=0.95)),
         ("Swimmer_da12", CG.MultiJointSwimmerJAX(num_joints=12), dict(shared_trunk=True, lr=3e-3, epochs=4, num_minibatches=4, gamma=0.95)),
