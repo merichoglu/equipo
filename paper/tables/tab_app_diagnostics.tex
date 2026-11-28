@@ -1,20 +1,40 @@
 \begin{table*}[t]
 \centering\small
-\caption{\textbf{Empirical Theorem~4 variance decomposition, gradient SNR, wall-clock cost, and rollout-horizon ablation.} In panel (a), the penalty variance of \BIPO-RB is identically $0$. The $\mathrm{Tr}\,\Cov(W_a)$ column reports the reference sampled-penalty variance along each trajectory ($28.88$ for sampled \BIPO-$\chisq$ at $K{=}128, \Delta b{=}+3.0$).}
+\caption{\textbf{Same-iterate Theorem~4 covariance identity, \textsc{GLS-BC-APRP} RMSE across horizons, and Gaussian divergence scaling.} Panel (a) verifies Theorem~4 at identical iterates across noisy lagged and aligned low-noise regimes. Panel (b) compares $\hat{\eta}$ RMSE ($\Phi\ne 0$). Panel (c) compares Gaussian $\chisq$ blowup and $H^2$ gradient decay against $D_B$.}
 \label{tab:app-diagnostics}
+\begin{subtable}{\textwidth}
+\centering
+\caption{Same-iterate Theorem~4 regimes (left) and \textsc{GLS-BC-APRP} $\hat{\eta}$ RMSE across $T$ (right)}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccc|lcc|lccc}
+\begin{tabular}{lccccc|lccc}
 \toprule
-\multicolumn{5}{c|}{\textbf{(a) Cloned Bandit $K{=}128$ ($\Delta b{=}+3.0$, \cref{thm:rao_blackwell})}} & \multicolumn{3}{c|}{\textbf{(b) Minibatch Gradient SNR ($\uparrow$)}} & \multicolumn{4}{c}{\textbf{(c) Horizon $T$ on Acrobot ($\beta{=}10$)}} \\
-\textbf{Method} & $\mathrm{Tr}\,\Cov(W_a)$ & $-2\mathrm{Tr}\Cov(AZ,W)$ & $\mathrm{KL}_{\mathrm{end}}$ & Time (s) & $K$ & Sampled & Rao-Blackwellized & $T$ & Standard PBRS & APRP & BC-APRP \\
+\textbf{Regime} & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{sample}})$ & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{RB}})$ & $\mathrm{Tr}\,\Cov(W_a)$ & $\mathrm{SNR}_{\mathrm{sample}}$ & $\mathrm{SNR}_{\mathrm{RB}}$ & \textbf{Horizon $T$} & Basic \APRP & OLS \textsc{BC-APRP} & \textbf{\textsc{GLS-BC-APRP}} \\
 \midrule
-PPO-Clip & 24.02 & -0.09 & 0.050 & 14.5 & 4 & 17.11 & 16.90 & 4 & -85.6 & -88.3 & -86.0 \\
-PPO-Clip + KL-Stop & 2.86 & -0.09 & 0.026 & 16.5 & 16 & 2.77 & 2.78 & 8 & -86.7 & -88.7 & -88.3 \\
-SPO & 0.82 & -1.06 & 0.010 & 14.5 & 64 & 0.70 & 0.70 & 16 & -92.7 & -103.8 & -96.8 \\
-BIPO-$\chisq$ & 28.88 & -0.95 & 0.030 & 14.8 & 128 & 0.46 & 0.46 & 64 & -195.9 & -174.9 & -160.8 \\
-BIPO-$\chisq$-RB & 4.10 & -7.36 & 0.020 & 15.2 &  & &  &  & & &  \\
-BIPO-KL-RB & 2.25 & -23.43 & 0.022 & 16.9 &  & &  &  & & &  \\
+Regime 1 (Lagged, $\Delta b{=}3, \sigma{=}1$) & 36.663 & 7.441 & 166.597 & 0.11 & 0.49 & $T=4$ & 0.2763 & 0.0075 & \textbf{0.0067} \\
+Regime 2 (Aligned, $\Delta b{=}0, \sigma{=}0.05$) & 1.005 & 0.140 & 2.892 & 0.26 & 0.02 & $T=8$ & 0.1997 & 0.0070 & \textbf{0.0056} \\
+ & & & & &  & $T=16$ & 0.1414 & 0.0065 & \textbf{0.0052} \\
+ & & & & &  & $T=32$ & 0.0974 & 0.0066 & \textbf{0.0043} \\
+ & & & & &  & $T=64$ & 0.0610 & 0.0063 & \textbf{0.0043} \\
 \bottomrule
 \end{tabular}%
 }
+\end{subtable}
+\vspace{0.4em}
+\begin{subtable}{\textwidth}
+\centering
+\caption{Diagonal Gaussian divergence behavior across action dimension $d_a$}
+\resizebox{0.85\textwidth}{!}{%
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Action Dim.\ $d_a$} & $\chisq$ (Moderate) & $\chisq$ ($\sigma_1^2{\ge}2\sigma_0^2$) & $D_B$ (Moderate) & $D_B$ Grad Norm & $H^2$ / $D_B$ Grad Ratio \\
+\midrule
+$d_a=1$ & 0.23 & $+\infty$ & 0.0152 & 0.0638 & 0.985 \\
+$d_a=2$ & 0.50 & $+\infty$ & 0.0304 & 0.0903 & 0.970 \\
+$d_a=6$ & 2.39 & $+\infty$ & 0.0911 & 0.1564 & 0.913 \\
+$d_a=12$ & 10.53 & $+\infty$ & 0.1821 & 0.2211 & 0.833 \\
+$d_a=24$ & 131.84 & $+\infty$ & 0.3643 & 0.3127 & 0.695 \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
 \end{table*}

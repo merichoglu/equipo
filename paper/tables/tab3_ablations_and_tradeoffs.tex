@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM with 95\% CI).} Panel (a) shows scalar advantage normalization under unmodeled state offsets (\texttt{Bandit K=32}, \texttt{critic\_epochs=1}). Both \texttt{batch\_norm} and \texttt{td\_scale} suffer between-state variance inflation, and unnormalized \texttt{none} saturates at $\mathrm{KL}=0$. Panel (b) shows multi-epoch noise overfitting (\texttt{Bandit K=32, $\sigma_{\text{high}}=3$} and \texttt{CartPole K=11}). \PPO-Clip degrades past 8 epochs as peak KL spikes, while \BIPO-$\chisq$-RB stays tightly bounded. Panel (c) shows cold start against deceptive potentials ($\beta=20$). Zero-prior \APRP{} is immune to deceptive potentials ($\hat{\eta}\approx 0$) but blind at cold start on sparse \texttt{MountainCar}. \texttt{EB-APRP} speeds up helpful cold-start exploration and temporarily trusts deceptive potentials.}
+\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM with 95\% CI).} Panel (a) shows scalar advantage normalization under unmodeled state offsets (\texttt{Bandit K=32}, single-epoch critic). Both batch norm and TD scale suffer between-state variance inflation, and unnormalized none saturates at $\mathrm{KL}=0$. Panel (b) shows multi-epoch noise overfitting (\texttt{Bandit K=32}, $\sigma_{\text{high}}=3$ and \texttt{CartPole K=11}). \PPO-Clip degrades past 8 epochs as peak KL spikes, while \BIPO-$\chisq$-RB stays tightly bounded. Panel (c) shows cold start against deceptive potentials ($\beta=20$). Zero-prior \APRP{} is immune to deceptive potentials ($\hat{\eta}\approx 0$) but blind at cold start on sparse \texttt{MountainCar}. \textsc{EB-APRP} speeds up helpful cold-start exploration and temporarily trusts deceptive potentials.}
 \label{tab:ablations-tradeoffs}
 \begin{subtable}{\textwidth}
 \centering
@@ -12,8 +12,8 @@
 \cmidrule(lr){1-5} \cmidrule(lr){6-12}
 \textbf{Normalizer} & $\text{off}=0$ & $\text{off}=5$ & $\text{off}=25$ & $\text{off}=100$ & \textbf{Method} & \multicolumn{2}{c}{\texttt{ep=1} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=8} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=32} (Bandit / CP)} \\
 \midrule
-\texttt{batch\_norm} & 19.4 \tiny{(KL 0.006)} & 47.6 \tiny{(KL 0.009)} & 53.9 \tiny{(KL 0.010)} & 42.6 \tiny{(KL 0.010)} & PPO-Clip & 48.0 \tiny{(0.013)} & 464.8 \tiny{(0.010)} & 34.9 \tiny{(0.065)} & 459.8 \tiny{(0.026)} & 41.0 \tiny{(0.089)} & 411.2 \tiny{(0.105)} \\
-\texttt{td\_scale} (cent.) & 21.7 \tiny{(KL 0.007)} & 47.8 \tiny{(KL 0.009)} & 54.5 \tiny{(KL 0.009)} & 43.2 \tiny{(KL 0.010)} & SPO & 55.1 \tiny{(0.002)} & 478.3 \tiny{(0.002)} & 47.2 \tiny{(0.013)} & 467.6 \tiny{(0.004)} & 47.1 \tiny{(0.016)} & 454.2 \tiny{(0.006)} \\
+Batch norm & 19.4 \tiny{(KL 0.006)} & 47.6 \tiny{(KL 0.009)} & 53.9 \tiny{(KL 0.010)} & 42.6 \tiny{(KL 0.010)} & PPO-Clip & 48.0 \tiny{(0.013)} & 464.8 \tiny{(0.010)} & 34.9 \tiny{(0.065)} & 459.8 \tiny{(0.026)} & 41.0 \tiny{(0.089)} & 411.2 \tiny{(0.105)} \\
+TD scale (cent.) & 21.7 \tiny{(KL 0.007)} & 47.8 \tiny{(KL 0.009)} & 54.5 \tiny{(KL 0.009)} & 43.2 \tiny{(KL 0.010)} & SPO & 55.1 \tiny{(0.002)} & 478.3 \tiny{(0.002)} & 47.2 \tiny{(0.013)} & 467.6 \tiny{(0.004)} & 47.1 \tiny{(0.016)} & 454.2 \tiny{(0.006)} \\
 \texttt{none} ($\tau=1$) & 15.9 \tiny{(KL 0.021)} & 43.8 \tiny{(KL 0.047)} & 53.9 \tiny{(KL 0.000)} & 41.7 \tiny{(KL 0.000)} & BIPO-$\chisq$ & 55.5 \tiny{(0.002)} & 471.5 \tiny{(0.001)} & 47.8 \tiny{(0.014)} & 484.2 \tiny{(0.004)} & 48.7 \tiny{(0.017)} & 480.3 \tiny{(0.017)} \\
  &  &  &  &  & BIPO-$\chisq$-RB & 55.8 \tiny{(0.002)} & 479.2 \tiny{(0.002)} & 45.3 \tiny{(0.017)} & 497.0 \tiny{(0.003)} & 44.4 \tiny{(0.020)} & 466.2 \tiny{(0.005)} \\
  &  &  &  &  & BIPO-KL-RB & 55.7 \tiny{(0.001)} & 487.3 \tiny{(0.002)} & 49.5 \tiny{(0.032)} & 485.7 \tiny{(0.003)} & 49.3 \tiny{(0.052)} & 492.2 \tiny{(0.004)} \\
@@ -32,21 +32,21 @@
 \cmidrule(lr){3-5} \cmidrule(lr){6-8}
  & & \textbf{Early IQM} & \textbf{Final IQM [95\% CI]} & \textbf{$\hat{\eta}_0 \to \hat{\eta}_{\mathrm{end}}$} & \textbf{Early IQM} & \textbf{Final IQM [95\% CI]} & \textbf{$\hat{\eta}_0 \to \hat{\eta}_{\mathrm{end}}$} \\
 \midrule
-MountainCar (Helpful) & \texttt{standard\_pbrs} & 0.473 & 1.000 \tiny{[0.993, 1.000]} & 0.00 $\to$ 0.00 & 0.343 & 0.931 \tiny{[0.908, 0.951]} & 0.00 $\to$ 0.00 \\
-MountainCar (Helpful) & \texttt{aprp} & 0.000 & 0.236 \tiny{[0.003, 0.636]} & 0.02 $\to$ 0.00 & 0.000 & 0.166 \tiny{[0.000, 0.453]} & 0.02 $\to$ 0.01 \\
-MountainCar (Helpful) & \texttt{eb\_aprp} & 0.629 & 1.000 \tiny{[1.000, 1.000]} & 15.02 $\to$ 0.36 & 0.425 & 1.000 \tiny{[0.993, 1.000]} & 15.02 $\to$ 0.38 \\
+MountainCar (Helpful) & Standard PBRS & 0.473 & 1.000 \tiny{[0.993, 1.000]} & 0.00 $\to$ 0.00 & 0.343 & 0.931 \tiny{[0.908, 0.951]} & 0.00 $\to$ 0.00 \\
+MountainCar (Helpful) & APRP & 0.000 & 0.236 \tiny{[0.003, 0.636]} & 0.02 $\to$ 0.00 & 0.000 & 0.166 \tiny{[0.000, 0.453]} & 0.02 $\to$ 0.01 \\
+MountainCar (Helpful) & EB-APRP & 0.629 & 1.000 \tiny{[1.000, 1.000]} & 15.02 $\to$ 0.36 & 0.425 & 1.000 \tiny{[0.993, 1.000]} & 15.02 $\to$ 0.38 \\
 \midrule
-MountainCar (Deceptive) & \texttt{standard\_pbrs} & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 \\
-MountainCar (Deceptive) & \texttt{aprp} & 0.000 & 0.200 \tiny{[0.000, 0.602]} & -0.07 $\to$ 0.00 & 0.000 & 0.274 \tiny{[0.035, 0.570]} & -0.07 $\to$ -0.03 \\
-MountainCar (Deceptive) & \texttt{eb\_aprp} & 0.000 & 0.013 \tiny{[0.000, 0.054]} & 8.54 $\to$ 4.68 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 8.54 $\to$ 5.68 \\
+MountainCar (Deceptive) & Standard PBRS & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 \\
+MountainCar (Deceptive) & APRP & 0.000 & 0.200 \tiny{[0.000, 0.602]} & -0.07 $\to$ 0.00 & 0.000 & 0.274 \tiny{[0.035, 0.570]} & -0.07 $\to$ -0.03 \\
+MountainCar (Deceptive) & EB-APRP & 0.000 & 0.013 \tiny{[0.000, 0.054]} & 8.54 $\to$ 4.68 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 8.54 $\to$ 5.68 \\
 \midrule
-UWall (Helpful) & \texttt{standard\_pbrs} & 0.679 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 & 0.602 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
-UWall (Helpful) & \texttt{aprp} & 0.734 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 & 0.656 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 \\
-UWall (Helpful) & \texttt{eb\_aprp} & 0.779 & 1.000 \tiny{[1.000, 1.000]} & 0.42 $\to$ 1.24 & 0.707 & 1.000 \tiny{[0.999, 1.000]} & 0.42 $\to$ 1.10 \\
+UWall (Helpful) & Standard PBRS & 0.679 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 & 0.602 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
+UWall (Helpful) & APRP & 0.734 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 & 0.656 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 \\
+UWall (Helpful) & EB-APRP & 0.779 & 1.000 \tiny{[1.000, 1.000]} & 0.42 $\to$ 1.24 & 0.707 & 1.000 \tiny{[0.999, 1.000]} & 0.42 $\to$ 1.10 \\
 \midrule
-UWall (Deceptive) & \texttt{standard\_pbrs} & 0.054 & 0.100 \tiny{[0.000, 0.500]} & 0.00 $\to$ 0.00 & 0.288 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
-UWall (Deceptive) & \texttt{aprp} & 0.710 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ -0.00 & 0.631 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ 0.00 \\
-UWall (Deceptive) & \texttt{eb\_aprp} & 0.061 & 0.000 \tiny{[0.000, 0.100]} & 0.50 $\to$ $5\!\times\!10^5$ & 0.613 & 0.998 \tiny{[0.996, 1.000]} & 0.50 $\to$ 1.48 \\
+UWall (Deceptive) & Standard PBRS & 0.054 & 0.100 \tiny{[0.000, 0.500]} & 0.00 $\to$ 0.00 & 0.288 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
+UWall (Deceptive) & APRP & 0.710 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ -0.00 & 0.631 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ 0.00 \\
+UWall (Deceptive) & EB-APRP & 0.061 & 0.000 \tiny{[0.000, 0.100]} & 0.50 $\to$ $5\!\times\!10^5$ & 0.613 & 0.998 \tiny{[0.996, 1.000]} & 0.50 $\to$ 1.48 \\
 \bottomrule
 \end{tabular}%
 }

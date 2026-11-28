@@ -112,7 +112,7 @@ When target-KL early stopping is enabled, remaining minibatch updates in an iter
 
 \section{Empirical Diagnostics and Hyperparameters}\label{app:exp_tables}
 
-\Cref{tab:app-diagnostics} reports the empirical Theorem~4 variance decomposition ($\mathrm{Tr}\,\Cov(W_a)$ and $-2\mathrm{Tr}\,\Cov(\hat{A}_a Z_a, W_a)$), minibatch gradient SNR, and wall-clock cost on the cloned-action bandit ($K=128$, $\Delta b=+3.0$). It also reports the rollout-horizon ablation ($T \in \{4,8,16,64\}$) on \texttt{Acrobot}. \Cref{tab:app-hparams} summarizes network architectures, rollout budgets, and the equal-tuning protocol across all benchmarks.
+\Cref{tab:app-diagnostics} reports the same-iterate Theorem~4 variance decomposition across noisy lagged and aligned low-noise regimes, \textsc{GLS-BC-APRP} slope RMSE across horizons $T \in \{4,8,16,32,64\}$ ($\Phi\ne 0$), and diagonal Gaussian divergence behavior across action dimensions $d_a \in \{1,2,6,12,24\}$. \Cref{tab:app-hparams} summarizes network architectures, rollout budgets, and the equal-tuning protocol across all benchmarks.
 
 \input{tables/tab_app_diagnostics}
 \input{tables/tab_app_hparams}
