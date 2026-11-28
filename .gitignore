@@ -17,3 +17,5 @@ __pycache__/
 *.synctex.gz
 *.toc
 paper/*.log
+*.tmp
+results/dgx_smoke/

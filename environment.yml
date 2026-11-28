@@ -1,4 +1,4 @@
-name: th_rl
+name: equipo
 channels:
   - conda-forge
 dependencies:

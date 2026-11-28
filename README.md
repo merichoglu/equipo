@@ -1,4 +1,6 @@
-# Broken Symmetries in Proximal Policy Optimization and Equivariant Proximal Optimization
+# EQUIPO
+
+Code and paper for *Broken Symmetries in Proximal Policy Optimization and Equivariant Proximal Optimization*.
 
 This repository contains the theoretical verification suite, pure-JAX and PyTorch actor-critic benchmarks, plotting and table generation scripts, and LaTeX manuscript for **Broken Symmetries in Proximal Policy Optimization and Equivariant Proximal Optimization** (`EQUIPO`).
 
@@ -36,18 +38,20 @@ MPLCONFIGDIR=/tmp/mplconfig ./.conda_env/bin/python3 scripts/plot_v2_figures.py
 
 ## Running Full Compute Benchmarks on NVIDIA DGX (`tmux`)
 
-After pushing this repository to GitHub and cloning it on your DGX node, you can run the full zero-touch benchmark suite (`MuJoCo-v5`, `dm_control`, `MinAtar`, and `10M`-frame `Atari`) inside a detached `tmux` session:
+The DGX grid covers MuJoCo-v5 (1M steps), dm_control (1M steps), real MinAtar (5M steps) and Atari (10M frames). It runs as single-threaded worker processes, one task per (suite, env, method, seed), and stops by itself at a deadline (135 h by default).
 
 ```bash
-# 1. Clone on the DGX and start a tmux session
-git clone <your-github-repo-url> th_rl && cd th_rl
+# 1. Clone on the DGX, create the env, start a tmux session and activate the env inside it
+git clone <your-github-repo-url> EQUIPO && cd EQUIPO
+conda env create -f environment_dgx.yml
 tmux new -s equipo
+conda activate equipo
 
-# 2. Optional 1-minute local/DGX smoke check before launching the full run
-bash scripts/run_dgx_all.sh --smoke-local
+# 2. Smoke run: one short seed of every task (results/dgx_smoke/), then a projection of the full run time
+bash scripts/run_dgx_all.sh --smoke
 
-# 3. Launch the full end-to-end DGX benchmark suite (logs to logs/dgx_run.log, results to results/dgx_final/)
+# 3. Full run (results/dgx_final/). After a crash or reboot, run the same command again.
 bash scripts/run_dgx_all.sh
 ```
 
-You can detach from `tmux` with `Ctrl-b d` and reattach anytime with `tmux attach -t equipo`. The script automatically installs missing benchmark dependencies (`mujoco`, `dm_control`, `minatar`, `ale-py`, `gymnasium[mujoco,atari]`) if needed, skips any suite whose output JSON already exists on resume, and writes final aggregated IQM + 95% CI JSONs into `results/dgx_final/`.
+Detach from `tmux` with `Ctrl-b d` and reattach with `tmux attach -t equipo`. Logs go to `logs/` (one log per task under `logs/tasks_full/`). Finished seeds are skipped on a rerun. At the end the script writes `results/dgx_final/summary.json` (IQM and 95% CI over the seeds that every method finished) and prints the `git add` command for the results.

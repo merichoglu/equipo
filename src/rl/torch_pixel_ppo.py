@@ -27,10 +27,10 @@ def _ortho_init(layer: nn.Module, gain: float):
 class MinAtarConvActorCritic(nn.Module):
     """Shared 2D ConvNet for 10x10x4 MinAtar observations (NCHW: [B, 4, 10, 10])."""
 
-    def __init__(self, num_actions: int):
+    def __init__(self, num_actions: int, in_channels: int = 4):
         super().__init__()
         self.net = nn.Sequential(
-            _ortho_init(nn.Conv2d(4, 16, kernel_size=3, stride=1, padding=1), math.sqrt(2.0)),
+            _ortho_init(nn.Conv2d(in_channels, 16, kernel_size=3, stride=1, padding=1), math.sqrt(2.0)),
             nn.ReLU(),
             _ortho_init(nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1), math.sqrt(2.0)),
             nn.ReLU(),
@@ -244,6 +244,52 @@ class BatchedAsterixMinAtar:
         return self._obs(), r, done.astype(np.float32), ep_ret_out
 
 
+class BatchedRealMinAtar:
+    """N copies of the real MinAtar package env with the same step contract as the clone envs above.
+
+    Package defaults are kept (sticky actions 0.1, difficulty ramping, full 6-action set, no time limit).
+    Envs that end are reset inside step(), and the returned obs is the first obs of the new episode.
+    """
+
+    def __init__(self, game: str, num_envs: int, seed: int):
+        # Imported here so the clone-based scripts still run where minatar is not installed.
+        from minatar import Environment
+
+        self.envs = []
+        for i in range(num_envs):
+            env = Environment(game)
+            # The constructor resets with an unseeded RNG, so seed and reset again.
+            env.seed(seed * num_envs + i)
+            env.reset()
+            self.envs.append(env)
+        self.num_actions = self.envs[0].num_actions()
+        self.ep_ret = np.zeros(num_envs, dtype=np.float32)
+
+    def _obs(self) -> np.ndarray:
+        # Package state is (10, 10, C) bool, the trainer wants (N, C, 10, 10) float32.
+        return np.stack([env.state().transpose(2, 0, 1) for env in self.envs]).astype(np.float32)
+
+    def reset(self) -> np.ndarray:
+        return self._obs()
+
+    def step(self, action: np.ndarray):
+        n = len(self.envs)
+        r = np.zeros(n, dtype=np.float32)
+        done = np.zeros(n, dtype=np.float32)
+        for i in range(n):
+            reward, terminal = self.envs[i].act(int(action[i]))
+            r[i] = reward
+            if terminal:
+                done[i] = 1.0
+        self.ep_ret += r
+        ep_ret_out = self.ep_ret.copy()
+        for i in range(n):
+            if done[i] > 0.5:
+                self.envs[i].reset()
+                self.ep_ret[i] = 0.0
+        return self._obs(), r, done, ep_ret_out
+
+
 # ======================================================================
 # 3. Shared PPO / BiPO / SPO Helpers (NN-Diff, GAE, Surrogates)
 # ======================================================================
@@ -354,6 +400,15 @@ def policy_objective_torch(
     raise ValueError(f"Unknown loss_type: {loss_type}")
 
 
+def schulman_kl_beta(kl_beta: float, kl_old_new: float, target: float = 0.01) -> float:
+    """Adaptive KL penalty of Schulman et al. (2017), Sec. 4, on the total KL(old || new) after an update."""
+    if kl_old_new > 1.5 * target:
+        return min(1e4, kl_beta * 2.0)
+    if kl_old_new < target / 1.5:
+        return max(1e-4, kl_beta * 0.5)
+    return kl_beta
+
+
 # ======================================================================
 # 4. Config & Core Training Loop
 # ======================================================================
@@ -402,9 +457,12 @@ def _run_ppo_update(
     log_tau: float,
     u_idx: int,
     sigma_ret_train: float = 1.0,
+    kl_beta: float | None = None,
 ):
     B = obs_t.shape[0]
     mb = B // cfg.num_minibatches
+    if kl_beta is None:
+        kl_beta = cfg.kl_beta
 
     with torch.no_grad():
         if cfg.adv_norm_mode == "batch_norm":
@@ -462,7 +520,7 @@ def _run_ppo_update(
                 break
 
             obj = policy_objective_torch(
-                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, cfg.kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta
+                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta
             )
             ent = -torch.sum(torch.exp(lp_all) * lp_all, dim=-1)
             vf_loss = 0.5 * torch.mean((val - b_tgt) ** 2)
@@ -482,6 +540,7 @@ def _run_ppo_update(
         ratio = torch.exp(lp - logp_t)
         old_lp = F.log_softmax(logits_t, dim=-1)
         exact_kl_v = float(_kl_torch(lp_all, old_lp).mean().item())
+        kl_old_new_v = float(_kl_torch(old_lp, lp_all).mean().item())
         chi2_v = float(torch.sum(torch.exp(old_lp) * (torch.exp(lp_all - old_lp) - 1.0) ** 2, dim=-1).mean().item())
         db_v = float(bhattacharyya_torch(old_lp, lp_all).mean().item())
         ent_v = float((-torch.sum(torch.exp(lp_all) * lp_all, dim=-1)).mean().item())
@@ -501,6 +560,7 @@ def _run_ppo_update(
 
     metrics = dict(
         exact_kl=exact_kl_v,
+        kl_old_new=kl_old_new_v,
         max_ratio=max_ratio,
         policy_entropy=ent_v,
         critic_mse=critic_mse,
@@ -510,28 +570,30 @@ def _run_ppo_update(
     return log_tau_n, metrics
 
 
-def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int) -> dict:
-    """Train one seed on vectorized MinAtar (Breakout K=9 or Asterix K=15)."""
+def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int, env=None) -> dict:
+    """Train one seed on vectorized MinAtar. Without env, uses the in-repo clone (Breakout K=9 or Asterix K=15)."""
     t0 = time.time()
     torch.manual_seed(seed)
     np.random.seed(seed)
 
-    if cfg.env_name == "breakout":
-        env = BatchedBreakoutMinAtar(cfg.num_envs, num_actions=cfg.num_actions, seed=seed)
-    elif cfg.env_name == "asterix":
-        env = BatchedAsterixMinAtar(cfg.num_envs, num_actions=cfg.num_actions, seed=seed)
-    else:
-        raise ValueError(f"Unknown MinAtar env_name: {cfg.env_name}")
+    if env is None:
+        if cfg.env_name == "breakout":
+            env = BatchedBreakoutMinAtar(cfg.num_envs, num_actions=cfg.num_actions, seed=seed)
+        elif cfg.env_name == "asterix":
+            env = BatchedAsterixMinAtar(cfg.num_envs, num_actions=cfg.num_actions, seed=seed)
+        else:
+            raise ValueError(f"Unknown MinAtar env_name: {cfg.env_name}")
 
     N, T = cfg.num_envs, cfg.rollout_len
     B = N * T
     assert B % cfg.num_minibatches == 0
 
-    net = MinAtarConvActorCritic(cfg.num_actions)
+    obs_np = env.reset()
+    C = obs_np.shape[1]
+    net = MinAtarConvActorCritic(cfg.num_actions, in_channels=C)
     optimizer = torch.optim.Adam(net.parameters(), lr=cfg.lr, eps=1e-5)
 
-    obs_np = env.reset()
-    obs_buf = np.zeros((T, N, 4, 10, 10), dtype=np.float32)
+    obs_buf = np.zeros((T, N, C, 10, 10), dtype=np.float32)
     act_buf = np.zeros((T, N), dtype=np.int64)
     logp_buf = np.zeros((T, N), dtype=np.float32)
     logits_buf = np.zeros((T, N, cfg.num_actions), dtype=np.float32)
@@ -539,11 +601,15 @@ def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int) -> dict:
     val_buf = np.zeros((T, N), dtype=np.float32)
     done_buf = np.zeros((T, N), dtype=np.float32)
 
-    hist = {k: [] for k in ("mean_true_episode_return", "exact_kl", "max_ratio",
+    hist = {k: [] for k in ("mean_true_episode_return", "exact_kl", "kl_old_new", "max_ratio",
                              "policy_entropy", "critic_mse", "tau_nn", "mean_tau")}
+    hist["episodes_per_update"] = []
+    hist["episode_returns"] = []
     last_ret = 0.0
     log_tau = math.log(cfg.tau)
     ret_var = 1.0
+    kl_beta = cfg.kl_beta
+    t_after_first = t0
 
     for u_idx in range(cfg.num_updates):
         sigma_ret = (0.0 if u_idx == 0 else math.sqrt(ret_var + 1e-8)) if cfg.return_rms_critic else 1.0
@@ -583,19 +649,27 @@ def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int) -> dict:
         sigma_ret_train = math.sqrt(ret_var + 1e-8) if cfg.return_rms_critic else 1.0
         log_tau, m = _run_ppo_update(
             net, optimizer, cfg,
-            torch.from_numpy(obs_buf.reshape(B, 4, 10, 10)),
+            torch.from_numpy(obs_buf.reshape(B, C, 10, 10)),
             torch.from_numpy(act_buf.reshape(B)),
             torch.from_numpy(logp_buf.reshape(B)),
             torch.from_numpy(logits_buf.reshape(B, cfg.num_actions)),
             torch.from_numpy(adv_np.reshape(B)),
             torch.from_numpy(tgt_np.reshape(B)),
-            log_tau, u_idx, sigma_ret_train=sigma_ret_train,
+            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta,
         )
+        if cfg.loss_type == "kl_ppo_adaptive":
+            kl_beta = schulman_kl_beta(kl_beta, m["kl_old_new"])
         hist["mean_true_episode_return"].append(last_ret)
+        hist["episodes_per_update"].append(len(completed))
+        hist["episode_returns"].extend(completed)
         for k, v in m.items():
             hist[k].append(v)
+        if u_idx == 0:
+            t_after_first = time.time()
 
     hist["wall_time_s"] = time.time() - t0
+    # Excludes setup and the first update, so short smoke runs project well to the full budget.
+    hist["sec_per_update"] = (time.time() - t_after_first) / max(1, cfg.num_updates - 1)
     return hist
 
 
@@ -604,7 +678,13 @@ def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int) -> dict:
 # ======================================================================
 
 def make_atari_pixel84_env(env_id: str = "ALE/Boxing-v5", num_envs: int = 16, seed: int = 0, use_async: bool = False):
-    """Create persistent AsyncVectorEnv (fallback SyncVectorEnv) with 84x84x4 grayscale frames."""
+    """Create a vector env with standard 84x84x4 grayscale Atari preprocessing.
+
+    AtariPreprocessing gives up to 30 no-op starts, frame skip 4 with a max over the last two frames,
+    and an 84x84 grayscale resize. There are no sticky actions, no life-loss terminals and no FIRE reset.
+    SAME_STEP autoreset returns the first obs of the new episode at the step that ends an episode,
+    so no fake transition enters the rollout (the NEXT_STEP default adds one per episode end).
+    """
     import ale_py
     gym.register_envs(ale_py)
 
@@ -612,32 +692,27 @@ def make_atari_pixel84_env(env_id: str = "ALE/Boxing-v5", num_envs: int = 16, se
         def _thunk():
             import ale_py as _ale
             gym.register_envs(_ale)
-            env = gym.make(
-                env_id,
-                obs_type="grayscale",
-                frameskip=4,
-                repeat_action_probability=0.0,
-            )
-            env = gym.wrappers.ResizeObservation(env, (84, 84))
+            env = gym.make(env_id, frameskip=1, repeat_action_probability=0.0)
+            env = gym.wrappers.AtariPreprocessing(env, noop_max=30, frame_skip=4, screen_size=84)
             env = gym.wrappers.FrameStackObservation(env, 4)
-            env.action_space.seed(seed + rank)
             return env
         return _thunk
 
     thunks = [_make(i) for i in range(num_envs)]
     if not use_async:
-        return gym.vector.SyncVectorEnv(thunks)
+        return gym.vector.SyncVectorEnv(thunks, autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)
     try:
-        return gym.vector.AsyncVectorEnv(thunks, autoreset_mode=gym.vector.AutoresetMode.NEXT_STEP)
+        return gym.vector.AsyncVectorEnv(thunks, autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)
     except Exception:
-        return gym.vector.SyncVectorEnv(thunks)
+        return gym.vector.SyncVectorEnv(thunks, autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)
 
 
 def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -> dict:
-    """Train one seed on 84x84x4 grayscale pixel Atari using NatureCNNActorCritic."""
+    """Train one seed on 84x84x4 grayscale pixel Atari using NatureCNNActorCritic (on the GPU when there is one)."""
     t0 = time.time()
     torch.manual_seed(seed)
     np.random.seed(seed)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     owns_env = envs is None
     if owns_env:
@@ -649,13 +724,16 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
     B = N * T
     assert B % cfg_run.num_minibatches == 0
 
-    net = NatureCNNActorCritic(K)
+    net = NatureCNNActorCritic(K).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=cfg_run.lr, eps=1e-5)
 
-    raw_obs, _ = envs.reset(seed=seed)
-    obs_np = raw_obs.astype(np.float32) * (1.0 / 255.0)  # (N, 4, 84, 84)
+    # Env i of run seed s gets seed s*N + i, so different run seeds never share env RNG streams.
+    raw_obs, _ = envs.reset(seed=[seed * N + i for i in range(N)])  # (N, 4, 84, 84) uint8
 
-    obs_buf = np.zeros((T, N, 4, 84, 84), dtype=np.float32)
+    # Frames stay uint8 on the host and are scaled on the device. One pinned staging buffer and one
+    # device-to-host copy per step, because the DGX Spark is very slow at many small pageable copies.
+    obs_stage = torch.zeros((N, 4, 84, 84), dtype=torch.uint8, pin_memory=(device.type == "cuda"))
+    obs_buf = np.zeros((T, N, 4, 84, 84), dtype=np.uint8)
     act_buf = np.zeros((T, N), dtype=np.int64)
     logp_buf = np.zeros((T, N), dtype=np.float32)
     logits_buf = np.zeros((T, N, K), dtype=np.float32)
@@ -663,30 +741,38 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
     val_buf = np.zeros((T, N), dtype=np.float32)
     done_buf = np.zeros((T, N), dtype=np.float32)
 
-    hist = {k: [] for k in ("mean_true_episode_return", "exact_kl", "max_ratio",
+    hist = {k: [] for k in ("mean_true_episode_return", "exact_kl", "kl_old_new", "max_ratio",
                              "policy_entropy", "critic_mse", "tau_nn", "mean_tau")}
+    hist["episodes_per_update"] = []
+    hist["episode_returns"] = []
     ep_returns = np.zeros(N, dtype=np.float64)
     all_completed = []
     last_ret = 0.0
     log_tau = math.log(cfg_run.tau)
     ret_var = 1.0
+    kl_beta = cfg_run.kl_beta
+    t_after_first = t0
 
     for u_idx in range(cfg_run.num_updates):
         sigma_ret = (0.0 if u_idx == 0 else math.sqrt(ret_var + 1e-8)) if cfg_run.return_rms_critic else 1.0
         completed = []
         with torch.no_grad():
             for t in range(T):
-                obs_buf[t] = obs_np
-                logits_t, val_t = net(torch.from_numpy(obs_np))
+                obs_buf[t] = raw_obs
+                obs_stage.numpy()[:] = raw_obs
+                x = obs_stage.to(device, non_blocking=True).float() * (1.0 / 255.0)
+                logits_t, val_t = net(x)
                 dist = torch.distributions.Categorical(logits=logits_t)
                 act_t = dist.sample()
                 logp_t = dist.log_prob(act_t)
 
-                act_np = act_t.numpy()
+                # This .cpu() also waits for the staging copy, so obs_stage is free to overwrite next step.
+                out = torch.cat([act_t.float()[:, None], logp_t[:, None], val_t[:, None], logits_t], dim=1).cpu().numpy()
+                act_np = out[:, 0].astype(np.int64)
                 act_buf[t] = act_np
-                logp_buf[t] = logp_t.numpy()
-                logits_buf[t] = logits_t.numpy()
-                val_buf[t] = val_t.numpy() * sigma_ret
+                logp_buf[t] = out[:, 1]
+                val_buf[t] = out[:, 2] * sigma_ret
+                logits_buf[t] = out[:, 3:]
 
                 next_raw, raw_r, term, trunc, _ = envs.step(act_np)
                 done = np.logical_or(term, trunc)
@@ -700,10 +786,11 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
                         completed.append(val_ret)
                         all_completed.append(val_ret)
                         ep_returns[idx] = 0.0
-                obs_np = next_raw.astype(np.float32) * (1.0 / 255.0)
+                raw_obs = next_raw
 
-            _, v_last_t = net(torch.from_numpy(obs_np))
-            v_last = v_last_t.numpy() * sigma_ret
+            x = torch.from_numpy(raw_obs).to(device).float() * (1.0 / 255.0)
+            _, v_last_t = net(x)
+            v_last = v_last_t.cpu().numpy() * sigma_ret
 
         if completed:
             last_ret = float(np.mean(completed))
@@ -716,20 +803,27 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
         sigma_ret_train = math.sqrt(ret_var + 1e-8) if cfg_run.return_rms_critic else 1.0
         log_tau, m = _run_ppo_update(
             net, optimizer, cfg_run,
-            torch.from_numpy(obs_buf.reshape(B, 4, 84, 84)),
-            torch.from_numpy(act_buf.reshape(B)),
-            torch.from_numpy(logp_buf.reshape(B)),
-            torch.from_numpy(logits_buf.reshape(B, K)),
-            torch.from_numpy(adv_np.reshape(B)),
-            torch.from_numpy(tgt_np.reshape(B)),
-            log_tau, u_idx, sigma_ret_train=sigma_ret_train,
+            torch.from_numpy(obs_buf.reshape(B, 4, 84, 84)).to(device).float() * (1.0 / 255.0),
+            torch.from_numpy(act_buf.reshape(B)).to(device),
+            torch.from_numpy(logp_buf.reshape(B)).to(device),
+            torch.from_numpy(logits_buf.reshape(B, K)).to(device),
+            torch.from_numpy(adv_np.reshape(B)).to(device),
+            torch.from_numpy(tgt_np.reshape(B)).to(device),
+            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta,
         )
+        if cfg_run.loss_type == "kl_ppo_adaptive":
+            kl_beta = schulman_kl_beta(kl_beta, m["kl_old_new"])
         hist["mean_true_episode_return"].append(last_ret)
+        hist["episodes_per_update"].append(len(completed))
+        hist["episode_returns"].extend(completed)
         for k, v in m.items():
             hist[k].append(v)
+        if u_idx == 0:
+            t_after_first = time.time()
 
     if owns_env:
         envs.close()
     hist["num_completed_episodes"] = len(all_completed)
     hist["wall_time_s"] = time.time() - t0
+    hist["sec_per_update"] = (time.time() - t_after_first) / max(1, cfg_run.num_updates - 1)
     return hist

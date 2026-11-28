@@ -1,100 +1,142 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
-# Autonomous end-to-end DGX benchmark and paper-regeneration runner.
-# Usage (inside tmux on DGX):
-#   bash scripts/run_dgx_all.sh
-# Usage (quick local CPU verification on Mac):
-#   bash scripts/run_dgx_all.sh --smoke-local
+# Runs the DGX benchmark grid unattended. Start it inside tmux with the equipo conda env active:
+#   bash scripts/run_dgx_all.sh --smoke   # one short seed of every task, then a projection of the full run
+#   bash scripts/run_dgx_all.sh           # full grid, stops by itself at the deadline
+# After a crash or reboot, run the same command again. Finished seeds are skipped, and the deadline
+# set at the first full start still holds.
+# On the Mac, for a local check: PY=.conda_env/bin/python3 WORKERS=2 bash scripts/run_dgx_all.sh --smoke
+#
+# Settings through environment variables: WORKERS (default 16), DEADLINE_HOURS (default 135, first full start only).
+set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-mkdir -p logs results/v4_revised results/dgx_final results/fig_previews
-STAMP="$(date +%Y%m%d_%H%M%S)"
-LOG_FILE="logs/dgx_run_${STAMP}.log"
-ln -sf "dgx_run_${STAMP}.log" logs/latest.log
+MODE=full
+SMOKE_FLAG=""
+if [[ "${1:-}" == "--smoke" ]]; then
+  MODE=smoke
+  SMOKE_FLAG="--smoke"
+fi
+PY="${PY:-python}"
+WORKERS="${WORKERS:-16}"
+DEADLINE_HOURS="${DEADLINE_HOURS:-135}"
 
+STAMP="$(date +%Y%m%d_%H%M%S)"
+TASK_LOG_DIR="logs/tasks_${MODE}"
+mkdir -p logs "$TASK_LOG_DIR"
+LOG_FILE="logs/dgx_${MODE}_${STAMP}.log"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
-echo "=================================================================="
-echo " EQUIPO Autonomous Benchmark Runner | $(date)"
-echo " Root: $ROOT_DIR | Log: $LOG_FILE"
-echo "=================================================================="
-
-if [[ "${1:-}" == "--smoke-local" ]]; then
-  echo "[Mode] --smoke-local (Mac CPU verification, single-process)"
-  PY="${ROOT_DIR}/.conda_env/bin/python3"
-  if [[ ! -x "$PY" ]]; then
-    PY="$(command -v python3)"
-  fi
-  export OMP_NUM_THREADS=3
-  export MKL_NUM_THREADS=3
-  export VECLIB_MAXIMUM_THREADS=3
-  export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=3"
-  export MPLCONFIGDIR=/tmp/mplconfig
-
-  "$PY" scripts/verify_all_proofs.py
-  "$PY" -m src.experiments.run_dgx_benchmarks --suite minatar --smoke
-  "$PY" -m src.experiments.run_dgx_benchmarks --suite atari --smoke
-  echo "[Smoke] Passed cleanly!"
-  exit 0
+# Two runners would write the same seed files at once, so only one may run.
+LOCK_FILE="logs/run.lock"
+if [[ -f "$LOCK_FILE" ]] && kill -0 "$(cat "$LOCK_FILE")" 2>/dev/null; then
+  echo "Another runner (pid $(cat "$LOCK_FILE")) is still active. Stop it first."
+  exit 1
 fi
+echo $$ > "$LOCK_FILE"
 
-# Full DGX Mode
-VENV_DIR="${ROOT_DIR}/.venv_dgx"
-if [[ ! -d "$VENV_DIR" ]]; then
-  echo "[Setup] Creating .venv_dgx..."
-  python3 -m venv "$VENV_DIR"
-fi
-source "${VENV_DIR}/bin/activate"
-PY="${VENV_DIR}/bin/python"
+# One thread per worker: the grid runs WORKERS single-threaded processes side by side.
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export PYTHONUNBUFFERED=1
+# Every task is state-based and nothing renders, so MuJoCo and dm_control load no OpenGL backend.
+export MUJOCO_GL=disable
+export MPLCONFIGDIR=/tmp/mplconfig
 
-echo "[Setup] Upgrading pip and installing GPU/benchmark dependencies..."
-"$PY" -m pip install --upgrade pip
-"$PY" -m pip install \
-  torch \
-  "jax[cuda12]" flax optax \
-  "gymnasium[mujoco,atari,accept-rom-license]" mujoco dm_control minatar ale-py \
-  rliable scipy matplotlib numpy
-
+echo "=== $(date) | mode=$MODE | workers=$WORKERS | log=$LOG_FILE"
+echo "git commit: $(git rev-parse HEAD)"
 if command -v nvidia-smi >/dev/null 2>&1; then
   nvidia-smi
 fi
+"$PY" -c "
+import sys, torch, gymnasium, ale_py, mujoco, dm_control, minatar
+print('python', sys.version.split()[0], '| torch', torch.__version__, '| gymnasium', gymnasium.__version__,
+      '| ale_py', ale_py.__version__, '| mujoco', mujoco.__version__)
+print('cuda available:', torch.cuda.is_available())
+if torch.cuda.is_available():
+    print('device:', torch.cuda.get_device_name(0), '| capability:', torch.cuda.get_device_capability(0))
+    x = torch.randn(256, 256, device='cuda')
+    print('cuda matmul ok:', bool(torch.isfinite(x @ x).all().item()))
+from dm_control import suite
+suite.load('quadruped', 'walk').reset()
+print('dm_control loads ok')
+" || { echo "Environment check failed. Fix the conda env before running."; rm -f "$LOCK_FILE"; exit 1; }
+"$PY" -m pip freeze > "logs/pip_freeze_${STAMP}.txt"
 
-export MUJOCO_GL=egl
-export PYOPENGL_PLATFORM=egl
-export XLA_PYTHON_CLIENT_PREALLOCATE=false
-export MPLCONFIGDIR=/tmp/mplconfig
+# Resource log every 10 minutes: memory pressure, load, CPU clocks and GPU state. A slowdown from
+# thermal throttling would otherwise look like a wrong cost estimate.
+RES_LOG="logs/resources_${MODE}_${STAMP}.log"
+(
+  while true; do
+    {
+      echo "--- $(date)"
+      uptime
+      if command -v free >/dev/null 2>&1; then free -g; fi
+      if [[ -r /proc/pressure/memory ]]; then cat /proc/pressure/memory; fi
+      if ls /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq >/dev/null 2>&1; then
+        echo "cpu MHz (min max): $(cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq | sort -n | sed -n '1p;$p' | awk '{printf "%d ", $1/1000}')"
+      fi
+      if command -v nvidia-smi >/dev/null 2>&1; then
+        nvidia-smi --query-gpu=temperature.gpu,utilization.gpu,clocks.sm,power.draw --format=csv,noheader
+      fi
+    } >> "$RES_LOG" 2>&1
+    sleep 600
+  done
+) &
+LOGGER_PID=$!
+POOL_PID=""
+# timeout puts the worker pool in its own process group, which a tmux kill or Ctrl-C does not reach.
+# Kill that group here, or the workers would keep running after the lock is gone and a rerun would duplicate them.
+trap 'if [[ -n "$POOL_PID" ]]; then kill -TERM -- -"$POOL_PID" 2>/dev/null; fi; kill "$LOGGER_PID" 2>/dev/null; rm -f "$LOCK_FILE"' EXIT
+trap 'exit 1' INT TERM HUP
 
-echo "[Step 1/7] Mathematical proof verification..."
-"$PY" scripts/verify_all_proofs.py
+TASK_FILE="logs/tasks_${MODE}.txt"
+"$PY" -m src.experiments.run_dgx_benchmarks --list-tasks $SMOKE_FLAG > "$TASK_FILE"
+echo "tasks in queue: $(wc -l < "$TASK_FILE") (finished ones exit in a second)"
 
-echo "[Step 2/7] Local pure-JAX core suite (shift-invariance, ablations, fair baselines, shaping)..."
-"$PY" -m src.experiments.run_v4_local --resume
+# Each task runs through run_task, which always returns 0. xargs stops starting new tasks when a child
+# dies from a signal or exits 255, so a single native crash or OOM kill would otherwise idle the machine.
+run_task() {
+  local name
+  name="$(echo "$*" | sed 's/--suite //; s/ --env /__/; s/ --method /__/; s/ --seed /__seed/; s/ --smoke//' | tr '/' '-')"
+  "$PY" -m src.experiments.run_dgx_benchmarks "$@" >> "$TASK_LOG_DIR/$name.log" 2>&1
+  local rc=$?
+  echo "$(date '+%F %T') exit=$rc $*"
+  return 0
+}
+export -f run_task
+export PY TASK_LOG_DIR
 
-echo "[Step 3/7] MuJoCo-v5 (12 seeds x 1M steps)..."
-"$PY" -m src.experiments.run_dgx_benchmarks --suite mujoco --seeds 12 --steps 1000000 --resume
-
-echo "[Step 4/7] dm_control (12 seeds x 1M steps)..."
-"$PY" -m src.experiments.run_dgx_benchmarks --suite dmc --seeds 12 --steps 1000000 --resume
-
-echo "[Step 5/7] MinAtar full budget (12 seeds x 5M steps)..."
-"$PY" -m src.experiments.run_dgx_benchmarks --suite minatar --seeds 12 --steps 5000000 --resume
-
-echo "[Step 6/7] Atari 10M frames (10 seeds x 10M frames)..."
-"$PY" -m src.experiments.run_dgx_benchmarks --suite atari --seeds 10 --frames 10000000 --resume
-
-echo "[Step 7/7] Regenerating macros, tables, figures, and PDF..."
-"$PY" scripts/generate_tables.py
-"$PY" scripts/plot_v2_figures.py
-if command -v pdflatex >/dev/null 2>&1; then
-  ./paper/build.sh
-  "$PY" scripts/check_paper.py
+if [[ "$MODE" == "smoke" ]]; then
+  xargs -P "$WORKERS" -L 1 bash -c 'run_task "$@"' _ < "$TASK_FILE"
+else
+  if ! command -v timeout >/dev/null 2>&1; then
+    echo "The full run needs GNU timeout (coreutils)."
+    exit 1
+  fi
+  # The deadline is fixed at the first full start, so a restart after a reboot needs no arithmetic.
+  DEADLINE_FILE="logs/deadline_epoch"
+  if [[ ! -f "$DEADLINE_FILE" ]]; then
+    echo $(( $(date +%s) + DEADLINE_HOURS * 3600 )) > "$DEADLINE_FILE"
+  fi
+  REMAINING=$(( $(cat "$DEADLINE_FILE") - $(date +%s) ))
+  echo "deadline: $(date -d "@$(cat "$DEADLINE_FILE")" 2>/dev/null || cat "$DEADLINE_FILE") ($(( REMAINING / 3600 )) h left)"
+  if (( REMAINING <= 0 )); then
+    echo "The deadline has passed. Delete $DEADLINE_FILE to start a new one."
+  else
+    timeout "${REMAINING}s" xargs -P "$WORKERS" -L 1 bash -c 'run_task "$@"' _ < "$TASK_FILE" &
+    POOL_PID=$!
+    wait "$POOL_PID"
+    POOL_PID=""
+  fi
 fi
 
-echo "=================================================================="
-echo " ALL DGX BENCHMARKS & ARTIFACTS COMPLETE | $(date)"
-echo " Ready to commit & push:"
-echo "   results/v4_revised/ results/dgx_final/ paper/tables/ paper/figures/ paper/main.pdf"
-echo "=================================================================="
+echo "=== $(date) | pool finished"
+"$PY" -m src.experiments.run_dgx_benchmarks --summary $SMOKE_FLAG --workers "$WORKERS"
+echo "Failed tasks have a traceback in $TASK_LOG_DIR/ and show as missing above. Rerun this script to retry them."
+if [[ "$MODE" == "full" ]]; then
+  echo "To bring the results back:"
+  echo "  git add results/dgx_final logs/*.log logs/pip_freeze_*.txt && git commit -m 'Add DGX benchmark results' && git push"
+fi
