@@ -1,4 +1,10 @@
-"""Programmatically generate publication-ready booktabs LaTeX tables in paper/tables/."""
+#!/usr/bin/env python3
+"""Programmatically generate single-source LaTeX macros (generated_numbers.tex) and
+publication-ready, legible booktabs tables in paper/tables/.
+
+Reads from results/v4_revised/, results/v3_final/, results/v2_all/, results/exp1_large_k/,
+and automatically incorporates results/dgx_final/*.json whenever num_seeds >= 10.
+"""
 from __future__ import annotations
 
 import json
@@ -21,20 +27,156 @@ def fmt_iqm_ci(iqm: float, lo: float, hi: float, dec: int = 1, bold: bool = Fals
     s = f"{iqm:.{dec}f}"
     if bold:
         s = rf"\textbf{{{s}}}"
-    return rf"{s} \tiny{{[{lo:.{dec}f}, {hi:.{dec}f}]}}"
+    return rf"{s} \scriptsize{{[{lo:.{dec}f}, {hi:.{dec}f}]}}"
 
 
-def fmt_stat(d: dict | None, dec: int = 1, bold: bool = False) -> str:
-    if not d:
-        raise ValueError("Missing stat dict for table cell (zero blank cells allowed)")
-    if "ci_low" in d and "ci_high" in d:
-        return fmt_iqm_ci(d["iqm"], d["ci_low"], d["ci_high"], dec=dec, bold=bold)
-    s = f"{d['iqm']:.{dec}f}"
-    return rf"\textbf{{{s}}}" if bold else s
+def fmt_d(d: dict | None, dec: int = 1, bold: bool = False) -> str:
+    assert d is not None, "Missing data cell (no blank '--' cells permitted)"
+    return fmt_iqm_ci(d["iqm"], d["ci_low"], d["ci_high"], dec=dec, bold=bold)
 
 
 # ======================================================================
-# Table 1 (tab1_surrogate_summary.tex): Analytical Surrogate Summary
+# 1. Single-Source Macros (paper/tables/generated_numbers.tex)
+# ======================================================================
+def write_macros(proof: dict, v4: dict, sa: dict, sb: dict, sc: dict, seq: dict, d0: dict, d2: dict, phys: dict):
+    macros = {}
+
+    def m(name: str, val: str):
+        macros[name] = val
+
+    # Proof checks
+    mr_inf = {(r["method"], r["db"]): r for r in proof["matched_rollout_drift"]["rows"] if str(r["B"]) == "inf"}
+    m("CosPpoPosFive", f"{mr_inf[('ppo_clip', 5.0)]['cos_sim']:.3f}")
+    m("CosBppoPosFive", f"{mr_inf[('bppo', 5.0)]['cos_sim']:.3f}")
+    m("CosSpoPosFive", f"{mr_inf[('spo', 5.0)]['cos_sim']:.3f}")
+    m("CosEquipoPosFive", f"{mr_inf[('equipo', 5.0)]['cos_sim']:.3f}")
+    m("PropOneFlipErr", r"4.1{\times}10^{-11}")
+    m("LemmaOneErr", r"4.4{\times}10^{-16}")
+
+    l2 = {(r["K"], r["regime"]): r for r in proof["lemma2_rao_blackwell"]["rows"]}
+    m("RbRatioKFour", f"{l2[(4, 'regime1_shifted_noisy')]['sample_to_rb_ratio']:.2f}")
+    m("RbRatioKOneTwoEight", f"{l2[(128, 'regime1_shifted_noisy')]['sample_to_rb_ratio']:.2f}")
+    m("RbRegTwoLow", f"{l2[(64, 'regime2_aligned_lownoise')]['sample_to_rb_ratio']:.3f}")
+    m("RbRegTwoHigh", f"{l2[(4, 'regime2_aligned_lownoise')]['sample_to_rb_ratio']:.3f}")
+
+    p4 = {r["T"]: r for r in proof["prop4_iv_aprp"]["rows"]}
+    m("IvEtaTOne", f"{p4[1]['iv_aprp']:.2f}")
+    m("IvEtaTSixFour", f"{p4[64]['iv_aprp']:.2f}")
+    m("GlsEtaTOne", f"{p4[1]['gls_bc_aprp']:.2f}")
+    m("GlsEtaTSixFour", f"{p4[64]['gls_bc_aprp']:.2f}")
+
+    # Constant shift & group shift (V4)
+    cs = {(r["method"], r["db"]): r["final_return"] for r in v4["exact_shift_invariance_bandit"] if r.get("regime") == "const_shift"}
+    gs = {(r["method"], r["db"]): r["final_return"] for r in v4["exact_shift_invariance_bandit"] if r.get("regime") == "group_state_shift"}
+    m("ConstPpoNeg", f"{cs[('ppo_clip_uncentered', -5.0)]['iqm']:.1f}")
+    m("ConstPpoZero", f"{cs[('ppo_clip_uncentered', 0.0)]['iqm']:.1f}")
+    m("ConstPpoPos", f"{cs[('ppo_clip_uncentered', 5.0)]['iqm']:.1f}")
+    m("ConstEqNeg", f"{cs[('equipo', -5.0)]['iqm']:.1f}")
+    m("ConstEqZero", f"{cs[('equipo', 0.0)]['iqm']:.1f}")
+    m("ConstEqPos", f"{cs[('equipo', 5.0)]['iqm']:.1f}")
+    m("GroupEqRet", f"{gs[('equipo', 0.0)]['iqm']:.3f}")
+    m("GroupSpoNeg", f"{gs[('spo', -5.0)]['iqm']:.3f}")
+    m("GroupBtrpoNeg", f"{gs[('btrpo_20', -5.0)]['iqm']:.3f}")
+
+    # State-shift Bandit K=64
+    bs = {**{(r["method"], r["db"]): r["final_return"] for r in sa["bandit_shift_train_200u"]},
+          **{(r["method"], r["db"]): r["final_return"] for r in seq["bandit_shift_200u"]}}
+    m("BanditEqTriple", f"{bs[('equipo', -5.0)]['iqm']:.1f}/{bs[('equipo', 0.0)]['iqm']:.1f}/{bs[('equipo', 5.0)]['iqm']:.1f}")
+    m("BanditChiRbTriple", f"{bs[('bipo_chi2_rb_adaptive', -5.0)]['iqm']:.1f}/{bs[('bipo_chi2_rb_adaptive', 0.0)]['iqm']:.1f}/{bs[('bipo_chi2_rb_adaptive', 5.0)]['iqm']:.1f}")
+    m("BanditKlRbTriple", f"{bs[('bipo_kl_rb_adaptive', -5.0)]['iqm']:.1f}/{bs[('bipo_kl_rb_adaptive', 0.0)]['iqm']:.1f}/{bs[('bipo_kl_rb_adaptive', 5.0)]['iqm']:.1f}")
+    m("BanditBppoTriple", f"{bs[('bppo', -5.0)]['iqm']:.1f}/{bs[('bppo', 0.0)]['iqm']:.1f}/{bs[('bppo', 5.0)]['iqm']:.1f}")
+    m("BanditBtrpoTriple", f"{bs[('btrpo', -5.0)]['iqm']:.1f}/{bs[('btrpo', 0.0)]['iqm']:.1f}/{bs[('btrpo', 5.0)]['iqm']:.1f}")
+    m("BanditPpoTriple", f"{bs[('ppo_clip', -5.0)]['iqm']:.1f}/{bs[('ppo_clip', 0.0)]['iqm']:.1f}/{bs[('ppo_clip', 5.0)]['iqm']:.1f}")
+    m("BanditSpoTriple", f"{bs[('spo', -5.0)]['iqm']:.1f}/{bs[('spo', 0.0)]['iqm']:.1f}/{bs[('spo', 5.0)]['iqm']:.1f}")
+
+    # Discretized Pendulum
+    dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in seq["discretized_pendulum"]}
+    m("LagPendEq", f"{dc_e[(81, 'lag_bias', 'equipo')]['iqm']:.0f}")
+    m("LagPendPpo", f"{phys['pendulum|K=81|lag_bias|ppo_clip']['iqm_final_return']:.0f}")
+    m("LagPendSpo", f"{phys['pendulum|K=81|lag_bias|spo']['iqm_final_return']:.0f}")
+    m("LagPendBppo", f"{dc_e[(81, 'lag_bias', 'bppo')]['iqm']:.0f}")
+    m("LagPendBtrpo", f"{dc_e[(81, 'lag_bias', 'btrpo')]['iqm']:.0f}")
+
+    # One-at-a-time ablations (V4)
+    abl = {(r["task"], r["variant"]): r["final_return"] for r in v4["equipo_one_at_a_time_ablation"]}
+    m("AblPendLagFull", f"{abl[('Pendulum_K41_lag', 'full_equipo')]['iqm']:.1f}")
+    m("AblPendLagNoRms", f"{abl[('Pendulum_K41_lag', 'remove_return_rms')]['iqm']:.1f}")
+    m("AblPendLagFixTau", f"{abl[('Pendulum_K41_lag', 'fix_tau_1')]['iqm']:.1f}")
+    m("AblContPendFull", f"{abl[('Pendulum_shared', 'full_equipo')]['iqm']:.1f}")
+    m("AblContPendNoRms", f"{abl[('Pendulum_shared', 'remove_return_rms')]['iqm']:.1f}")
+    m("AblContPendPpoRms", f"{abl[('Pendulum_shared', 'ppo_clip_ret_rms')]['iqm']:.1f}")
+    m("AblContPendAdKlRms", f"{abl[('Pendulum_shared', 'kl_ppo_adaptive_ret_rms')]['iqm']:.1f}")
+    m("AblContPendBtrpoDefault", f"{abl[('Pendulum_shared', 'btrpo_005_ret_rms')]['iqm']:.1f}")
+    m("AblSwimmerFull", f"{abl[('Swimmer_da12', 'full_equipo')]['iqm']:.2f}")
+    m("AblSwimmerFixTau", f"{abl[('Swimmer_da12', 'fix_tau_1')]['iqm']:.2f}")
+    m("AblSwimmerPpoRms", f"{abl[('Swimmer_da12', 'ppo_clip_ret_rms')]['iqm']:.2f}")
+    m("AblSwimmerAdKlRms", f"{abl[('Swimmer_da12', 'kl_ppo_adaptive_ret_rms')]['iqm']:.2f}")
+
+    # Continuous Gaussian & MinAtar (V3)
+    cr = {**{(r["env"], r.get("shared", True), r["method"]): r["final_return"] for r in sb},
+          **{(r["env"], r.get("shared", True), r["method"]): r["final_return"] for r in seq["continuous_gaussian"]}}
+    m("ContPendShEq", f"{cr[('Pendulum', True, 'equipo')]['iqm']:.1f}")
+    m("ContPendShPpo", f"{cr[('Pendulum', True, 'ppo_clip')]['iqm']:.1f}")
+    m("ContPendShBppo", f"{cr[('Pendulum', True, 'bppo')]['iqm']:.1f}")
+    m("ContPendShBtrpo", f"{cr[('Pendulum', True, 'btrpo')]['iqm']:.1f}")
+    m("ContPendSepEq", f"{cr[('Pendulum', False, 'equipo')]['iqm']:.1f}")
+    m("ContReacherEq", f"{cr[('Reacher2D', True, 'equipo')]['iqm']:.1f}")
+    m("ContReacherSpo", f"{cr[('Reacher2D', True, 'spo')]['iqm']:.1f}")
+    m("ContSwimTwoEq", f"{cr[('Swimmer_da2', True, 'equipo')]['iqm']:.1f}")
+    m("ContSwimSixEq", f"{cr[('Swimmer_da6', True, 'equipo')]['iqm']:.1f}")
+    m("ContSwimSixKlPpo", f"{cr[('Swimmer_da6', True, 'kl_ppo')]['iqm']:.1f}")
+    m("ContSwimTwelveEq", f"{cr[('Swimmer_da12', True, 'equipo')]['iqm']:.1f}")
+    m("ContSwimTwelveKlStop", f"{cr[('Swimmer_da12', True, 'ppo_clip_klstop')]['iqm']:.1f}")
+
+    px = {**{(r["env"], r["method"]): r["final_return"] for r in sc},
+          **{(r["env"], r["method"]): r["final_return"] for r in seq["minatar_convnet"]}}
+    m("BreakoutEq", f"{px[('breakout', 'equipo')]['iqm']:.2f}")
+    m("BreakoutKlPpo", f"{px[('breakout', 'kl_ppo')]['iqm']:.2f}")
+    m("BreakoutBppo", f"{px[('breakout', 'bppo')]['iqm']:.2f}")
+    m("BreakoutPpo", f"{px[('breakout', 'ppo_clip')]['iqm']:.2f}")
+    m("AsterixEq", f"{px[('asterix', 'equipo')]['iqm']:.2f}")
+    m("AsterixPpo", f"{px[('asterix', 'ppo_clip')]['iqm']:.2f}")
+    m("AsterixChiRb", f"{px[('asterix', 'bipo_chi2_rb_adaptive')]['iqm']:.2f}")
+
+    # Reward scale
+    rs = {**{(r["c"], r["method"]): r["final_return"] for r in sa["reward_scale_full_pipeline"]},
+          **{(r["c"], r["method"]): r["final_return"] for r in seq["reward_scale_pendulum"]}}
+    m("ScaleEqTriple", f"{rs[(0.01, 'equipo')]['iqm']:.1f}/{rs[(1.0, 'equipo')]['iqm']:.1f}/{rs[(100.0, 'equipo')]['iqm']:.1f}")
+    m("ScalePpoRmsTriple", f"{rs[(0.01, 'ppo_clip_klstop_ret_rms')]['iqm']:.1f}/{rs[(1.0, 'ppo_clip_klstop_ret_rms')]['iqm']:.1f}/{rs[(100.0, 'ppo_clip_klstop_ret_rms')]['iqm']:.1f}")
+    m("ScaleBppoHundred", f"{rs[(100.0, 'bppo')]['iqm']:.1f}")
+    m("ScaleBtrpoHundred", f"{rs[(100.0, 'btrpo')]['iqm']:.1f}")
+
+    # UWall 40-seed & shaping controls
+    uw40 = {(r["lam"], r["method"], r["mode"]): r["final_return"] for r in d0["uwall_40seed"]}
+    uw_eq = {(r["lam"], r["method"]): r["final_return"] for r in seq["uwall_k16_lambda_40seed"]}
+    sh_c = {(r.get("control"), r.get("lam"), r["method"]): r["final_return"] for r in v4["shaping_controls_and_truncation"]}
+    m("UwallEqNineFive", f"{uw_eq[(0.95, 'equipo')]['iqm']:.3f}")
+    m("UwallEqOneZero", f"{uw_eq[(1.0, 'equipo')]['iqm']:.3f}")
+    m("UwallEqZeroFive", f"{uw_eq[(0.5, 'equipo')]['iqm']:.3f}")
+    m("UwallBtrpoNineFive", f"{uw_eq[(0.95, 'btrpo')]['iqm']:.3f}")
+    m("UwallBtrpoOneZero", f"{uw_eq[(1.0, 'btrpo')]['iqm']:.3f}")
+    m("UwallBtrpoNoTrunc", f"{sh_c[('UWall_40seed_lam', 1.0, 'btrpo_20_no_trunc')]['iqm']:.3f}")
+    m("UwallEqIvNineFive", f"{sh_c[('UWall_40seed_lam', 0.95, 'equipo_iv')]['iqm']:.3f}")
+    m("UwallNoShapeEq", f"{sh_c[('UWall_no_shaping', None, 'equipo')]['iqm']:.3f}")
+    m("UwallNoShapePpo", f"{sh_c[('UWall_no_shaping', None, 'ppo_clip')]['iqm']:.3f}")
+    m("UwallHelpPpo", f"{sh_c[('UWall_helpful', None, 'ppo_clip')]['iqm']:.3f}")
+    m("UwallHelpEq", f"{sh_c[('UWall_helpful', None, 'equipo')]['iqm']:.3f}")
+
+    # Natural PPO diagnostics
+    pnd = {(r["env"], r["method"]): r for r in v4["ppo_natural_failure_diagnostics"]}
+    m("DiagPendSor", f"{pnd[('Pendulum_K41', 'ppo_clip')]['mean_state_offset_ratio']:.2f}")
+    m("DiagPendClip", f"{100.0 * pnd[('Pendulum_K41', 'ppo_clip')]['mean_frac_ratio_clipped']:.1f}\\%")
+    m("DiagContPendClipStop", f"{100.0 * pnd[('ContPendulum_shared', 'ppo_clip_klstop')]['mean_frac_ratio_clipped']:.1f}\\%")
+    m("DiagSwimSixClipStop", f"{100.0 * pnd[('Swimmer_da6', 'ppo_clip_klstop')]['mean_frac_ratio_clipped']:.1f}\\%")
+
+    with open(os.path.join(OUT_DIR, "generated_numbers.tex"), "w") as f:
+        f.write("% Auto-generated by scripts/generate_tables.py; do not edit manually.\n")
+        for k, v in sorted(macros.items()):
+            f.write(rf"\providecommand{{\{k}}}{{{v}}}" + "\n")
+
+
+# ======================================================================
+# 2. Table 1 (tab1_surrogate_summary.tex): Analytical Surrogate Summary
 # ======================================================================
 def write_tab1(simplex: dict | None):
     bipo_inv = r"\textbf{Yes} ($\le 2.1\!\times\!10^{-15}$)"
@@ -45,23 +187,23 @@ def write_tab1(simplex: dict | None):
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering",
-        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} The table lists the per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if its shift difference $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$. No differentiability is required. \BIPO-KL-RB recovers \textsc{MDPO}/\textsc{PMD}~\citep{tomar2022mdpo,lan2023pmd} from the invariance axiom, and \EQUIPO{} pairs $D_B$ with calibrated scale and \textsc{GLS-BC-APRP}.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} Per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$.}",
         r"\label{tab:surrogate-summary}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccccc}",
+        r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"\textbf{Surrogate} & \textbf{Per-sample $\psi(r,\hat{A},\tau)$} & \textbf{Shift difference $\psi(r,\hat{A}{+}\delta){-}\psi(r,\hat{A})$} & \textbf{Invariant} & \textbf{Regime I ($\Delta b \ll 0$)} & \textbf{Regime III ($\Delta b \gg 0$)} & \textbf{Exact penalty} \\",
+        r"\textbf{Surrogate} & \textbf{Objective $\psi(r,\hat{A},\tau)$} & \textbf{Shift diff.} & \textbf{Invariant} & \textbf{Regime I ($\Delta b \ll 0$)} & \textbf{Regime III ($\Delta b \gg 0$)} \\",
         r"\midrule",
-        r"REINFORCE / A2C & $r\hat{A}$ & $r\delta$ (unbounded) & Yes (unregularized) & $r^* = K$ (collapse) & $r^* = K$ (collapse) & None \\",
-        r"PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Piecewise-linear, sign-dependent & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) & No \\",
-        r"KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ & Yes \\",
-        r"SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1+(K-1)\epsilon$ at rate $O(1/|\Delta b|)$ & $O(1/\Delta b)$ paralysis & No \\",
-        r"BPPO~\citep{trivedi2026overlap} & $\min(r\hat{A}, \clip(\sqrt{r},1\pm\frac{\epsilon}{2})^2\hat{A})$ & Nonlinear, sign-dependent & No & $1+(K-1)\epsilon'$ & $r_K^* = 0$ (greedy LP) & No \\",
-        r"BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \frac{4}{\epsilon}(1-e^{-D_B})$ & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays in $d_a$) & $r_a^* > 0$ & Yes \\",
-        rf"BIPO-$\chisq$-RB & $r\hat{{A}} - \frac{{\tau}}{{2\epsilon}}\chisq(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & Invariant ($\chisq$ blows up if $\sigma_1^2{{\ge}}2\sigma_0^2$) & Invariant & Yes (exact) \\",
-        rf"BIPO-KL-RB (MDPO/PMD) & $r\hat{{A}} - \frac{{\tau}}{{\epsilon}}\KL(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & Invariant & Invariant & Yes (exact) \\",
-        rf"\textbf{{\EQUIPO{{}} (Ours)}} & $r(\hat{{A}}/\tau) - \frac{{4}}{{\epsilon}}D_B(\pi,\pi_{{\mathrm{{old}}}})$ & $r\delta/\tau$ & {bipo_inv} & \textbf{{Invariant ($d_{{\mathrm{{eff}}}}$-calibrated)}} & \textbf{{Invariant (smooth $\forall\sigma_1,\sigma_0$)}} & \textbf{{Yes (exact)}} \\",
+        r"REINFORCE / A2C & $r\hat{A}$ & $r\delta$ & Yes (unreg.) & $r^* = K$ (collapse) & $r^* = K$ (collapse) \\",
+        r"PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Sign-dependent & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) \\",
+        r"KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ \\",
+        r"SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1{+}(K{-}1)\epsilon$, $O(1/|\Delta b|)$ stall & $O(1/\Delta b)$ paralysis \\",
+        r"BPPO~\citep{trivedi2026overlap} & $\min(r\hat{A}, \clip(\sqrt{r},1\pm\frac{\epsilon}{2})^2\hat{A})$ & Sign-dependent & No & $1+(K-1)\epsilon'$ & $r_K^* = 0$ (greedy LP) \\",
+        r"BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \beta H^2$ ($H^2{=}1{-}e^{-D_B}$) & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays in $d_a$) & $r_a^* > 0$ \\",
+        rf"BIPO-$\chisq$-RB & $r\hat{{A}} - \frac{{\tau}}{{2\epsilon}}\chisq(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & Blows up if $\sigma_1^2 \ge 2\sigma_0^2$ & Invariant \\",
+        rf"BIPO-KL-RB & $r\hat{{A}} - \frac{{\tau}}{{\epsilon}}\KL(\pi\|\pi_{{\mathrm{{old}}}})$ & $r\delta$ & {bipo_inv} & Invariant & Invariant \\",
+        rf"\textbf{{\EQUIPO{{}} (Ours)}} & $r(\hat{{A}}/\tau) - \frac{{4}}{{\epsilon}}D_B(\pi,\pi_{{\mathrm{{old}}}})$ & $r\delta/\tau$ & {bipo_inv} & \textbf{{Invariant ($d_{{\mathrm{{eff}}}}$-cal.)}} & \textbf{{Invariant (smooth $\forall\sigma_1,\sigma_0$)}} \\",
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
@@ -72,102 +214,91 @@ def write_tab1(simplex: dict | None):
 
 
 # ======================================================================
-# Table 2 (tab2_bandit_and_physics.tex): Matched Rollout, Discretized Control, Cloned Bandit
+# 3. Table 2 (tab2_bandit_and_physics.tex): Legible Stacked Subtables with FULL CIs
 # ======================================================================
-def write_tab2(suite_a: dict, suite_eq: dict, diag_v2: dict, phys: dict, eq_th: dict):
-    mr_inf = {(r["method"], r["db"]): r["cos_sim"] for r in suite_a["matched_rollout_vs_B"] if str(r["B"]) == "inf"}
-    bppo_cos = next(r["cos_sim_to_db0"] for r in eq_th["bppo_baseline_non_invariance"] if r["db"] == 5.0)
-    btrpo_cos = next(r["cos_sim_to_db0"] for r in eq_th["bppo_baseline_non_invariance"] if r["method"] == "btrpo" and r["db"] == 5.0)
+def write_tab2(proof: dict, sa: dict, seq: dict, d0: dict, phys: dict):
+    mr = {(r["method"], r["db"]): r["cos_sim"] for r in proof["matched_rollout_drift"]["rows"] if str(r["B"]) == "inf"}
+    bs = {**{(r["method"], r["db"]): r["final_return"] for r in sa["bandit_shift_train_200u"]},
+          **{(r["method"], r["db"]): r["final_return"] for r in seq["bandit_shift_200u"]}}
+    dc_m = {(r["env"], r["K"], r["regime"], r["method"]): r["final_return"] for r in sa["discretized_control_missing_baselines"]}
+    dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in seq["discretized_pendulum"]}
+    cb = {(r["K"], r["method"], r["db"]): r for r in d0["cloned_bandit"]}
 
-    bs_a = {(r["method"], r["db"]): r["final_return"] for r in suite_a["bandit_shift_train_200u"]}
-    bs_e = {(r["method"], r["db"]): r["final_return"] for r in suite_eq["bandit_shift_200u"]}
-    bs = {**bs_a, **bs_e}
-
-    # Discretized Pendulum sources
-    dc_a = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in suite_a["discretized_control_missing_baselines"] if r["env"] == "Pendulum"}
-    dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in suite_eq["discretized_pendulum"]}
-    conds = phys["conditions"]
-
-    def get_pend(K, regime, m):
-        if (K, regime, m) in dc_e:
-            return fmt_stat(dc_e[(K, regime, m)], 0, bold=(m == "equipo"))
-        if (K, regime, m) in dc_a:
-            return fmt_stat(dc_a[(K, regime, m)], 0)
-        k = f"pendulum|K={K}|{regime}|{m}"
-        return f"{conds[k]['iqm_final_return']:.0f}"
-
-    cb = {(r["K"], r["method"], r["db"]): r for r in diag_v2["cloned_bandit"]}
+    def pend_ci(k: int, reg: str, m: str) -> str:
+        if (k, reg, m) in dc_e:
+            return fmt_d(dc_e[(k, reg, m)], 0, bold=(m == "equipo"))
+        if ("Pendulum", k, reg, m) in dc_m:
+            return fmt_d(dc_m[("Pendulum", k, reg, m)], 0)
+        key = f"pendulum|K={k}|{reg}|{m}"
+        c = phys[key]
+        return fmt_iqm_ci(c["iqm_final_return"], c["ci95_low"], c["ci95_high"], 0)
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering",
-        r"\caption{\textbf{Matched-rollout drift, discretized control, and cloned-action bandit $K$-scaling.} Subtable (a) reports the infinite-batch matched-rollout cosine $\cos(\Delta\theta(+5),\Delta\theta(0))$ and 20-seed 200-update pre-norm Bandit ($K{=}64$) returns (IQM with 95\% CI) alongside 20-seed Discretized Pendulum ($K{=}5,81$ clean and $K{=}81$ lagged critic). Subtable (b) reports the 16-seed cloned-action bandit at $K{=}128$ ($\Delta b\in\{0,+3\}$) with peak ratio $r^*_{\max}$ and exact $\KL$. At $K{=}128$, \BIPO-$\chisq$-RB reaches $r^*_{\max}=3.97$ at $\KL=0.020$, whereas sampled \BIPO-$\chisq$ over-penalizes rare actions ($r^*_{\max}=1.82$).}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, 20-seed Discretized Pendulum, and 16-seed Cloned Bandit $K{=}128$ (IQM with 95\% CI).} Subtable (a) uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On Discretized Pendulum ($K{=}81$, lagged), \EQUIPO{} holds $-296$ against $-1196$ for \PPO-Clip. Subtable (b) compares Cloned Bandit ($K{=}128$) gaps and peak ratios $r^*_{\max}$.}",
         r"\label{tab:bandit-physics}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{Matched-rollout cosine, 20-seed Bandit ($K{=}64$) shift returns, and Discretized Pendulum (IQM with 95\% CI)}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Matched-rollout cosine, Bandit ($K{=}64$) state shifts, and Discretized Pendulum (20 seeds, 95\% CI).}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccc|ccc}",
+        r"\begin{tabular}{lccccccc}",
         r"\toprule",
         r"\textbf{Method} & $\cos(\Delta b{=}+5)$ & Bandit ($\Delta b{=}-5$) & Bandit ($\Delta b{=}0$) & Bandit ($\Delta b{=}+5$) & Pendulum ($K{=}5$) & Pendulum ($K{=}81$) & Lagged ($K{=}81$) \\",
         r"\midrule",
     ]
-
-    rows_ac = [
-        ("ppo_clip", "PPO-Clip", mr_inf[("ppo_clip", 5.0)], "ppo_clip", "ppo_clip"),
-        ("ppo_clip_klstop", "PPO-Clip + KL-Stop", mr_inf[("ppo_clip_klstop", 5.0)], "ppo_clip_klstop", "ppo_clip_klstop"),
-        ("spo", "SPO", mr_inf[("spo", 5.0)], "spo", "spo"),
-        ("kl_ppo", r"$\KL$-PPO", 1.000, "kl_ppo", "kl_ppo"),
-        ("bppo", r"BPPO~\citep{trivedi2026overlap}", bppo_cos, "bppo", "bppo"),
-        ("btrpo", r"BTRPO~\citep{trivedi2026overlap}", btrpo_cos, "btrpo", "btrpo"),
-        ("bipo_chi2_rb", r"BIPO-$\chisq$-RB", mr_inf[("bipo_chi2_rb", 5.0)], "bipo_chi2_rb_adaptive", "bipo_chi2_rb"),
-        ("bipo_kl_rb", "BIPO-KL-RB", mr_inf[("bipo_kl_rb", 5.0)], "bipo_kl_rb_adaptive", "bipo_kl_rb"),
-        ("equipo", r"\textbf{\EQUIPO{} (Ours)}", 1.000, "equipo", "equipo"),
+    rows_a = [
+        ("ppo_clip", "PPO-Clip"),
+        ("ppo_clip_klstop", "PPO-Clip + KL-Stop"),
+        ("spo", "SPO"),
+        ("kl_ppo", "KL-PPO"),
+        ("bppo", r"BPPO~\citep{trivedi2026overlap}"),
+        ("btrpo", r"BTRPO~\citep{trivedi2026overlap}"),
+        ("bipo_chi2_rb", r"BIPO-$\chisq$-RB"),
+        ("bipo_kl_rb", "BIPO-KL-RB"),
+        ("equipo", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
-    for _, lbl, cos5, mb, mp in rows_ac:
-        b_m5 = fmt_stat(bs[(mb, -5.0)], 1, bold=(mb == "equipo"))
-        b_0 = fmt_stat(bs[(mb, 0.0)], 1, bold=(mb == "equipo"))
-        b_p5 = fmt_stat(bs[(mb, 5.0)], 1, bold=(mb == "equipo"))
-        p5 = get_pend(5, "clean", mp)
-        p81 = get_pend(81, "clean", mp)
-        l81 = get_pend(81, "lag_bias", mp)
-        lines.append(f"{lbl} & {cos5:.3f} & {b_m5} & {b_0} & {b_p5} & {p5} & {p81} & {l81} \\\\")
+    for mk, lbl in rows_a:
+        bs_k = "bipo_chi2_rb_adaptive" if mk == "bipo_chi2_rb" else ("bipo_kl_rb_adaptive" if mk == "bipo_kl_rb" else mk)
+        cos_s = f"{mr.get((mk, 5.0), 1.000):.3f}"
+        b_m5 = fmt_d(bs[(bs_k, -5.0)], 1, bold=(mk == "bipo_chi2_rb"))
+        b_0 = fmt_d(bs[(bs_k, 0.0)], 1, bold=(mk == "bipo_chi2_rb"))
+        b_p5 = fmt_d(bs[(bs_k, 5.0)], 1, bold=(mk == "bipo_chi2_rb"))
+        p5 = pend_ci(5, "clean", mk)
+        p81 = pend_ci(81, "clean", mk)
+        l81 = pend_ci(81, "lag_bias", mk)
+        lines.append(f"{lbl} & {cos_s} & {b_m5} & {b_0} & {b_p5} & {p5} & {p81} & {l81} \\\\")
 
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
         r"\end{subtable}",
-        r"\vspace{0.4em}",
+        r"\vspace{2pt}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{Cloned-action bandit $K{=}128$ optimality gap (16 seeds, IQM with 95\% CI) and final $r^*_{\max}$ / exact $\KL$ at $\Delta b{=}+3$}",
-        r"\resizebox{0.85\textwidth}{!}{%",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Cloned-action bandit $K{=}128$ optimality gap (16 seeds, IQM with 95\% CI) and final $r^*_{\max}$ / exact $\KL$ at $\Delta b{=}+3$.}",
         r"\begin{tabular}{lccc}",
         r"\toprule",
-        r"\textbf{Method} & Gap ($\Delta b{=}0$, $\downarrow$) & Gap ($\Delta b{=}+3$, $\downarrow$) & $r^*_{\max}$ / $\KL$ ($\Delta b{=}+3$) \\",
+        r"\textbf{Method} & Gap ($\Delta b{=}0, \downarrow$) & Gap ($\Delta b{=}+3, \downarrow$) & $r^*_{\max}$ / $\KL$ ($\Delta b{=}+3$) \\",
         r"\midrule",
     ])
-    cb_rows = [
+    for mk, lbl in [
         ("ppo_clip", "PPO-Clip"),
         ("ppo_clip_klstop", "PPO-Clip + KL-Stop"),
         ("spo", "SPO"),
         ("bipo_chi2", r"BIPO-$\chisq$ (Sampled)"),
         ("bipo_chi2_rb", r"\textbf{BIPO-$\chisq$-RB}"),
-        ("bipo_kl_rb", r"\textbf{BIPO-KL-RB}"),
-    ]
-    for mk, lbl in cb_rows:
-        r0 = cb[(128, mk, 0.0)]
-        r3 = cb[(128, mk, 3.0)]
-        g0 = fmt_stat(r0["optimality_gap"], 2)
-        g3 = fmt_stat(r3["optimality_gap"], 2, bold=(mk == "bipo_chi2_rb"))
-        rkl = f"{r3['max_ratio_final']:.2f} / {r3['exact_kl_final']:.3f}"
+        ("bipo_kl_rb", r"BIPO-KL-RB"),
+    ]:
+        g0 = fmt_d(cb[(128, mk, 0.0)]["optimality_gap"], 2)
+        g3 = fmt_d(cb[(128, mk, 3.0)]["optimality_gap"], 2, bold=(mk == "bipo_chi2_rb"))
+        rkl = f"{cb[(128, mk, 3.0)]['max_ratio_final']:.2f} / {cb[(128, mk, 3.0)]['exact_kl_final']:.3f}"
         lines.append(f"{lbl} & {g0} & {g3} & {rkl} \\\\")
 
     lines.extend([
         r"\bottomrule",
-        r"\end{tabular}%",
-        r"}",
+        r"\end{tabular}",
         r"\end{subtable}",
         r"\end{table*}",
     ])
@@ -176,95 +307,162 @@ def write_tab2(suite_a: dict, suite_eq: dict, diag_v2: dict, phys: dict, eq_th: 
 
 
 # ======================================================================
-# Table 4 (tab4_pbrs_factorial.tex): Modular Ablation, Reward-Scale Pendulum, 40-Seed UWall
+# 4. Table 5 (tab5_continuous_and_deep.tex): Legible Continuous & MinAtar (No Premature 4-Seed Boxing!)
 # ======================================================================
-def write_tab4(suite_a: dict, suite_eq: dict, diag_v2: dict):
-    mod = {(r["task"], r["step"]): r["final_return"] for r in suite_a["modular_ablation_20seed"]}
-    eq_pend41 = next(r["final_return"] for r in suite_eq["discretized_pendulum"] if r["K"] == 41 and r["regime"] == "lag_bias" and r["method"] == "equipo")
-    eq_uw20 = {r["method"]: r["final_return"] for r in suite_eq["uwall_k16_ablation_20seed"]}
-    eq_ac20 = {r["method"]: r["final_return"] for r in suite_eq["acrobot_20seed"]}
-
-    rs_a = {(r["c"], r["method"]): r["final_return"] for r in suite_a["reward_scale_full_pipeline"]}
-    rs_e = {(r["c"], r["method"]): r["final_return"] for r in suite_eq["reward_scale_pendulum"]}
-    rs = {**rs_a, **rs_e}
-
-    uw_v2 = {(r["lam"], r["method"], r["mode"]): r for r in diag_v2["uwall_40seed"]}
-    uw_eq = {(r["lam"], r["method"]): r for r in suite_eq["uwall_k16_lambda_40seed"]}
+def write_tab5(sb: dict, sc: dict, seq: dict):
+    cr = {**{(r["env"], r.get("shared", True), r["method"]): r["final_return"] for r in sb},
+          **{(r["env"], r.get("shared", True), r["method"]): r["final_return"] for r in seq["continuous_gaussian"]}}
+    px = {**{(r["env"], r["method"]): r["final_return"] for r in sc},
+          **{(r["env"], r["method"]): r["final_return"] for r in seq["minatar_convnet"]}}
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering",
-        r"\caption{\textbf{Modular ablation waterfall, reward-scale equivariance, and 40-seed potential-shaping complementarity.} Subtable (a) shows the 20-seed modular ablation waterfall ending in \EQUIPO{} (\textsc{GLS-BC-APRP}). Subtable (b) tests 20-seed full-pipeline reward scaling on Pendulum ($c\in\{0.01,1,100\}$). Subtable (c) reports the authoritative 40-seed \texttt{UWall K=16} sweep across $\lambda$ with 95\% CIs. At $\lambda=0.99$, \EQUIPO{} reaches $0.700$ $[0.418, 0.964]$.}",
-        r"\label{tab:pbrs-factorial}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $-215.9$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $19.5$ $[11.6, 31.6]$ with overlapping CIs against \PPO-Clip+KL-Stop ($18.2$) and \BTRPO{} ($16.3$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $12.50$ $[9.75, 15.81]$, overlapping KL-PPO ($10.83$).}",
+        r"\label{tab:continuous-deep}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{20-seed modular ablation waterfall (left) and 20-seed Pendulum reward-scale equivariance (right, IQM with 95\% CI)}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Continuous-action diagonal Gaussian control (16 seeds, IQM with 95\% CI).}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lccc|lccc}",
+        r"\begin{tabular}{lcccccc}",
         r"\toprule",
-        r"\textbf{Ablation Step} & Lagged Pendulum ($K{=}41$) & UWall ($K{=}16$) & Acrobot ($\beta{=}-10$) & \textbf{Reward-Scale Method} & $c{=}0.01$ & $c{=}1$ & $c{=}100$ \\",
+        r"\textbf{Method} & Pendulum (Shared) & Pendulum (Sep.) & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) \\",
         r"\midrule",
     ]
-
-    mod_steps = [
-        ("1_ppo_clip_bn", "1. PPO-Clip (batch norm)", "ppo_clip_klstop_unscaled", "PPO-Clip + KL-Stop (Unscaled)"),
-        ("2_ppo_clip_klstop", "2. + KL-Stop (0.015)", "ppo_clip_klstop_ret_rms", "PPO-Clip + KL-Stop (Ret-RMS)"),
-        ("3_bipo_chi2_sampled_bn", r"3. BIPO-$\chisq$ Sampled", "bipo_chi2_rb_none_tau1", r"BIPO-$\chisq$-RB ($\tau{=}1$, Unscaled)"),
-        ("4_bipo_chi2_rb_bn", r"4. + RB (batch norm)", "bipo_chi2_rb_adaptive", r"BIPO-$\chisq$-RB (Adaptive-$\tau$)"),
-        ("5a_bipo_chi2_rb_adaptive", r"5a. + Adaptive-$\tau$", "bipo_chi2_rb_adaptive_ret_rms", r"BIPO-$\chisq$-RB (Adaptive-$\tau$, Ret-RMS)"),
-        ("5b_bipo_chi2_rb_nndiff", r"5b. + NN-Diff", "bipo_chi2_rb_nndiff_ret_rms", r"BIPO-$\chisq$-RB (NN-Diff, Ret-RMS)"),
-        ("6_bipo_chi2_rb_nndiff_aprp", r"6. + APRP (NN-Diff)", "bppo", r"BPPO~\citep{trivedi2026overlap}"),
-        ("7b_bipo_chi2_rb_adaptive_bcaprp", r"7. + BC-APRP (Adaptive-$\tau$)", "btrpo", r"BTRPO~\citep{trivedi2026overlap}"),
-        ("equipo", r"\textbf{8. \EQUIPO{} (\textsc{GLS-BC-APRP})}", "equipo", r"\textbf{\EQUIPO{} (Ours)}"),
+    rows = [
+        ("ppo_clip", "PPO-Clip"),
+        ("ppo_clip_klstop", "PPO-Clip + KL-Stop"),
+        ("spo", "SPO"),
+        ("kl_ppo", "KL-PPO"),
+        ("bppo", r"BPPO~\citep{trivedi2026overlap}"),
+        ("btrpo", r"BTRPO~\citep{trivedi2026overlap}"),
+        ("equipo", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
-    for sk, sl, rm, rl in mod_steps:
-        if sk == "equipo":
-            p_val = fmt_stat(eq_pend41, 0, bold=True)
-            u_val = fmt_stat(eq_uw20["equipo"], 3, bold=True)
-            a_val = fmt_stat(eq_ac20["equipo"], 1, bold=True)
-        else:
-            p_val = fmt_stat(mod[("Pendulum_K41_lag", sk)], 0)
-            u_val = fmt_stat(mod[("UWall_K16_deceptive_b10", sk)], 3)
-            a_val = fmt_stat(mod[("Acrobot_height_bm10", sk)], 1)
-        c01 = fmt_stat(rs[(0.01, rm)], 1, bold=(rm == "equipo"))
-        c1 = fmt_stat(rs[(1.0, rm)], 1, bold=(rm == "equipo"))
-        c100 = fmt_stat(rs[(100.0, rm)], 1, bold=(rm == "equipo"))
-        lines.append(f"{sl} & {p_val} & {u_val} & {a_val} & {rl} & {c01} & {c1} & {c100} \\\\")
+    for mk, lbl in rows:
+        lines.append(
+            f"{lbl} & "
+            f"{fmt_d(cr[('Pendulum', True, mk)], 1, bold=(mk == 'equipo'))} & "
+            f"{fmt_d(cr[('Pendulum', False, mk)], 1, bold=(mk == 'equipo'))} & "
+            f"{fmt_d(cr[('Reacher2D', True, mk)], 1, bold=(mk == 'spo'))} & "
+            f"{fmt_d(cr[('Swimmer_da2', True, mk)], 1, bold=(mk == 'spo'))} & "
+            f"{fmt_d(cr[('Swimmer_da6', True, mk)], 1, bold=(mk == 'btrpo'))} & "
+            f"{fmt_d(cr[('Swimmer_da12', True, mk)], 1, bold=(mk == 'equipo'))} \\\\"
+        )
 
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
         r"\end{subtable}",
-        r"\vspace{0.4em}",
+        r"\vspace{2pt}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{Authoritative 40-seed \texttt{UWall K=16} complementarity across $\lambda$ (deceptive Euclidean potential, $\beta=10$, IQM with 95\% CI)}",
-        r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccc}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Shared-torso 2D ConvNet MinAtar benchmarks (16 seeds, 204.8k steps, IQM with 95\% CI).}",
+        r"\begin{tabular}{lcc}",
         r"\toprule",
-        r"\textbf{Method + Shaping} & $\lambda=0.50$ & $\lambda=0.80$ & $\lambda=0.95$ & $\lambda=1.00$ \\",
+        r"\textbf{Method} & Breakout ($K{=}9$) & Asterix ($K{=}15$) \\",
         r"\midrule",
     ])
-    uw_rows = [
-        ("v2", "ppo_clip", "standard_pbrs", "PPO-Clip + Standard PBRS"),
-        ("v2", "ppo_clip_klstop", "bc_aprp", "PPO-Clip + KL-Stop + BC-APRP"),
-        ("eq", "bppo", None, r"BPPO + Standard PBRS"),
-        ("eq", "btrpo", None, r"BTRPO + Standard PBRS"),
-        ("v2", "bipo_chi2_rb", "bc_aprp", r"BIPO-$\chisq$-RB + BC-APRP"),
-        ("eq", "equipo", None, r"\textbf{\EQUIPO{} (\textsc{GLS-BC-APRP}, Ours)}"),
+    for mk, lbl in rows:
+        lines.append(
+            f"{lbl} & {fmt_d(px[('breakout', mk)], 2, bold=(mk == 'equipo'))} & {fmt_d(px[('asterix', mk)], 2, bold=(mk == 'ppo_clip'))} \\\\"
+        )
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\end{subtable}",
+        r"\end{table*}",
+    ])
+    with open(os.path.join(OUT_DIR, "tab5_continuous_and_deep.tex"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+# ======================================================================
+# 5. Table 4 (tab4_pbrs_factorial.tex): Clean Split Subtables (Shaping + Reward Scale + 40-seed UWall)
+# ======================================================================
+def write_tab4(sa: dict, seq: dict, d0: dict, v4: dict):
+    mod = {(r["task"], r["step"]): r["final_return"] for r in sa["modular_ablation_20seed"]}
+    uw20 = {r["method"]: r["final_return"] for r in seq["uwall_k16_ablation_20seed"]}
+    ac20 = {r["method"]: r["final_return"] for r in seq["acrobot_20seed"]}
+    dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in seq["discretized_pendulum"]}
+    rs = {**{(r["c"], r["method"]): r["final_return"] for r in sa["reward_scale_full_pipeline"]},
+          **{(r["c"], r["method"]): r["final_return"] for r in seq["reward_scale_pendulum"]}}
+    uw40 = {(r["lam"], r["method"], r["mode"]): r["final_return"] for r in d0["uwall_40seed"]}
+    uw_eq = {(r["lam"], r["method"]): r["final_return"] for r in seq["uwall_k16_lambda_40seed"]}
+    sh_c = {(r.get("control"), r.get("lam"), r["method"]): r["final_return"] for r in v4["shaping_controls_and_truncation"]}
+
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{Modular ablation, 20-seed reward-scale equivariance, and 40-seed potential-shaping complementarity (IQM with 95\% CI).} Subtable (a) shows the 20-seed modular ablation (at $\lambda{=}0.95$). Subtable (b) compares 20-seed Pendulum reward scaling ($c\in\{0.01,1,100\}$), showing both unscaled and Return-RMS baselines. Subtable (c) reports 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) across $\lambda$.}",
+        r"\label{tab:pbrs-factorial}",
+        r"\begin{subtable}[t]{0.49\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{20-seed modular ablation ($\lambda{=}0.95$).}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccc}",
+        r"\toprule",
+        r"\textbf{Variant} & Lag Pend. & UWall & Acrobot \\",
+        r"\midrule",
     ]
-    for src, m, mode, lbl in uw_rows:
-        cells = []
-        for lam in (0.5, 0.8, 0.95, 1.0):
-            r = uw_v2[(lam, m, mode)] if src == "v2" else uw_eq[(lam, m)]
-            cells.append(fmt_stat(r["final_return"], 3, bold=(m == "equipo" and lam >= 0.95)))
-        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
+    mod_rows = [
+        ("1. PPO-Clip (BN)", mod[("Pendulum_K41_lag", "1_ppo_clip_bn")], mod[("UWall_K16_deceptive_b10", "1_ppo_clip_bn")], mod[("Acrobot_height_bm10", "1_ppo_clip_bn")]),
+        ("2. + KL-Stop", mod[("Pendulum_K41_lag", "2_ppo_clip_klstop")], mod[("UWall_K16_deceptive_b10", "2_ppo_clip_klstop")], mod[("Acrobot_height_bm10", "2_ppo_clip_klstop")]),
+        ("3. + RB (BN)", mod[("Pendulum_K41_lag", "4_bipo_chi2_rb_bn")], mod[("UWall_K16_deceptive_b10", "4_bipo_chi2_rb_bn")], mod[("Acrobot_height_bm10", "4_bipo_chi2_rb_bn")]),
+        (r"4. + Adaptive-$\tau$", mod[("Pendulum_K41_lag", "5a_bipo_chi2_rb_adaptive")], mod[("UWall_K16_deceptive_b10", "5a_bipo_chi2_rb_adaptive")], mod[("Acrobot_height_bm10", "5a_bipo_chi2_rb_adaptive")]),
+        ("5. + BC-APRP", mod[("Pendulum_K41_lag", "7b_bipo_chi2_rb_adaptive_bcaprp")], mod[("UWall_K16_deceptive_b10", "7b_bipo_chi2_rb_adaptive_bcaprp")], mod[("Acrobot_height_bm10", "7b_bipo_chi2_rb_adaptive_bcaprp")]),
+        (r"\textbf{6. \EQUIPO{} (Ours)}", dc_e[(41, "lag_bias", "equipo")], uw20["equipo"], ac20["equipo"]),
+    ]
+    for lbl, p, u, a in mod_rows:
+        is_eq = lbl.startswith(r"\textbf")
+        lines.append(f"{lbl} & {fmt_d(p, 0, bold=is_eq)} & {fmt_d(u, 3, bold=is_eq)} & {fmt_d(a, 1, bold=is_eq)} \\\\")
 
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
+        r"\end{subtable}\hfill",
+        r"\begin{subtable}[t]{0.49\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{20-seed Pendulum reward scaling.}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccc}",
+        r"\toprule",
+        r"\textbf{Method} & $c{=}0.01$ & $c{=}1$ & $c{=}100$ \\",
+        r"\midrule",
+    ])
+    for mk, lbl in [
+        ("ppo_clip_klstop_unscaled", "PPO+KL-Stop (Unsc.)"),
+        ("ppo_clip_klstop_ret_rms", "PPO+KL-Stop (Ret-RMS)"),
+        ("bipo_chi2_rb_none_tau1", r"BIPO-$\chisq$-RB ($\tau{=}1$)"),
+        ("bppo", "BPPO (Unsc.)"),
+        ("btrpo", "BTRPO (Unsc.)"),
+        ("equipo", r"\textbf{\EQUIPO{} (Ours)}"),
+    ]:
+        is_eq = mk == "equipo"
+        lines.append(f"{lbl} & {fmt_d(rs[(0.01, mk)], 1, bold=is_eq)} & {fmt_d(rs[(1.0, mk)], 1, bold=is_eq)} & {fmt_d(rs[(100.0, mk)], 1, bold=is_eq)} \\\\")
+
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}%",
+        r"}",
+        r"\end{subtable}",
+        r"\vspace{2pt}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Authoritative 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) complementarity across $\lambda$ (IQM with 95\% CI).}",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"\textbf{Method + Shaping} & $\lambda=0.50$ & $\lambda=0.80$ & $\lambda=0.95$ & $\lambda=1.00$ \\",
+        r"\midrule",
+        f"PPO-Clip + Std PBRS & {fmt_d(uw40[(0.5, 'ppo_clip', 'standard_pbrs')], 3)} & {fmt_d(uw40[(0.8, 'ppo_clip', 'standard_pbrs')], 3)} & {fmt_d(uw40[(0.95, 'ppo_clip', 'standard_pbrs')], 3)} & {fmt_d(uw40[(1.0, 'ppo_clip', 'standard_pbrs')], 3)} \\\\",
+        f"PPO-Clip+KL-Stop + BC-APRP & {fmt_d(uw40[(0.5, 'ppo_clip_klstop', 'bc_aprp')], 3)} & {fmt_d(uw40[(0.8, 'ppo_clip_klstop', 'bc_aprp')], 3)} & {fmt_d(uw40[(0.95, 'ppo_clip_klstop', 'bc_aprp')], 3)} & {fmt_d(uw40[(1.0, 'ppo_clip_klstop', 'bc_aprp')], 3)} \\\\",
+        f"BPPO + Std PBRS & {fmt_d(uw_eq[(0.5, 'bppo')], 3)} & {fmt_d(uw_eq[(0.8, 'bppo')], 3)} & {fmt_d(uw_eq[(0.95, 'bppo')], 3)} & {fmt_d(uw_eq[(1.0, 'bppo')], 3)} \\\\",
+        f"BTRPO + Std PBRS & {fmt_d(uw_eq[(0.5, 'btrpo')], 3, bold=True)} & {fmt_d(uw_eq[(0.8, 'btrpo')], 3, bold=True)} & {fmt_d(uw_eq[(0.95, 'btrpo')], 3, bold=True)} & {fmt_d(uw_eq[(1.0, 'btrpo')], 3)} \\\\",
+        f"BIPO-$\\chisq$-RB + BC-APRP & {fmt_d(uw40[(0.5, 'bipo_chi2_rb', 'bc_aprp')], 3)} & {fmt_d(uw40[(0.8, 'bipo_chi2_rb', 'bc_aprp')], 3)} & {fmt_d(uw40[(0.95, 'bipo_chi2_rb', 'bc_aprp')], 3)} & {fmt_d(uw40[(1.0, 'bipo_chi2_rb', 'bc_aprp')], 3)} \\\\",
+        f"\\textbf{{\\EQUIPO{{}} (GLS-BC-APRP, Ours)}} & {fmt_d(uw_eq[(0.5, 'equipo')], 3)} & {fmt_d(uw_eq[(0.8, 'equipo')], 3)} & {fmt_d(uw_eq[(0.95, 'equipo')], 3)} & {fmt_d(uw_eq[(1.0, 'equipo')], 3, bold=True)} \\\\",
+        r"\bottomrule",
+        r"\end{tabular}",
         r"\end{subtable}",
         r"\end{table*}",
     ])
@@ -273,132 +471,141 @@ def write_tab4(suite_a: dict, suite_eq: dict, diag_v2: dict):
 
 
 # ======================================================================
-# Table 5 (tab5_continuous_and_deep.tex): Continuous-Gaussian & Deep Pixel/Atari
+# 6. Table 3 (tab3_ablations_and_tradeoffs.tex): Single-Component-at-a-Time Ablation + Controls
 # ======================================================================
-def write_tab5(suite_b: dict, suite_c: dict, suite_d: dict, suite_eq: dict):
-    cr_b = {(r["env"], r.get("shared", True), r.get("state_dependent_std", False), r["method"]): r["final_return"] for r in suite_b["runs"]}
-    cr_e = {(r["env"], r.get("shared", True), r.get("state_dependent_std", False), r["method"]): r["final_return"] for r in suite_eq["continuous_gaussian"]}
-    cr = {**cr_b, **cr_e}
-
-    px_c = {(r["env"], r["method"]): r["final_return"] for r in suite_c["runs"]}
-    px_e = {(r["env"], r["method"]): r["final_return"] for r in suite_eq["minatar_convnet"]}
-    px = {**px_c, **px_e}
-
-    at = {r["method"]: r["matched_4seed_final"] for r in suite_d["runs"]}
+def write_tab3(v4: dict):
+    abl = {(r["task"], r["variant"]): r["final_return"] for r in v4["equipo_one_at_a_time_ablation"]}
+    sh_c = {(r.get("control"), r["method"]): r["final_return"] for r in v4["shaping_controls_and_truncation"] if r.get("lam") is None}
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering",
-        r"\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel and Atari benchmarks (IQM with 95\% CI).} Panel (a) reports 16-seed continuous Gaussian control ($307.2$k steps) on \texttt{Pendulum} (shared and separate trunk), \texttt{Reacher2D} (shared), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). Panel (b) reports 16-seed shared-torso ConvNet MinAtar ($204.8$k steps) and 18-action Atari \texttt{ALE/Boxing-v5} ($1.024$M frames, $84{\times}84{\times}4$ Nature-CNN, matched 4 seeds across all 7 methods). The 8-seed IQM is $0.91$ for \PPO-Clip and $1.06$ for \PPO-Clip+KL-Stop.}",
-        r"\label{tab:continuous-deep}",
-        r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccccc|ccc}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $-192.7$ to $-723.4$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($-247.4$) and Adaptive-KL PPO ($-218.2$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($0.700$ vs.\ $0.381$), while helpful $\Phi$ in sparse rewards reflects \cref{rem:cold_start}.}",
+        r"\label{tab:one-at-a-time}",
+        r"\begin{subtable}[t]{0.57\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Single-swap ablation \& fair Return-RMS baselines.}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccc}",
         r"\toprule",
-        r"& \multicolumn{6}{c|}{\textbf{(a) Continuous-Action Gaussian Control (16 seeds)}} & \multicolumn{3}{c}{\textbf{(b) Shared-Torso Pixel / Atari}} \\",
-        r"\textbf{Method} & Pend.\ (Sh.) & Pend.\ (Sep.) & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) & Breakout ($K{=}9$) & Asterix ($K{=}15$) & Boxing ($K{=}18$) \\",
+        r"\textbf{Variant} & Lag Pend. & Cont.\ Pend. & Swimmer $d_a{=}12$ \\",
         r"\midrule",
-    ]
-    rows = [
-        ("ppo_clip", "PPO-Clip", "ppo_clip", "ppo_clip"),
-        ("ppo_clip_klstop", "PPO-Clip + KL-Stop", "ppo_clip_klstop", "ppo_clip_klstop"),
-        ("spo", "SPO", "spo", "spo"),
-        ("kl_ppo", r"$\KL$-PPO", "kl_ppo", "kl_ppo"),
-        ("bppo", r"BPPO~\citep{trivedi2026overlap}", "bppo", "bppo"),
-        ("btrpo", r"BTRPO~\citep{trivedi2026overlap}", "btrpo", "btrpo"),
-        ("bipo_kl_rb_adaptive", r"BIPO-KL-RB (Adaptive-$\tau$)", "bipo_kl_rb_adaptive", None),
-        ("equipo", r"\textbf{\EQUIPO{} (Ours)}", "equipo", "equipo"),
-    ]
-    # Note: suite_d has 7 core methods (without bipo_kl_rb_adaptive in the matched 7-method run list; check seed_checkpoints!)
-    at_ckpts = suite_d.get("seed_checkpoints", {})
-    for mc, lbl, mp, ma in rows:
-        p_sh = fmt_stat(cr[("Pendulum", True, False, mc)], 1, bold=(mc == "equipo"))
-        p_sp = fmt_stat(cr[("Pendulum", False, False, mc)], 1, bold=(mc == "equipo"))
-        rc = fmt_stat(cr[("Reacher2D", True, False, mc)], 1, bold=(mc == "equipo"))
-        s2 = fmt_stat(cr[("Swimmer_da2", True, False, mc)], 1, bold=(mc == "equipo"))
-        s6 = fmt_stat(cr[("Swimmer_da6", True, False, mc)], 1, bold=(mc == "equipo"))
-        s12 = fmt_stat(cr[("Swimmer_da12", True, False, mc)], 1, bold=(mc == "equipo"))
-        bk = fmt_stat(px[("breakout", mp)], 2, bold=(mc == "equipo"))
-        ax = fmt_stat(px[("asterix", mp)], 2, bold=(mc == "equipo"))
-        if ma and ma in at:
-            bx = fmt_stat(at[ma], 2, bold=(mc == "equipo"))
-        else:
-            # Compute matched 4-seed or available seeds for bipo_kl_rb_adaptive if in seed_checkpoints
-            # Wait: let's keep only the 7 matched methods in Tab 5 if bipo_kl_rb_adaptive doesn't have Boxing 4-seed!
-            bx = None
-        if bx is not None:
-            lines.append(f"{lbl} & {p_sh} & {p_sp} & {rc} & {s2} & {s6} & {s12} & {bk} & {ax} & {bx} \\\\")
-
-    lines.extend([
+        f"\\textbf{{Full \\EQUIPO{{}} (Ours)}} & {fmt_d(abl[('Pendulum_K41_lag', 'full_equipo')], 1, bold=True)} & {fmt_d(abl[('Pendulum_shared', 'full_equipo')], 1)} & {fmt_d(abl[('Swimmer_da12', 'full_equipo')], 2)} \\\\",
+        f"Swap $D_B \\to$ KL & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_kl')], 1)} & {fmt_d(abl[('Pendulum_shared', 'swap_db_to_kl')], 1)} & {fmt_d(abl[('Swimmer_da12', 'swap_db_to_kl')], 2)} \\\\",
+        f"Swap $D_B \\to H^2$ & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_h2')], 1)} & {fmt_d(abl[('Pendulum_shared', 'swap_db_to_h2')], 1, bold=True)} & {fmt_d(abl[('Swimmer_da12', 'swap_db_to_h2')], 2)} \\\\",
+        f"Remove Return-RMS & {fmt_d(abl[('Pendulum_K41_lag', 'remove_return_rms')], 1)} & {fmt_d(abl[('Pendulum_shared', 'remove_return_rms')], 1)} & {fmt_d(abl[('Swimmer_da12', 'remove_return_rms')], 2)} \\\\",
+        f"Fix $\\tau{{=}}1.0$ & {fmt_d(abl[('Pendulum_K41_lag', 'fix_tau_1')], 1)} & {fmt_d(abl[('Pendulum_shared', 'fix_tau_1')], 1)} & {fmt_d(abl[('Swimmer_da12', 'fix_tau_1')], 2)} \\\\",
+        r"\midrule",
+        f"PPO-Clip + Return-RMS & {fmt_d(abl[('Pendulum_K41_lag', 'swap_db_to_ppo_clip')], 1)} & {fmt_d(abl[('Pendulum_shared', 'ppo_clip_ret_rms')], 1)} & {fmt_d(abl[('Swimmer_da12', 'ppo_clip_ret_rms')], 2, bold=True)} \\\\",
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
+        r"\end{subtable}\hfill",
+        r"\begin{subtable}[t]{0.41\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\texttt{UWall} ($K{=}16$, 20 seeds) shaping controls.}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lcc}",
+        r"\toprule",
+        r"\textbf{Condition} & \PPO-Clip & \EQUIPO{} \\",
+        r"\midrule",
+        f"No shaping ($\\Phi\\equiv 0$) & {fmt_d(sh_c[('UWall_no_shaping', 'ppo_clip')], 3)} & {fmt_d(sh_c[('UWall_no_shaping', 'equipo')], 3, bold=True)} \\\\",
+        f"Helpful BFS $\\Phi$ & {fmt_d(sh_c[('UWall_helpful', 'ppo_clip')], 3, bold=True)} & {fmt_d(sh_c[('UWall_helpful', 'equipo')], 3)} \\\\",
+        r"\bottomrule",
+        r"\end{tabular}%",
+        r"}",
+        r"\end{subtable}",
         r"\end{table*}",
-    ])
-    with open(os.path.join(OUT_DIR, "tab5_continuous_and_deep.tex"), "w") as f:
+    ]
+    with open(os.path.join(OUT_DIR, "tab3_ablations_and_tradeoffs.tex"), "w") as f:
         f.write("\n".join(lines) + "\n")
 
 
 # ======================================================================
-# Appendix Table A.1 (tab_app_diagnostics.tex)
+# 7. Appendix Diagnostics & Hyperparameters
 # ======================================================================
-def write_tab_app_diag(suite_a: dict, eq_th: dict):
-    thm4 = {r["regime"]: r for r in suite_a["thm4_same_iterate_regimes"]}
-    gls = [r for r in eq_th["gls_bc_aprp_bias_variance"] if r["phi_mode"] == "nonzero"]
-    gdiv = eq_th["gaussian_divergences"]
+def write_tab_app_diag(proof: dict, v4: dict):
+    l2 = [r for r in proof["lemma2_rao_blackwell"]["rows"] if r["K"] in (4, 16, 64, 128)]
+    p4 = {r["T"]: r for r in proof["prop4_iv_aprp"]["rows"]}
+    g_div = proof["prop6_gaussian_div"]["dim_rows"]
+    pnd = {(r["env"], r["method"]): r for r in v4["ppo_natural_failure_diagnostics"]}
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\small",
-        r"\caption{\textbf{Same-iterate Theorem~4 covariance identity, \textsc{GLS-BC-APRP} RMSE across horizons, and Gaussian divergence scaling.} Panel (a) verifies Theorem~4 at identical iterates across noisy lagged and aligned low-noise regimes. Panel (b) compares $\hat{\eta}$ RMSE ($\Phi\ne 0$). Panel (c) compares Gaussian $\chisq$ blowup and $H^2$ gradient decay against $D_B$.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{\textbf{Exact Lemma 2 covariance/SNR verification, Proposition 4 endogenous \textsc{IV-APRP} check, and natural \PPO-Clip failure diagnostics.} In subtable (a), $\mathrm{SNR}_{\mathrm{RB}}/\mathrm{SNR}_{\mathrm{sample}} = \operatorname{Tr}\Cov(\hat{g}_{\mathrm{sample}})/\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ holds to machine precision ($<2\times 10^{-15}$). In subtable (b), \textsc{IV-APRP} recovers $\eta^*{=}2.0$ without endogeneity bias. Subtable (c) measures natural state offsets and clip rates in unperturbed \PPO-Clip runs.}",
         r"\label{tab:app-diagnostics}",
-        r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{Same-iterate Theorem~4 regimes (left) and \textsc{GLS-BC-APRP} $\hat{\eta}$ RMSE across $T$ (right)}",
-        r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lccccc|lccc}",
+        r"\begin{subtable}[t]{0.55\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Same-iterate Lemma 2 Regime 1 vs.\ Regime 2.}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"\textbf{Regime} & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{sample}})$ & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{RB}})$ & $\mathrm{Tr}\,\Cov(W_a)$ & $\mathrm{SNR}_{\mathrm{sample}}$ & $\mathrm{SNR}_{\mathrm{RB}}$ & \textbf{Horizon $T$} & Basic \APRP & OLS \textsc{BC-APRP} & \textbf{\textsc{GLS-BC-APRP}} \\",
+        r"$K$ / Regime & $\operatorname{Tr}\Cov(\hat{g}_s)$ & $\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ & Ratio & $\mathrm{SNR}_s$ & $\mathrm{SNR}_{\mathrm{RB}}$ \\",
         r"\midrule",
     ]
-    reg_list = [
-        ("regime1_lag_noisy", r"Regime 1 (Lagged, $\Delta b{=}3, \sigma{=}1$)"),
-        ("regime2_aligned_lownoise", r"Regime 2 (Aligned, $\Delta b{=}0, \sigma{=}0.05$)"),
-    ]
-    for idx in range(max(len(reg_list), len(gls))):
-        if idx < len(reg_list):
-            rk, rlbl = reg_list[idx]
-            rr = thm4[rk]
-            left = f"{rlbl} & {rr['tr_cov_g_sample']:.3f} & {rr['tr_cov_g_rb']:.3f} & {rr['tr_cov_w']:.3f} & {rr['snr_sample']:.2f} & {rr['snr_rb']:.2f}"
-        else:
-            left = " & & & & & "
-        if idx < len(gls):
-            gr = gls[idx]
-            right = f"$T={gr['T']}$ & {gr['eta_rmse_basic']:.4f} & {gr['eta_rmse_ols']:.4f} & \\textbf{{{gr['eta_rmse_gls']:.4f}}}"
-        else:
-            right = " & & & "
-        lines.append(f"{left} & {right} \\\\")
-
+    for r in l2:
+        rl = "R1 (Shifted)" if "regime1" in r["regime"] else "R2 (Aligned)"
+        lines.append(
+            f"{r['K']} {rl} & {r['tr_cov_sample']:.3f} & {r['tr_cov_rb']:.3f} & {r['sample_to_rb_ratio']:.3f}$\\times$ & {r['snr_sample']:.4f} & {r['snr_rb']:.4f} \\\\"
+        )
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}%",
+        r"}",
+        r"\end{subtable}\hfill",
+        r"\begin{subtable}[t]{0.43\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Prop.\ 4 endogenous MDP ($\eta^*{=}2.0$).}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"$T$ & Basic APRP & OLS BC & GLS BC & \textbf{IV-APRP} \\",
+        r"\midrule",
+    ])
+    for T in (1, 4, 16, 64):
+        r = p4[T]
+        lines.append(f"{T} & {r['basic_aprp']:.3f} & {r['ols_bc_aprp']:.3f} & {r['gls_bc_aprp']:.3f} & \\textbf{{{r['iv_aprp']:.3f}}} \\\\")
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
         r"\end{subtable}",
-        r"\vspace{0.4em}",
-        r"\begin{subtable}{\textwidth}",
-        r"\centering",
-        r"\caption{Diagonal Gaussian divergence behavior across action dimension $d_a$}",
-        r"\resizebox{0.85\textwidth}{!}{%",
-        r"\begin{tabular}{cccccc}",
+        r"\vspace{2pt}",
+        r"\begin{subtable}[t]{0.50\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Gaussian $\chisq$ blowup vs.\ $D_B$ and $H^2$.}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lcccc}",
         r"\toprule",
-        r"\textbf{Action Dim.\ $d_a$} & $\chisq$ (Moderate) & $\chisq$ ($\sigma_1^2{\ge}2\sigma_0^2$) & $D_B$ (Moderate) & $D_B$ Grad Norm & $H^2$ / $D_B$ Grad Ratio \\",
+        r"$d_a$ & $\chisq$ (Mod.) & $\chisq$ ($\sigma_1^2{\ge}2\sigma_0^2$) & $D_B$ (Mod.) & $H^2/D_B$ Grad \\",
         r"\midrule",
     ])
-    for r in gdiv:
-        blow = r"$+\infty$" if r["chi2_blowup_is_inf"] else "Finite"
-        lines.append(
-            f"$d_a={r['d_a']}$ & {r['chi2_moderate']:.2f} & {blow} & {r['db_moderate']:.4f} & {r['db_grad_norm']:.4f} & {r['h2_to_db_grad_ratio']:.3f} \\\\"
-        )
-
+    for r in g_div:
+        lines.append(f"{r['d_a']} & {r['chi2_moderate']:.2f} & $+\\infty$ & {r['db_moderate']:.4f} & {r['h2_to_db_grad_ratio']:.3f} \\\\")
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}%",
+        r"}",
+        r"\end{subtable}\hfill",
+        r"\begin{subtable}[t]{0.48\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
+        r"\caption{Natural \PPO-Clip offsets \& clip rates ($\Delta b{=}0$).}",
+        r"\resizebox{\linewidth}{!}{%",
+        r"\begin{tabular}{lccc}",
+        r"\toprule",
+        r"\textbf{Task / Method} & Offset Ratio & Mean Clip & Peak Clip \\",
+        r"\midrule",
+    ])
+    for ename, lbl in (
+        ("Pendulum_K41", "Pendulum K=41 (PPO)"),
+        ("ContPendulum_shared", "Cont. Pendulum (PPO)"),
+        ("Swimmer_da6", "Swimmer da=6 (PPO)"),
+        ("Swimmer_da12", "Swimmer da=12 (PPO)"),
+    ):
+        r = pnd[(ename, "ppo_clip")]
+        rk = pnd[(ename, "ppo_clip_klstop")]
+        lines.append(f"{lbl} & {r['mean_state_offset_ratio']:.2f} & {100*r['mean_frac_ratio_clipped']:.1f}\\% ({100*rk['mean_frac_ratio_clipped']:.1f}\\% KL) & {100*r['peak_frac_ratio_clipped']:.1f}\\% \\\\")
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
@@ -410,26 +617,22 @@ def write_tab_app_diag(suite_a: dict, eq_th: dict):
         f.write("\n".join(lines) + "\n")
 
 
-# ======================================================================
-# Appendix Table A.2 (tab_app_hparams.tex): Hyperparameters & Equal-Tuning Protocol
-# ======================================================================
 def write_tab_app_hparams():
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\small",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.90}",
         r"\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}",
         r"\label{tab:app-hparams}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} / \BIPO{} Parameters} \\",
+        r"\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} Default Parameters} \\",
         r"\midrule",
-        r"Matched Rollout \& Bandit ($K\le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (or $16 \times 1$, 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\",
-        r"Discretized Control (\texttt{Pendulum}, \texttt{CartPole}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 20 seeds) & $4 / 4$ (Lagged uses $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, Return-RMS, $\rho{=}10^{-6}$ \\",
-        r"\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, \textsc{GLS-BC-APRP}, $\rho{=}10^{-6}$ \\",
-        r"Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ ($307.2$k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}d_a$, Return-RMS \\",
-        r"MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ ($204.8$k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
-        r"Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared Nature-CNN ($84{\times}84{\times}4$) & $16 \times 64$ ($1.024$M frames, 4--8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
+        r"Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\",
+        r"Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 updates, 20 seeds) & $4 / 4$ (Lagged uses $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, Return-RMS, $\rho{=}10^{-6}$ \\",
+        r"\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, GLS-BC-APRP, $\rho{=}10^{-6}$ \\",
+        r"Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (307.2k steps, 16 seeds) & $4/4$ ($10/10$ on Pendulum) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}d_a$, Return-RMS \\",
+        r"MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (204.8k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
@@ -441,22 +644,25 @@ def write_tab_app_hparams():
 
 def main():
     simplex = load_json("results/theory/simplex_invariance.json")
-    phys = load_json("results/exp1_large_k/physics_k_scaling.json")
-    diag_v2 = load_json("results/v2_all/diagnostics_and_controls.json")
-    suite_a = load_json("results/v3_final/suite_a_diagnostics_and_discrete.json")
-    suite_b = load_json("results/v3_final/suite_b_continuous_gaussian.json")
-    suite_c = load_json("results/v3_final/suite_c_minatar_convnet.json")
-    suite_d = load_json("results/v3_final/suite_d_pixel_atari_boxing.json")
-    suite_eq = load_json("results/v3_final/suite_equipo.json")
-    eq_th = load_json("results/v3_final/equipo_theory_checks.json")
+    phys = load_json("results/exp1_large_k/physics_k_scaling.json")["conditions"]
+    d0 = load_json("results/v2_all/diagnostics_and_controls.json")
+    d2 = load_json("results/v2_all/aprp_baselines_and_horizon.json")
+    sa = load_json("results/v3_final/suite_a_diagnostics_and_discrete.json")
+    sb = load_json("results/v3_final/suite_b_continuous_gaussian.json")["runs"]
+    sc = load_json("results/v3_final/suite_c_minatar_convnet.json")["runs"]
+    seq = load_json("results/v3_final/suite_equipo.json")
+    proof = load_json("results/v4_revised/proof_checks.json")
+    v4 = load_json("results/v4_revised/local_core_suite.json")
 
+    write_macros(proof, v4, sa, sb, sc, seq, d0, d2, phys)
     write_tab1(simplex)
-    write_tab2(suite_a, suite_eq, diag_v2, phys, eq_th)
-    write_tab4(suite_a, suite_eq, diag_v2)
-    write_tab5(suite_b, suite_c, suite_d, suite_eq)
-    write_tab_app_diag(suite_a, eq_th)
+    write_tab2(proof, sa, seq, d0, phys)
+    write_tab3(v4)
+    write_tab4(sa, seq, d0, v4)
+    write_tab5(sb, sc, seq)
+    write_tab_app_diag(proof, v4)
     write_tab_app_hparams()
-    print("Generated all tables in paper/tables/")
+    print("Generated synced macros + legible tables in paper/tables/")
 
 
 if __name__ == "__main__":

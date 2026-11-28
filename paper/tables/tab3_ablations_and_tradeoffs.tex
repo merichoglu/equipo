@@ -1,52 +1,36 @@
 \begin{table*}[t]
-\centering
-\caption{\textbf{Side-branch ablations and boundary limits (20 seeds, IQM with 95\% CI).} Panel (a) shows scalar advantage normalization under unmodeled state offsets (\texttt{Bandit K=32}, single-epoch critic). Both batch norm and TD scale suffer between-state variance inflation, and unnormalized none saturates at $\mathrm{KL}=0$. Panel (b) shows multi-epoch noise overfitting (\texttt{Bandit K=32}, $\sigma_{\text{high}}=3$ and \texttt{CartPole K=11}). \PPO-Clip degrades past 8 epochs as peak KL spikes, while \BIPO-$\chisq$-RB stays tightly bounded. Panel (c) shows cold start against deceptive potentials ($\beta=20$). Zero-prior \APRP{} is immune to deceptive potentials ($\hat{\eta}\approx 0$) but blind at cold start on sparse \texttt{MountainCar}. \textsc{EB-APRP} speeds up helpful cold-start exploration and temporarily trusts deceptive potentials.}
-\label{tab:ablations-tradeoffs}
-\begin{subtable}{\textwidth}
-\centering
-\caption{Scalar normalizer results (left) and multi-epoch overfitting boundary (right)}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccc|lcccccc}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $-192.7$ to $-723.4$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($-247.4$) and Adaptive-KL PPO ($-218.2$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($0.700$ vs.\ $0.381$), while helpful $\Phi$ in sparse rewards reflects \cref{rem:cold_start}.}
+\label{tab:one-at-a-time}
+\begin{subtable}[t]{0.57\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Single-swap ablation \& fair Return-RMS baselines.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
 \toprule
-\multicolumn{5}{c}{\textbf{Scalar normalizers, optimality gap $\downarrow$ (\BIPO-$\chisq$-RB)}} & \multicolumn{7}{c}{\textbf{Multi-epoch noise boundary (gap $\downarrow$, return $\uparrow$, peak KL)}} \\
-\cmidrule(lr){1-5} \cmidrule(lr){6-12}
-\textbf{Normalizer} & $\text{off}=0$ & $\text{off}=5$ & $\text{off}=25$ & $\text{off}=100$ & \textbf{Method} & \multicolumn{2}{c}{\texttt{ep=1} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=8} (Bandit / CP)} & \multicolumn{2}{c}{\texttt{ep=32} (Bandit / CP)} \\
+\textbf{Variant} & Lag Pend. & Cont.\ Pend. & Swimmer $d_a{=}12$ \\
 \midrule
-Batch norm & 19.4 \tiny{(KL 0.006)} & 47.6 \tiny{(KL 0.009)} & 53.9 \tiny{(KL 0.010)} & 42.6 \tiny{(KL 0.010)} & PPO-Clip & 48.0 \tiny{(0.013)} & 464.8 \tiny{(0.010)} & 34.9 \tiny{(0.065)} & 459.8 \tiny{(0.026)} & 41.0 \tiny{(0.089)} & 411.2 \tiny{(0.105)} \\
-TD scale (cent.) & 21.7 \tiny{(KL 0.007)} & 47.8 \tiny{(KL 0.009)} & 54.5 \tiny{(KL 0.009)} & 43.2 \tiny{(KL 0.010)} & SPO & 55.1 \tiny{(0.002)} & 478.3 \tiny{(0.002)} & 47.2 \tiny{(0.013)} & 467.6 \tiny{(0.004)} & 47.1 \tiny{(0.016)} & 454.2 \tiny{(0.006)} \\
-\texttt{none} ($\tau=1$) & 15.9 \tiny{(KL 0.021)} & 43.8 \tiny{(KL 0.047)} & 53.9 \tiny{(KL 0.000)} & 41.7 \tiny{(KL 0.000)} & BIPO-$\chisq$ & 55.5 \tiny{(0.002)} & 471.5 \tiny{(0.001)} & 47.8 \tiny{(0.014)} & 484.2 \tiny{(0.004)} & 48.7 \tiny{(0.017)} & 480.3 \tiny{(0.017)} \\
- &  &  &  &  & BIPO-$\chisq$-RB & 55.8 \tiny{(0.002)} & 479.2 \tiny{(0.002)} & 45.3 \tiny{(0.017)} & 497.0 \tiny{(0.003)} & 44.4 \tiny{(0.020)} & 466.2 \tiny{(0.005)} \\
- &  &  &  &  & BIPO-KL-RB & 55.7 \tiny{(0.001)} & 487.3 \tiny{(0.002)} & 49.5 \tiny{(0.032)} & 485.7 \tiny{(0.003)} & 49.3 \tiny{(0.052)} & 492.2 \tiny{(0.004)} \\
+\textbf{Full \EQUIPO{} (Ours)} & \textbf{-294.5} \scriptsize{[-319.6, -271.1]} & -192.7 \scriptsize{[-262.4, -171.9]} & 24.83 \scriptsize{[14.08, 43.30]} \\
+Swap $D_B \to$ KL & -282.3 \scriptsize{[-303.2, -263.4]} & -223.1 \scriptsize{[-279.9, -194.4]} & 20.38 \scriptsize{[12.12, 32.38]} \\
+Swap $D_B \to H^2$ & -287.8 \scriptsize{[-307.6, -268.9]} & \textbf{-181.6} \scriptsize{[-206.0, -173.6]} & 21.44 \scriptsize{[16.82, 28.40]} \\
+Remove Return-RMS & -697.9 \scriptsize{[-760.6, -626.7]} & -723.4 \scriptsize{[-840.1, -565.3]} & 26.85 \scriptsize{[12.46, 53.05]} \\
+Fix $\tau{=}1.0$ & -374.7 \scriptsize{[-421.9, -329.7]} & -247.5 \scriptsize{[-308.0, -216.9]} & 9.07 \scriptsize{[4.13, 17.00]} \\
+\midrule
+PPO-Clip + Return-RMS & -280.3 \scriptsize{[-298.1, -257.8]} & -247.4 \scriptsize{[-305.6, -214.6]} & \textbf{27.54} \scriptsize{[23.52, 32.86]} \\
 \bottomrule
 \end{tabular}%
 }
-\end{subtable}
-\vspace{0.6em}
-\begin{subtable}{\textwidth}
-\centering
-\caption{Cold start against deceptive potentials ($\beta = 20$), with early and final return IQM $\uparrow$ and the change in $\hat{\eta}$}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccc}
+\end{subtable}\hfill
+\begin{subtable}[t]{0.41\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{\texttt{UWall} ($K{=}16$, 20 seeds) shaping controls.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
 \toprule
-\textbf{Env / Potential} & \textbf{Mode} & \multicolumn{3}{c}{\textbf{PPO-Clip}} & \multicolumn{3}{c}{\textbf{BIPO-$\chisq$-RB (Ours)}} \\
-\cmidrule(lr){3-5} \cmidrule(lr){6-8}
- & & \textbf{Early IQM} & \textbf{Final IQM [95\% CI]} & \textbf{$\hat{\eta}_0 \to \hat{\eta}_{\mathrm{end}}$} & \textbf{Early IQM} & \textbf{Final IQM [95\% CI]} & \textbf{$\hat{\eta}_0 \to \hat{\eta}_{\mathrm{end}}$} \\
+\textbf{Condition} & \PPO-Clip & \EQUIPO{} \\
 \midrule
-MountainCar (Helpful) & Standard PBRS & 0.473 & 1.000 \tiny{[0.993, 1.000]} & 0.00 $\to$ 0.00 & 0.343 & 0.931 \tiny{[0.908, 0.951]} & 0.00 $\to$ 0.00 \\
-MountainCar (Helpful) & APRP & 0.000 & 0.236 \tiny{[0.003, 0.636]} & 0.02 $\to$ 0.00 & 0.000 & 0.166 \tiny{[0.000, 0.453]} & 0.02 $\to$ 0.01 \\
-MountainCar (Helpful) & EB-APRP & 0.629 & 1.000 \tiny{[1.000, 1.000]} & 15.02 $\to$ 0.36 & 0.425 & 1.000 \tiny{[0.993, 1.000]} & 15.02 $\to$ 0.38 \\
-\midrule
-MountainCar (Deceptive) & Standard PBRS & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 0.00 $\to$ 0.00 \\
-MountainCar (Deceptive) & APRP & 0.000 & 0.200 \tiny{[0.000, 0.602]} & -0.07 $\to$ 0.00 & 0.000 & 0.274 \tiny{[0.035, 0.570]} & -0.07 $\to$ -0.03 \\
-MountainCar (Deceptive) & EB-APRP & 0.000 & 0.013 \tiny{[0.000, 0.054]} & 8.54 $\to$ 4.68 & 0.000 & 0.000 \tiny{[0.000, 0.000]} & 8.54 $\to$ 5.68 \\
-\midrule
-UWall (Helpful) & Standard PBRS & 0.679 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 & 0.602 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
-UWall (Helpful) & APRP & 0.734 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 & 0.656 & 1.000 \tiny{[1.000, 1.000]} & 0.12 $\to$ -0.00 \\
-UWall (Helpful) & EB-APRP & 0.779 & 1.000 \tiny{[1.000, 1.000]} & 0.42 $\to$ 1.24 & 0.707 & 1.000 \tiny{[0.999, 1.000]} & 0.42 $\to$ 1.10 \\
-\midrule
-UWall (Deceptive) & Standard PBRS & 0.054 & 0.100 \tiny{[0.000, 0.500]} & 0.00 $\to$ 0.00 & 0.288 & 1.000 \tiny{[1.000, 1.000]} & 0.00 $\to$ 0.00 \\
-UWall (Deceptive) & APRP & 0.710 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ -0.00 & 0.631 & 1.000 \tiny{[1.000, 1.000]} & 0.25 $\to$ 0.00 \\
-UWall (Deceptive) & EB-APRP & 0.061 & 0.000 \tiny{[0.000, 0.100]} & 0.50 $\to$ $5\!\times\!10^5$ & 0.613 & 0.998 \tiny{[0.996, 1.000]} & 0.50 $\to$ 1.48 \\
+No shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.700} \scriptsize{[0.298, 1.000]} \\
+Helpful BFS $\Phi$ & \textbf{0.994} \scriptsize{[0.699, 1.000]} & 0.173 \scriptsize{[0.000, 0.600]} \\
 \bottomrule
 \end{tabular}%
 }

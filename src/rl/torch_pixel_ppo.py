@@ -290,8 +290,8 @@ def compute_gae_and_targets(rew: np.ndarray, val: np.ndarray, v_last: np.ndarray
 
 
 @torch.no_grad()
-def nn_diff_scale_torch(obs_flat: torch.Tensor, adv_flat: torch.Tensor):
-    """State-paired NN-Diff scale in PyTorch, masking exact-duplicate observations."""
+def nn_diff_scale_torch(obs_flat: torch.Tensor, adv_flat: torch.Tensor, traj_ids: torch.Tensor | None = None):
+    """Cross-trajectory state-paired NN-Diff scale in PyTorch, masking exact-duplicate observations."""
     B = obs_flat.shape[0]
     x = obs_flat.reshape(B, -1).float()
     mean = x.mean(dim=0, keepdim=True)
@@ -300,6 +300,10 @@ def nn_diff_scale_torch(obs_flat: torch.Tensor, adv_flat: torch.Tensor):
     z_sq = (z ** 2).sum(dim=-1)
     dist_sq = z_sq[:, None] + z_sq[None, :] - 2.0 * (z @ z.T)
     dist_sq = torch.where(dist_sq < 1e-8, dist_sq + 1e6, dist_sq)
+    if traj_ids is not None:
+        same_traj = traj_ids[:, None] == traj_ids[None, :]
+        has_other = (~same_traj).any(dim=1, keepdim=True)
+        dist_sq = dist_sq + torch.where(has_other & same_traj, 1e12, 0.0)
     dist_sq = dist_sq + torch.eye(B, device=x.device, dtype=x.dtype) * 1e12
     nn_idx = torch.argmin(dist_sq, dim=1)
     tau_nn = torch.sqrt(0.5 * torch.mean((adv_flat - adv_flat[nn_idx]) ** 2) + 1e-8)
@@ -326,12 +330,13 @@ def policy_objective_torch(
     chi2_div: torch.Tensor | None = None,
     kl_new_old: torch.Tensor | None = None,
     bhat_div: torch.Tensor | None = None,
+    btrpo_beta: float = -1.0,
 ) -> torch.Tensor:
     if loss_type == "ppo_clip":
         return torch.minimum(ratio * adv, torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * adv)
     if loss_type == "spo":
         return ratio * adv - torch.abs(adv) / (2.0 * eps) * (ratio - 1.0) ** 2
-    if loss_type == "kl_ppo":
+    if loss_type in ("kl_ppo", "kl_ppo_adaptive"):
         return ratio * adv - kl_beta * kl_old_new
     if loss_type == "bipo_chi2_rb":
         return ratio * adv - tau / (2.0 * eps) * chi2_div
@@ -342,7 +347,8 @@ def policy_objective_torch(
         return torch.minimum(ratio * adv, (torch.clamp(sr, 1.0 - eps / 2.0, 1.0 + eps / 2.0) ** 2) * adv)
     if loss_type == "btrpo":
         h2 = -torch.expm1(-bhat_div)
-        return ratio * adv - (4.0 / eps) * h2
+        coef = (4.0 / eps) if btrpo_beta <= 0.0 else btrpo_beta
+        return ratio * adv - coef * h2
     if loss_type == "equipo":
         return ratio * adv - (4.0 * tau / eps) * bhat_div
     raise ValueError(f"Unknown loss_type: {loss_type}")
@@ -380,6 +386,7 @@ class TorchPixelConfig:
     dual_lr: float = 0.2
     return_rms_critic: bool = False
     use_gls_bc_aprp: bool = False
+    btrpo_beta: float = -1.0
 
 
 def _run_ppo_update(
@@ -404,7 +411,8 @@ def _run_ppo_update(
             adv_t = (adv_raw_t - adv_raw_t.mean()) / (adv_raw_t.std(unbiased=False) + 1e-8)
             tau_nn_val = 0.0
         elif cfg.adv_norm_mode == "nn_diff":
-            adv_t, tau_nn_t = nn_diff_scale_torch(obs_t, adv_raw_t)
+            traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
+            adv_t, tau_nn_t = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
             tau_nn_val = float(tau_nn_t.item())
         elif cfg.adv_norm_mode == "none":
             adv_t = adv_raw_t - adv_raw_t.mean() if cfg.center_adv else adv_raw_t
@@ -413,7 +421,9 @@ def _run_ppo_update(
             raise ValueError(f"Unknown adv_norm_mode: {cfg.adv_norm_mode}")
 
         if cfg.adaptive_tau and cfg.adaptive_tau_warmstart and u_idx == 0:
-            adv_rms = max(float(torch.sqrt(torch.mean((adv_t - adv_t.mean()) ** 2)).item()), 1e-6)
+            traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
+            _, tau_nn_w = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
+            adv_rms = max(float(tau_nn_w.item()), 1e-6)
             log_tau_curr = math.log(cfg.tau * adv_rms)
         else:
             log_tau_curr = log_tau
@@ -452,7 +462,7 @@ def _run_ppo_update(
                 break
 
             obj = policy_objective_torch(
-                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, cfg.kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div
+                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, cfg.kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta
             )
             ent = -torch.sum(torch.exp(lp_all) * lp_all, dim=-1)
             vf_loss = 0.5 * torch.mean((val - b_tgt) ** 2)

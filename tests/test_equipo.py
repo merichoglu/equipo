@@ -195,6 +195,65 @@ def test_equipo_trainers_smoke_all_domains():
     assert np.all(np.isfinite(hp["mean_tau"]))
 
 
+def test_iv_aprp_endogenous_unbiasedness():
+    """IV-APRP removes next-state reward endogeneity bias where OLS/GLS are biased."""
+    from src.rl.v2_upgrades import gls_bc_aprp_ols, iv_bc_aprp
+    rng = np.random.default_rng(1)
+    T, N, gam, eta_true, c_true = 16, 2000, 0.97, 2.0, 1.0
+    Vpi = 0.5 / (1.0 - gam)
+    st = rng.integers(0, 2, size=(T + 1, N))
+    rew = st[1:].astype(np.float32)  # reward depends on next state s_{t+1}
+    Vpsi = Vpi - eta_true * st - c_true
+    g_raw = np.zeros((T, N), dtype=np.float32)
+    acc = Vpsi[T].copy()
+    for t in range(T - 1, -1, -1):
+        acc = rew[t] + gam * acc
+        g_raw[t] = acc
+    dones = jnp.zeros((T, N), dtype=jnp.float32)
+    phi = jnp.asarray(st[:-1], jnp.float32)
+    phi_last = jnp.asarray(st[T], jnp.float32)
+    v = jnp.asarray(Vpsi[:-1], jnp.float32)
+    g_raw_j = jnp.asarray(g_raw, jnp.float32)
+    eta_gls, _ = gls_bc_aprp_ols(g_raw_j, v, phi, phi_last, dones, gam, ridge=1e-6)
+    eta_iv, _ = iv_bc_aprp(g_raw_j, v, phi, phi_last, dones, gam, ridge=1e-6)
+    assert abs(float(eta_gls) - eta_true) > 0.25, f"Expected GLS bias, got {float(eta_gls)}"
+    assert abs(float(eta_iv) - eta_true) < 0.08, f"Expected IV unbiased ~2.0, got {float(eta_iv)}"
+
+
+def test_cross_traj_nn_diff_and_shift_invariant_warmstart():
+    """Cross-trajectory NN-Diff is invariant to constant advantage shifts and GAE autocorrelation."""
+    from src.rl.v2_upgrades import nn_diff_scale
+    rng = np.random.default_rng(7)
+    T, N = 64, 16
+    s = np.cumsum(rng.normal(scale=0.01, size=(T, N, 2)), axis=0) + rng.uniform(size=(1, N, 2))
+    xi = rng.normal(size=(T, N))
+    gl = 0.99 * 0.95
+    e = np.zeros((T, N))
+    for t in range(T):
+        for l in range(T - t):
+            e[t] += (gl ** l) * xi[t + l]
+    obs_flat = jnp.asarray(s.reshape(-1, 2), jnp.float32)
+    adv_flat = jnp.asarray(e.reshape(-1), jnp.float32)
+    traj_ids = jnp.broadcast_to(jnp.arange(N)[None, :], (T, N)).reshape(-1)
+    _, tau0 = nn_diff_scale(obs_flat, adv_flat, traj_ids=traj_ids)
+    _, tau_shifted = nn_diff_scale(obs_flat, adv_flat + 123.45, traj_ids=traj_ids)
+    assert abs(float(tau0) - float(tau_shifted)) < 1e-4
+
+
+def test_kl_ppo_adaptive_and_btrpo_beta():
+    """Verify kl_ppo_adaptive, btrpo_beta, iv_aprp, and standard_pbrs_no_trunc run cleanly."""
+    env = UWallGridWorldEnv(num_dummy_actions=12, potential="deceptive_euclidean")
+    for cfg in (
+        V2TrainConfig(env=env, loss_type="kl_ppo_adaptive", num_envs=8, rollout_len=16, num_updates=4),
+        V2TrainConfig(env=env, loss_type="btrpo", btrpo_beta=0.05, mode="standard_pbrs_no_trunc", num_envs=8, rollout_len=16, num_updates=4),
+        V2TrainConfig(env=env, loss_type="equipo", mode="iv_aprp", adv_norm_mode="none", center_adv=True, return_rms_critic=True, adaptive_tau=True, num_envs=8, rollout_len=16, num_updates=4),
+    ):
+        m = train_multi_seed_v2(cfg, [0, 1])
+        assert jnp.all(jnp.isfinite(m["mean_true_episode_return"]))
+        assert jnp.all(jnp.isfinite(m["frac_ratio_clipped"]))
+        assert jnp.all(jnp.isfinite(m["state_offset_ratio"]))
+
+
 if __name__ == "__main__":
     from _minipytest import run_all
     run_all(globals())

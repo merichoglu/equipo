@@ -22,6 +22,7 @@ LOSSES = (
     "bipo_chi2_rb",
     "bipo_kl_rb",
     "kl_ppo",
+    "kl_ppo_adaptive",
     "a2c",
     "bppo",
     "btrpo",
@@ -59,7 +60,7 @@ class TrainConfig:
 
 
 def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_new=None,
-                     chi2_div=None, kl_new_old=None, bhat_div=None):
+                     chi2_div=None, kl_new_old=None, bhat_div=None, btrpo_beta=-1.0):
     """Per-sample objective to MAXIMISE (loss = -mean)."""
     if loss_type == "ppo_clip":
         return jnp.minimum(ratio * adv, jnp.clip(ratio, 1 - eps, 1 + eps) * adv)
@@ -73,7 +74,7 @@ def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_ne
         return ratio * adv - tau / (2 * eps) * chi2_div
     if loss_type == "bipo_kl_rb":    # Rao-Blackwellized: exact KL(pi_theta || pi_old) at the state
         return ratio * adv - tau / eps * kl_new_old
-    if loss_type == "kl_ppo":
+    if loss_type in ("kl_ppo", "kl_ppo_adaptive"):
         return ratio * adv - kl_beta * kl_old_new
     if loss_type == "a2c":
         return ratio * adv
@@ -82,7 +83,8 @@ def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_ne
         return jnp.minimum(ratio * adv, (jnp.clip(sr, 1.0 - eps / 2.0, 1.0 + eps / 2.0) ** 2) * adv)
     if loss_type == "btrpo":
         h2 = -jnp.expm1(-bhat_div)
-        return ratio * adv - (4.0 / eps) * h2
+        coef = (4.0 / eps) if btrpo_beta <= 0.0 else btrpo_beta
+        return ratio * adv - coef * h2
     if loss_type == "equipo":
         return ratio * adv - (4.0 * tau / eps) * bhat_div
     raise ValueError(loss_type)
@@ -92,7 +94,7 @@ def process_advantages(cfg, adv, delta):
     if cfg.adv_norm_mode == "batch_norm":
         return (adv - adv.mean()) / (adv.std() + 1e-8)
     if cfg.adv_norm_mode == "none":
-        return adv
+        return (adv - adv.mean()) if cfg.center_adv else adv
     if cfg.adv_norm_mode == "td_scale":
         a = adv - adv.mean() if cfg.center_adv else adv
         if cfg.scale_mode == "td":

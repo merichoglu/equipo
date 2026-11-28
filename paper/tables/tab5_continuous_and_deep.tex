@@ -1,21 +1,42 @@
 \begin{table*}[t]
-\centering
-\caption{\textbf{Unperturbed continuous-action Gaussian control and deep pixel and Atari benchmarks (IQM with 95\% CI).} Panel (a) reports 16-seed continuous Gaussian control ($307.2$k steps) on \texttt{Pendulum} (shared and separate trunk), \texttt{Reacher2D} (shared), and \texttt{MultiJointSwimmer} ($d_a\in\{2,6,12\}$). Panel (b) reports 16-seed shared-torso ConvNet MinAtar ($204.8$k steps) and 18-action Atari \texttt{ALE/Boxing-v5} ($1.024$M frames, $84{\times}84{\times}4$ Nature-CNN, matched 4 seeds across all 7 methods). The 8-seed IQM is $0.91$ for \PPO-Clip and $1.06$ for \PPO-Clip+KL-Stop.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{\textbf{Unperturbed continuous-action Gaussian control (16 seeds, 307.2k steps) and shared-torso MinAtar ConvNets (16 seeds, 204.8k steps), IQM with 95\% CI.} On shared-trunk \texttt{Pendulum}, \EQUIPO{} reaches $-215.9$. On \texttt{Swimmer} $d_a{=}12$, \EQUIPO{} reaches $19.5$ $[11.6, 31.6]$ with overlapping CIs against \PPO-Clip+KL-Stop ($18.2$) and \BTRPO{} ($16.3$). On MinAtar \texttt{Breakout}, \EQUIPO{} reaches $12.50$ $[9.75, 15.81]$, overlapping KL-PPO ($10.83$).}
 \label{tab:continuous-deep}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Continuous-action diagonal Gaussian control (16 seeds, IQM with 95\% CI).}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccc|ccc}
+\begin{tabular}{lcccccc}
 \toprule
-& \multicolumn{6}{c|}{\textbf{(a) Continuous-Action Gaussian Control (16 seeds)}} & \multicolumn{3}{c}{\textbf{(b) Shared-Torso Pixel / Atari}} \\
-\textbf{Method} & Pend.\ (Sh.) & Pend.\ (Sep.) & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) & Breakout ($K{=}9$) & Asterix ($K{=}15$) & Boxing ($K{=}18$) \\
+\textbf{Method} & Pendulum (Shared) & Pendulum (Sep.) & Reacher2D & Swimmer ($d_a{=}2$) & Swimmer ($d_a{=}6$) & Swimmer ($d_a{=}12$) \\
 \midrule
-PPO-Clip & -595.2 \tiny{[-702.3, -471.3]} & -381.1 \tiny{[-508.3, -324.9]} & -23.1 \tiny{[-24.7, -21.5]} & 31.8 \tiny{[30.1, 32.8]} & 150.6 \tiny{[109.4, 183.7]} & 15.1 \tiny{[7.9, 21.2]} & 9.75 \tiny{[9.28, 10.21]} & 66.20 \tiny{[64.67, 67.90]} & 0.19 \tiny{[-2.80, 4.46]} \\
-PPO-Clip + KL-Stop & -653.9 \tiny{[-745.5, -556.5]} & -259.6 \tiny{[-325.1, -231.6]} & -22.7 \tiny{[-24.1, -20.7]} & 27.0 \tiny{[26.0, 29.4]} & 137.8 \tiny{[110.0, 213.1]} & 18.2 \tiny{[14.2, 22.8]} & 10.43 \tiny{[9.99, 10.92]} & 63.97 \tiny{[61.79, 65.52]} & 0.61 \tiny{[-0.55, 2.27]} \\
-SPO & -1082.4 \tiny{[-1139.2, -1035.0]} & -253.7 \tiny{[-289.1, -231.3]} & -19.9 \tiny{[-20.6, -19.2]} & 34.1 \tiny{[32.5, 35.2]} & 75.4 \tiny{[58.2, 116.8]} & 4.5 \tiny{[2.1, 7.7]} & 8.80 \tiny{[7.94, 9.27]} & 59.67 \tiny{[57.30, 62.74]} & 1.07 \tiny{[0.31, 3.06]} \\
-$\KL$-PPO & -341.0 \tiny{[-550.5, -263.3]} & -242.1 \tiny{[-284.5, -226.7]} & -21.9 \tiny{[-23.2, -21.2]} & 29.5 \tiny{[28.0, 31.0]} & 245.6 \tiny{[159.5, 335.3]} & 15.4 \tiny{[9.6, 27.6]} & 10.83 \tiny{[9.94, 11.71]} & 65.03 \tiny{[62.93, 66.07]} & 1.02 \tiny{[0.36, 2.85]} \\
-BPPO~\citep{trivedi2026overlap} & -564.3 \tiny{[-690.1, -457.6]} & -355.3 \tiny{[-403.5, -309.1]} & -22.4 \tiny{[-23.7, -20.7]} & 31.3 \tiny{[29.5, 33.7]} & 160.4 \tiny{[127.1, 187.9]} & 7.9 \tiny{[5.6, 9.6]} & 10.41 \tiny{[9.62, 11.15]} & 65.69 \tiny{[63.58, 67.65]} & 0.87 \tiny{[-1.95, 2.94]} \\
-BTRPO~\citep{trivedi2026overlap} & -540.5 \tiny{[-654.1, -433.5]} & -230.1 \tiny{[-262.8, -208.7]} & -21.0 \tiny{[-21.7, -20.4]} & 32.5 \tiny{[32.0, 53.1]} & 126.1 \tiny{[102.5, 152.0]} & 16.3 \tiny{[11.2, 23.1]} & 8.43 \tiny{[7.86, 9.54]} & 57.98 \tiny{[55.24, 60.33]} & 1.77 \tiny{[0.84, 3.19]} \\
-\textbf{\EQUIPO{} (Ours)} & \textbf{-191.9} \tiny{[-216.8, -180.5]} & \textbf{-225.1} \tiny{[-266.1, -198.1]} & \textbf{-22.3} \tiny{[-23.7, -20.9]} & \textbf{28.1} \tiny{[26.2, 30.1]} & \textbf{182.1} \tiny{[90.2, 315.6]} & \textbf{19.5} \tiny{[11.6, 31.6]} & \textbf{12.50} \tiny{[9.75, 15.81]} & \textbf{64.66} \tiny{[61.41, 67.05]} & \textbf{0.84} \tiny{[-2.10, 1.08]} \\
+PPO-Clip & -527.9 \scriptsize{[-581.5, -465.6]} & -381.1 \scriptsize{[-508.3, -324.9]} & -23.1 \scriptsize{[-24.7, -21.5]} & 31.8 \scriptsize{[30.1, 32.8]} & 48.3 \scriptsize{[36.9, 74.4]} & 15.1 \scriptsize{[7.9, 21.2]} \\
+PPO-Clip + KL-Stop & -1201.0 \scriptsize{[-1322.6, -1013.9]} & -259.6 \scriptsize{[-325.1, -231.6]} & -22.7 \scriptsize{[-24.1, -20.7]} & 27.0 \scriptsize{[26.0, 29.4]} & 36.8 \scriptsize{[26.6, 50.6]} & 18.2 \scriptsize{[14.2, 22.8]} \\
+SPO & -1050.4 \scriptsize{[-1146.3, -950.0]} & -253.7 \scriptsize{[-289.1, -231.3]} & \textbf{-19.9} \scriptsize{[-20.6, -19.2]} & \textbf{34.1} \scriptsize{[32.5, 35.2]} & 61.2 \scriptsize{[46.2, 87.7]} & 4.5 \scriptsize{[2.1, 7.7]} \\
+KL-PPO & -727.4 \scriptsize{[-755.3, -645.5]} & -242.1 \scriptsize{[-284.5, -226.7]} & -21.9 \scriptsize{[-23.2, -21.2]} & 29.5 \scriptsize{[28.0, 31.0]} & 38.0 \scriptsize{[21.1, 69.9]} & 15.4 \scriptsize{[9.6, 27.6]} \\
+BPPO~\citep{trivedi2026overlap} & -449.3 \scriptsize{[-546.6, -365.2]} & -355.3 \scriptsize{[-403.5, -309.1]} & -22.4 \scriptsize{[-23.7, -20.7]} & 31.3 \scriptsize{[29.5, 33.7]} & 50.2 \scriptsize{[31.7, 88.6]} & 7.9 \scriptsize{[5.6, 9.6]} \\
+BTRPO~\citep{trivedi2026overlap} & -551.4 \scriptsize{[-650.6, -436.9]} & -230.1 \scriptsize{[-262.8, -208.7]} & -21.0 \scriptsize{[-21.7, -20.4]} & 32.5 \scriptsize{[32.0, 53.1]} & \textbf{115.3} \scriptsize{[92.5, 139.7]} & 16.3 \scriptsize{[11.2, 23.1]} \\
+\textbf{\EQUIPO{} (Ours)} & \textbf{-215.9} \scriptsize{[-250.1, -199.9]} & \textbf{-225.1} \scriptsize{[-266.1, -198.1]} & -22.3 \scriptsize{[-23.7, -20.9]} & 28.1 \scriptsize{[26.2, 30.1]} & 34.3 \scriptsize{[26.0, 55.6]} & \textbf{19.5} \scriptsize{[11.6, 31.6]} \\
 \bottomrule
 \end{tabular}%
 }
+\end{subtable}
+\vspace{2pt}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Shared-torso 2D ConvNet MinAtar benchmarks (16 seeds, 204.8k steps, IQM with 95\% CI).}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & Breakout ($K{=}9$) & Asterix ($K{=}15$) \\
+\midrule
+PPO-Clip & 9.75 \scriptsize{[9.28, 10.21]} & \textbf{66.20} \scriptsize{[64.67, 67.90]} \\
+PPO-Clip + KL-Stop & 10.43 \scriptsize{[9.99, 10.92]} & 63.97 \scriptsize{[61.79, 65.52]} \\
+SPO & 8.80 \scriptsize{[7.94, 9.27]} & 59.67 \scriptsize{[57.30, 62.74]} \\
+KL-PPO & 10.83 \scriptsize{[9.94, 11.71]} & 65.03 \scriptsize{[62.93, 66.07]} \\
+BPPO~\citep{trivedi2026overlap} & 10.41 \scriptsize{[9.62, 11.15]} & 65.69 \scriptsize{[63.58, 67.65]} \\
+BTRPO~\citep{trivedi2026overlap} & 8.43 \scriptsize{[7.86, 9.54]} & 57.98 \scriptsize{[55.24, 60.33]} \\
+\textbf{\EQUIPO{} (Ours)} & \textbf{12.50} \scriptsize{[9.75, 15.81]} & 64.66 \scriptsize{[61.41, 67.05]} \\
+\bottomrule
+\end{tabular}
+\end{subtable}
 \end{table*}

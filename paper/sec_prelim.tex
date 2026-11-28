@@ -1,7 +1,7 @@
 \section{Preliminaries}\label{sec:prelim}
 
 \paragraph{MDP and GAE.}
-We consider a discounted MDP $(\mathcal{S},\mathcal{A},P,r,\gamma,\rho_0)$ with $K=|\mathcal{A}|$ actions. For a policy $\pi$, $V^\pi$, $Q^\pi$ are the value functions and $A^\pi=Q^\pi-V^\pi$ is the advantage, with $\E_{a\sim\pi}[A^\pi(s,a)]=0$. With a critic $V_\psi$, the TD residual is $\delta_t=r_t+\gamma V_\psi(s_{t+1})-V_\psi(s_t)$ and \textsc{GAE}~\citep{schulman2016gae} is
+We consider a discounted MDP $(\mathcal{S},\mathcal{A},P,R,\gamma,\rho_0)$ with $K=|\mathcal{A}|$ actions and per-step reward $R_t$. For a policy $\pi$, $V^\pi$, $Q^\pi$ are the value functions and $A^\pi=Q^\pi-V^\pi$ is the advantage, with $\E_{a\sim\pi}[A^\pi(s,a)]=0$. With a critic $V_\psi$, the TD residual is $\delta_t=R_t+\gamma V_\psi(s_{t+1})-V_\psi(s_t)$ and \textsc{GAE}~\citep{schulman2016gae} is
 \begin{equation}\label{eq:gae_def}
 A_t^{\mathrm{GAE}(\gamma,\lambda)}(V_\psi)=\sum_{l\ge0}(\gamma\lambda)^l\,\delta_{t+l}(V_\psi),
 \end{equation}
@@ -10,9 +10,12 @@ truncated at the rollout end with bootstrap $V_\psi(s_{t+H})$ in practice.
 \paragraph{Potential-based shaping.}
 For a bounded potential $\Phi$ with $\Phi(s_{\mathrm{term}})=0$ and coefficient $\beta$, PBRS~\citep{ng1999policy} uses
 \begin{equation}\label{eq:pbrs_def}
-\tilde{r}_t=r_t+\beta\bigl(\gamma\Phi(s_{t+1})-\Phi(s_t)\bigr).
+\tilde{R}_t=R_t+\beta\bigl(\gamma\Phi(s_{t+1})-\Phi(s_t)\bigr).
 \end{equation}
 Telescoping gives $\tilde{V}^\pi=V^\pi-\beta\Phi$ and $\tilde{Q}^\pi=Q^\pi-\beta\Phi$, so the \emph{true} advantage is unchanged.
+
+\paragraph{Symmetry transformations.}
+We study policy-preserving transformations $\mathcal{G}$ consisting of per-state baseline shifts $\hat{A}(s,a)\mapsto\hat{A}(s,a)+\Delta b(s)$ and positive reward scaling $R_t\mapsto c R_t$ ($c>0$). On product-factorized Gaussian policies $\pi(a|s)=\prod_{j=1}^{d_a}\pi_j(a_j|s)$, we also preserve per-coordinate divergence budgets across action dimensions $d_a$.
 
 \paragraph{Proximal surrogates.}
 Let $r_a=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$. A per-sample surrogate $\psi(r_a,\hat{A}_a,\tau)$ defines the per-state objective $\mathcal{L}_s(\pi;\hat{A})=\E_{a\sim\pi_{\mathrm{old}}}[\psi(r_a,\hat{A}_a,\tau)]$ on the simplex $\Delta(\mathcal{A})$. We study two surrogates.

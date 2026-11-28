@@ -1,18 +1,17 @@
 \begin{table*}[t]
-\centering\small
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
 \caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}
 \label{tab:app-hparams}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} / \BIPO{} Parameters} \\
+\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} Default Parameters} \\
 \midrule
-Matched Rollout \& Bandit ($K\le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (or $16 \times 1$, 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
-Discretized Control (\texttt{Pendulum}, \texttt{CartPole}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 20 seeds) & $4 / 4$ (Lagged uses $E_V{=}1$) & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, Return-RMS, $\rho{=}10^{-6}$ \\
-\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, \textsc{GLS-BC-APRP}, $\rho{=}10^{-6}$ \\
-Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ ($307.2$k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}d_a$, Return-RMS \\
-MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ ($204.8$k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
-Atari \texttt{ALE/Boxing-v5} ($K{=}18$) & Shared Nature-CNN ($84{\times}84{\times}4$) & $16 \times 64$ ($1.024$M frames, 4--8 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{kl}_{\mathrm{stop}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
+Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
+Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 updates, 20 seeds) & $4 / 4$ (Lagged uses $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, Return-RMS, $\rho{=}10^{-6}$ \\
+\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, GLS-BC-APRP, $\rho{=}10^{-6}$ \\
+Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (307.2k steps, 16 seeds) & $4/4$ ($10/10$ on Pendulum) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}d_a$, Return-RMS \\
+MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (204.8k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
 \bottomrule
 \end{tabular}%
 }

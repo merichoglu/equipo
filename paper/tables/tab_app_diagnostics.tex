@@ -1,38 +1,73 @@
 \begin{table*}[t]
-\centering\small
-\caption{\textbf{Same-iterate Theorem~4 covariance identity, \textsc{GLS-BC-APRP} RMSE across horizons, and Gaussian divergence scaling.} Panel (a) verifies Theorem~4 at identical iterates across noisy lagged and aligned low-noise regimes. Panel (b) compares $\hat{\eta}$ RMSE ($\Phi\ne 0$). Panel (c) compares Gaussian $\chisq$ blowup and $H^2$ gradient decay against $D_B$.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{\textbf{Exact Lemma 2 covariance/SNR verification, Proposition 4 endogenous \textsc{IV-APRP} check, and natural \PPO-Clip failure diagnostics.} In subtable (a), $\mathrm{SNR}_{\mathrm{RB}}/\mathrm{SNR}_{\mathrm{sample}} = \operatorname{Tr}\Cov(\hat{g}_{\mathrm{sample}})/\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ holds to machine precision ($<2\times 10^{-15}$). In subtable (b), \textsc{IV-APRP} recovers $\eta^*{=}2.0$ without endogeneity bias. Subtable (c) measures natural state offsets and clip rates in unperturbed \PPO-Clip runs.}
 \label{tab:app-diagnostics}
-\begin{subtable}{\textwidth}
-\centering
-\caption{Same-iterate Theorem~4 regimes (left) and \textsc{GLS-BC-APRP} $\hat{\eta}$ RMSE across $T$ (right)}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccc|lccc}
+\begin{subtable}[t]{0.55\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Same-iterate Lemma 2 Regime 1 vs.\ Regime 2.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
 \toprule
-\textbf{Regime} & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{sample}})$ & $\mathrm{Tr}\,\Cov(\hat{g}_{\mathrm{RB}})$ & $\mathrm{Tr}\,\Cov(W_a)$ & $\mathrm{SNR}_{\mathrm{sample}}$ & $\mathrm{SNR}_{\mathrm{RB}}$ & \textbf{Horizon $T$} & Basic \APRP & OLS \textsc{BC-APRP} & \textbf{\textsc{GLS-BC-APRP}} \\
+$K$ / Regime & $\operatorname{Tr}\Cov(\hat{g}_s)$ & $\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ & Ratio & $\mathrm{SNR}_s$ & $\mathrm{SNR}_{\mathrm{RB}}$ \\
 \midrule
-Regime 1 (Lagged, $\Delta b{=}3, \sigma{=}1$) & 36.663 & 7.441 & 166.597 & 0.11 & 0.49 & $T=4$ & 0.2763 & 0.0075 & \textbf{0.0067} \\
-Regime 2 (Aligned, $\Delta b{=}0, \sigma{=}0.05$) & 1.005 & 0.140 & 2.892 & 0.26 & 0.02 & $T=8$ & 0.1997 & 0.0070 & \textbf{0.0056} \\
- & & & & &  & $T=16$ & 0.1414 & 0.0065 & \textbf{0.0052} \\
- & & & & &  & $T=32$ & 0.0974 & 0.0066 & \textbf{0.0043} \\
- & & & & &  & $T=64$ & 0.0610 & 0.0063 & \textbf{0.0043} \\
+4 R1 (Shifted) & 24.251 & 10.262 & 2.363$\times$ & 0.0021 & 0.0050 \\
+4 R2 (Aligned) & 0.026 & 0.293 & 0.087$\times$ & 0.0050 & 0.0004 \\
+16 R1 (Shifted) & 180.282 & 20.341 & 8.863$\times$ & 0.0009 & 0.0076 \\
+16 R2 (Aligned) & 0.048 & 0.808 & 0.059$\times$ & 0.0020 & 0.0001 \\
+64 R1 (Shifted) & 771.180 & 26.916 & 28.652$\times$ & 0.0003 & 0.0089 \\
+64 R2 (Aligned) & 0.059 & 1.101 & 0.053$\times$ & 0.0004 & 0.0000 \\
+128 R1 (Shifted) & 716.265 & 22.884 & 31.300$\times$ & 0.0002 & 0.0047 \\
+128 R2 (Aligned) & 0.057 & 1.052 & 0.054$\times$ & 0.0002 & 0.0000 \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}\hfill
+\begin{subtable}[t]{0.43\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Prop.\ 4 endogenous MDP ($\eta^*{=}2.0$).}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+$T$ & Basic APRP & OLS BC & GLS BC & \textbf{IV-APRP} \\
+\midrule
+1 & 2.027 & 1.499 & 1.499 & \textbf{1.972} \\
+4 & 2.021 & 1.534 & 1.520 & \textbf{2.016} \\
+16 & 2.001 & 1.600 & 1.551 & \textbf{2.003} \\
+64 & 2.000 & 1.787 & 1.641 & \textbf{1.995} \\
 \bottomrule
 \end{tabular}%
 }
 \end{subtable}
-\vspace{0.4em}
-\begin{subtable}{\textwidth}
-\centering
-\caption{Diagonal Gaussian divergence behavior across action dimension $d_a$}
-\resizebox{0.85\textwidth}{!}{%
-\begin{tabular}{cccccc}
+\vspace{2pt}
+\begin{subtable}[t]{0.50\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Gaussian $\chisq$ blowup vs.\ $D_B$ and $H^2$.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Action Dim.\ $d_a$} & $\chisq$ (Moderate) & $\chisq$ ($\sigma_1^2{\ge}2\sigma_0^2$) & $D_B$ (Moderate) & $D_B$ Grad Norm & $H^2$ / $D_B$ Grad Ratio \\
+$d_a$ & $\chisq$ (Mod.) & $\chisq$ ($\sigma_1^2{\ge}2\sigma_0^2$) & $D_B$ (Mod.) & $H^2/D_B$ Grad \\
 \midrule
-$d_a=1$ & 0.23 & $+\infty$ & 0.0152 & 0.0638 & 0.985 \\
-$d_a=2$ & 0.50 & $+\infty$ & 0.0304 & 0.0903 & 0.970 \\
-$d_a=6$ & 2.39 & $+\infty$ & 0.0911 & 0.1564 & 0.913 \\
-$d_a=12$ & 10.53 & $+\infty$ & 0.1821 & 0.2211 & 0.833 \\
-$d_a=24$ & 131.84 & $+\infty$ & 0.3643 & 0.3127 & 0.695 \\
+1 & 0.23 & $+\infty$ & 0.0152 & 0.985 \\
+2 & 0.50 & $+\infty$ & 0.0304 & 0.970 \\
+6 & 2.39 & $+\infty$ & 0.0911 & 0.913 \\
+12 & 10.53 & $+\infty$ & 0.1821 & 0.833 \\
+24 & 131.84 & $+\infty$ & 0.3643 & 0.695 \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}\hfill
+\begin{subtable}[t]{0.48\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Natural \PPO-Clip offsets \& clip rates ($\Delta b{=}0$).}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Task / Method} & Offset Ratio & Mean Clip & Peak Clip \\
+\midrule
+Pendulum K=41 (PPO) & 1.52 & 23.7\% (26.0\% KL) & 68.1\% \\
+Cont. Pendulum (PPO) & 1.18 & 29.5\% (22.7\% KL) & 91.7\% \\
+Swimmer da=6 (PPO) & 0.68 & 58.9\% (34.0\% KL) & 90.4\% \\
+Swimmer da=12 (PPO) & 0.52 & 65.3\% (37.4\% KL) & 88.1\% \\
 \bottomrule
 \end{tabular}%
 }

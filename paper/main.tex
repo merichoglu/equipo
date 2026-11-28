@@ -1,5 +1,6 @@
 \documentclass[10pt,twocolumn]{article}
 \input{preamble}
+\input{tables/generated_numbers}
 
 \title{Broken Symmetries in Proximal Policy Optimization\\and Equivariant Proximal Optimization}
 \author{Anonymous Authors}
@@ -9,10 +10,9 @@
 \maketitle
 
 \begin{abstract}
-Policy-gradient methods rely on four policy-preserving symmetries of a Markov decision process, namely additive baseline shifts, positive reward scaling, action-dimension scaling, and potential-based reward shaping (PBRS). Modern actor-critic pipelines break these symmetries through advantage-coupled proximal surrogates, batch advantage normalization, uncalibrated trust regions, and $\lambda < 1$ generalized advantage estimation (\textsc{GAE}).
-First, we prove that surrogates coupling the trust-region penalty to the advantage estimate, including \PPO-Clip, \SPO, and \BPPO, fail invariance under per-state baseline shifts $\Delta b(s)$. We solve the exact simplex optima across three failure regimes, characterize finite-epoch softmax drift, and derive an exact PBRS--GAE decomposition showing that $\lambda < 1$ leaks future potentials under imperfect critics.
-Next, we prove for continuous surrogates with $K \ge 3$ actions that simplex baseline invariance holds if and only if the trust-region penalty is additively decoupled from the advantage. Decoupling allows closed-form penalty evaluation from the logits. This removes the penalty sampling covariance $\Cov(W_a)$ and cuts gradient variance by $14.7\times$ to $278\times$ in shifted or noisy settings. We also characterize aligned low-noise regimes where cross-covariance favors sampled penalties.
-Synthesizing these diagnosis results yields \EQUIPO{} (Equivariant Proximal Optimization), a single default algorithm across discrete, continuous, shaped, and pixel domains. \EQUIPO{} pairs a coordinate-additive log-overlap Bhattacharyya penalty $\frac{4}{\epsilon}D_B$, a $d_{\mathrm{eff}}$-calibrated dual temperature with running Return-RMS critic scaling, and Gauss-Markov \textsc{GLS-BC-APRP}.
+Proximal actor-critic methods break four policy-preserving Markov decision process symmetries through advantage-coupled surrogates, batch advantage whitening, uncalibrated trust regions, and generalized advantage estimation (GAE) with $\lambda < 1$. We solve the exact simplex optima of Proximal Policy Optimization (\PPO-Clip), Simple Policy Optimization (\SPO), and Bhattacharyya PPO (\BPPO) under state baseline shifts, characterize finite-epoch softmax drift, and isolate GAE potential leakage under imperfect critics.
+For continuous surrogates with $K \ge 3$ actions, we prove simplex baseline invariance holds if and only if the trust-region penalty is additively decoupled from the advantage estimate. Decoupling permits analytical Rao-Blackwellized (\textsc{RB}) penalty evaluation from policy logits, cutting shifted noisy gradient variance by $\RbRatioKFour\times$ to $\RbRatioKOneTwoEight\times$ across $K\in\{4..128\}$ while isolating aligned low-noise steps where sampled penalties have lower trace covariance.
+Combining these results gives Equivariant Proximal Optimization (\EQUIPO), which pairs an unbounded coordinate-additive Bhattacharyya log-overlap penalty with dimension-calibrated dual temperature scaling, running Return-RMS critic normalization, and Advantage-Projected Reward Potential (\APRP) residual projection. Across matched-rollout bandits, discretized and continuous Gaussian control, and shared-torso MinAtar ConvNets, \EQUIPO{} maintains $\CosEquipoPosFive$ shift alignment and holds $\LagPendEq$ against $\LagPendPpo$ on lagged $K{=}81$ Pendulum. It stays invariant across $10{,}000\times$ reward rescaling ($\ScaleEqTriple$) and reaches $\UwallEqOneZero$ against $\UwallBtrpoOneZero$ on 40-seed $\lambda{=}1$ deceptive shaping traps.
 \end{abstract}
 
 \input{sec_intro}
