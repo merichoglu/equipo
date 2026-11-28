@@ -14,7 +14,19 @@ from .aprp import compute_advantages
 from .envs import EnvParams, auto_step
 from .networks import Actor, Critic
 
-LOSSES = ("ppo_clip", "spo", "bipo_chi2", "bipo_kl", "bipo_chi2_rb", "bipo_kl_rb", "kl_ppo", "a2c")
+LOSSES = (
+    "ppo_clip",
+    "spo",
+    "bipo_chi2",
+    "bipo_kl",
+    "bipo_chi2_rb",
+    "bipo_kl_rb",
+    "kl_ppo",
+    "a2c",
+    "bppo",
+    "btrpo",
+    "equipo",
+)
 
 
 @dataclass(frozen=True)
@@ -47,7 +59,7 @@ class TrainConfig:
 
 
 def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_new=None,
-                     chi2_div=None, kl_new_old=None):
+                     chi2_div=None, kl_new_old=None, bhat_div=None):
     """Per-sample objective to MAXIMISE (loss = -mean)."""
     if loss_type == "ppo_clip":
         return jnp.minimum(ratio * adv, jnp.clip(ratio, 1 - eps, 1 + eps) * adv)
@@ -65,6 +77,14 @@ def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_ne
         return ratio * adv - kl_beta * kl_old_new
     if loss_type == "a2c":
         return ratio * adv
+    if loss_type == "bppo":
+        sr = jnp.sqrt(jnp.maximum(ratio, 0.0))
+        return jnp.minimum(ratio * adv, (jnp.clip(sr, 1.0 - eps / 2.0, 1.0 + eps / 2.0) ** 2) * adv)
+    if loss_type == "btrpo":
+        h2 = -jnp.expm1(-bhat_div)
+        return ratio * adv - (4.0 / eps) * h2
+    if loss_type == "equipo":
+        return ratio * adv - (4.0 * tau / eps) * bhat_div
     raise ValueError(loss_type)
 
 
@@ -116,7 +136,8 @@ def make_train_fn(cfg: TrainConfig):
         kl_on = _kl(old_logp_all, logp_all)
         chi2_div = jnp.sum(pi_old * (all_ratios - 1.0) ** 2, axis=-1)
         kl_no = _kl(logp_all, old_logp_all)
-        obj = policy_objective(cfg.loss_type, ratio, b["adv"], eps, cfg.tau, cfg.kl_beta, kl_on, chi2_div, kl_no)
+        bhat_div = jnp.maximum(-jax.scipy.special.logsumexp(0.5 * old_logp_all + 0.5 * logp_all, axis=-1), 0.0)
+        obj = policy_objective(cfg.loss_type, ratio, b["adv"], eps, cfg.tau, cfg.kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div)
         ent = -jnp.sum(jnp.exp(logp_all) * logp_all, -1)
         return -(obj.mean() + cfg.ent_coef * ent.mean())
 
