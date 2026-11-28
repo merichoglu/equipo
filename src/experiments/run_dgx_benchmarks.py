@@ -618,9 +618,15 @@ def summarize(smoke: bool, workers: int):
         if not path.exists():
             missing.append((tier, suite, env_id, method, seed))
             continue
-        d = json.loads(path.read_text())
+        try:
+            d = json.loads(path.read_text())
+            file_config = d["config"]
+        except (json.JSONDecodeError, KeyError):
+            # Listed so the user can delete it. run_task refuses to overwrite it on its own.
+            bad.append(f"{path} (unreadable)")
+            continue
         expected = json.loads(json.dumps(task_config(suite, env_id, method, smoke)))
-        if d["config"] != expected:
+        if file_config != expected:
             bad.append(str(path))
             continue
         results[(suite, env_id, method, seed)] = d["result"]
@@ -642,15 +648,20 @@ def summarize(smoke: bool, workers: int):
         methods_by_env[(suite, env_id)][method].add(seed)
     rows = []
     for (suite, env_id), by_method in methods_by_env.items():
-        matched = sorted(set.intersection(*by_method.values()))
-        counts = {m: len(s) for m, s in by_method.items()}
-        note = "" if len(set(counts.values())) == 1 else f" (unequal: {counts})"
-        print(f"{suite:8s} {env_id:18s} matched seeds: {len(matched)}{note}")
-        for method in by_method:
-            finals = [results[(suite, env_id, method, s)]["final_return"] for s in matched]
-            aucs = [results[(suite, env_id, method, s)]["auc_return"] for s in matched]
-            rows.append(dict(suite=suite, env=env_id, method=method, seeds=matched,
-                             final_return=iqm_ci(finals), auc_return=iqm_ci(aucs)))
+        # Every method on the env, plus, for MuJoCo, the tier C subset that also has seeds 10-19.
+        groups = [("all_methods", list(by_method))]
+        if suite == "mujoco" and not smoke:
+            groups.append(("tier_c_methods", CONT_TIER_C_METHODS))
+        for group_name, group in groups:
+            matched = sorted(set.intersection(*[by_method[m] for m in group]))
+            counts = {m: len(by_method[m]) for m in group}
+            note = "" if len(set(counts.values())) == 1 else f" (unequal: {counts})"
+            print(f"{suite:8s} {env_id:18s} {group_name:15s} matched seeds: {len(matched)}{note}")
+            for method in group:
+                finals = [results[(suite, env_id, method, s)]["final_return"] for s in matched]
+                aucs = [results[(suite, env_id, method, s)]["auc_return"] for s in matched]
+                rows.append(dict(suite=suite, env=env_id, method=method, method_set=group_name, seeds=matched,
+                                 final_return=iqm_ci(finals), auc_return=iqm_ci(aucs)))
     out_root = ROOT / "results" / ("dgx_smoke" if smoke else "dgx_final")
     write_json_atomic(out_root / "summary.json", dict(rows=rows, missing=[list(t) for t in missing], config_mismatch=bad))
     print(f"wrote {out_root / 'summary.json'}")

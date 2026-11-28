@@ -30,9 +30,14 @@ exec > >(tee -a "$LOG_FILE") 2>&1
 
 # Two runners would write the same seed files at once, so only one may run.
 LOCK_FILE="logs/run.lock"
-if [[ -f "$LOCK_FILE" ]] && kill -0 "$(cat "$LOCK_FILE")" 2>/dev/null; then
-  echo "Another runner (pid $(cat "$LOCK_FILE")) is still active. Stop it first."
-  exit 1
+# After a reboot the stored pid can belong to an unrelated process, so the lock only counts
+# when that pid is another copy of this script.
+if [[ -f "$LOCK_FILE" ]]; then
+  OLD_PID="$(cat "$LOCK_FILE")"
+  if [[ "$OLD_PID" != "$$" ]] && ps -p "$OLD_PID" -o args= 2>/dev/null | grep -q run_dgx_all.sh; then
+    echo "Another runner (pid $OLD_PID) is still active. Stop it first."
+    exit 1
+  fi
 fi
 echo $$ > "$LOCK_FILE"
 

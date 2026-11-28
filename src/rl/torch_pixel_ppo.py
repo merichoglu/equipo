@@ -339,7 +339,9 @@ def compute_gae_and_targets(rew: np.ndarray, val: np.ndarray, v_last: np.ndarray
 def nn_diff_scale_torch(obs_flat: torch.Tensor, adv_flat: torch.Tensor, traj_ids: torch.Tensor | None = None):
     """Cross-trajectory state-paired NN-Diff scale in PyTorch, masking exact-duplicate observations."""
     B = obs_flat.shape[0]
-    x = obs_flat.reshape(B, -1).float()
+    # float64: in float32, z_sq[i] + z_sq[j] - 2 z_i.z_j leaves exact duplicates at about 1e-3 to 0.2
+    # instead of 0, so the 1e-8 duplicate mask below would miss most of them.
+    x = obs_flat.reshape(B, -1).double()
     mean = x.mean(dim=0, keepdim=True)
     std = x.std(dim=0, unbiased=False, keepdim=True)
     z = (x - mean) / (std + 1e-6)
