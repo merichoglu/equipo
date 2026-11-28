@@ -432,9 +432,12 @@ def write_tab4(sa: dict, seq: dict, d0: dict, v4: dict):
         ("5. + BC-APRP", mod[("Pendulum_K41_lag", "7b_bipo_chi2_rb_adaptive_bcaprp")], mod[("UWall_K16_deceptive_b10", "7b_bipo_chi2_rb_adaptive_bcaprp")], mod[("Acrobot_height_bm10", "7b_bipo_chi2_rb_adaptive_bcaprp")]),
         (r"\textbf{6. \EQUIPO{} (Ours)}", dc_e[(41, "lag_bias", "equipo")], uw20["equipo"], ac20["equipo"]),
     ]
+    # Bold the step with the highest IQM in each column.
+    best_p = max(row[1]["iqm"] for row in mod_rows)
+    best_u = max(row[2]["iqm"] for row in mod_rows)
+    best_a = max(row[3]["iqm"] for row in mod_rows)
     for lbl, p, u, a in mod_rows:
-        is_eq = lbl.startswith(r"\textbf")
-        lines.append(f"{lbl} & {fmt_d(p, 0, bold=is_eq)} & {fmt_d(u, 3, bold=is_eq)} & {fmt_d(a, 1, bold=is_eq)} \\\\")
+        lines.append(f"{lbl} & {fmt_d(p, 0, bold=(p['iqm'] == best_p))} & {fmt_d(u, 3, bold=(u['iqm'] == best_u))} & {fmt_d(a, 1, bold=(a['iqm'] == best_a))} \\\\")
 
     lines.extend([
         r"\bottomrule",
