@@ -48,9 +48,11 @@ class V2TrainConfig:
     center_adv: bool = True
     scale_mode: str = "td"
     state_bias_scale: float = 0.0
+    state_bias_before_norm: bool = True
     # V2-specific options
     reward_scale: float = 1.0
     reward_offset: float = 0.0
+    return_rms_critic: bool = False
     critic_phi_scale: str = "beta"   # "beta" (shaping_coef * phi) | "unit" (phi) for critic_feat_phi
     critic_skip_w0: float = 1.0      # initial w for critic_skip_phi (0.0 or 1.0)
     # Adaptive-tau dual (Lagrange multiplier) targeting a fixed divergence
@@ -77,6 +79,7 @@ def nn_diff_scale(obs_flat: jnp.ndarray, adv_flat: jnp.ndarray):
     z = (obs_flat - mean) / (std + 1e-6)
     z_sq = jnp.sum(z ** 2, axis=-1)
     dist_sq = z_sq[:, None] + z_sq[None, :] - 2.0 * (z @ z.T)
+    dist_sq = jnp.where(dist_sq < 1e-8, dist_sq + 1e6, dist_sq)
     dist_sq = dist_sq + jnp.eye(b, dtype=obs_flat.dtype) * 1e12
     nn_idx = jnp.argmin(dist_sq, axis=1)
     tau_nn = jnp.sqrt(0.5 * jnp.mean((adv_flat - adv_flat[nn_idx]) ** 2) + 1e-8)
@@ -134,6 +137,44 @@ def bc_aprp_ols(
     return eta, c
 
 
+def discrete_bhattacharyya(old_logp_all: jnp.ndarray, logp_all: jnp.ndarray) -> jnp.ndarray:
+    """Exact discrete Bhattacharyya divergence D_B = -logsumexp(0.5*log pi_old + 0.5*log pi_new)."""
+    return jnp.maximum(-jax.scipy.special.logsumexp(0.5 * old_logp_all + 0.5 * logp_all, axis=-1), 0.0)
+
+
+def gls_bc_aprp_ols(
+    g_raw: jnp.ndarray,
+    v: jnp.ndarray,
+    phi: jnp.ndarray,
+    phi_last: jnp.ndarray,
+    dones: jnp.ndarray,
+    gamma: float,
+    ridge: float = RIDGE,
+):
+    """GLS Boundary-Corrected APRP 2x2 weighted ridge regression.
+
+    Uses GLS weights w_t = 1 / max(1 - tau_t, 1 - gamma) (normalized to sum to 1),
+    with ridge penalty only on eta.
+    """
+    tau_boot = compute_tau_boot(dones, gamma)
+    y = (g_raw - v).reshape(-1)
+    x0 = (1.0 - tau_boot).reshape(-1)
+    x1 = (phi - tau_boot * phi_last[None, :]).reshape(-1)
+    w_raw = 1.0 / jnp.maximum(x0, 1.0 - gamma)
+    w = w_raw / jnp.sum(w_raw)
+
+    a00 = jnp.sum(w * x0 * x0) + 1e-8
+    a01 = jnp.sum(w * x0 * x1)
+    a11 = jnp.sum(w * x1 * x1) + ridge
+    b0 = jnp.sum(w * x0 * y)
+    b1 = jnp.sum(w * x1 * y)
+
+    det = a00 * a11 - a01 * a01
+    c = (a11 * b0 - a01 * b1) / det
+    eta = (-a01 * b0 + a00 * b1) / det
+    return eta, c
+
+
 def compute_advantages_v2(
     mode: str,
     true_r: jnp.ndarray,
@@ -168,9 +209,12 @@ def compute_advantages_v2(
         adv, delta = gae(true_r, veff, veff_last, dones, gamma, lam)
         return dict(adv=adv, delta=delta, critic_target=target, eta=eta)
 
-    if mode == "bc_aprp":
+    if mode in ("bc_aprp", "gls_bc_aprp"):
         target = mc_returns(true_r, dones, v_last, gamma)
-        eta, c = bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
+        if mode == "gls_bc_aprp":
+            eta, c = gls_bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
+        else:
+            eta, c = bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
         veff = v + eta * phi + c
         veff_last = v_last + eta * phi_last + c
         adv, delta = gae(true_r, veff, veff_last, dones, gamma, lam)
@@ -237,12 +281,15 @@ def make_train_fn_v2(cfg: V2TrainConfig):
         col = (cfg.shaping_coef * phi) if cfg.critic_phi_scale == "beta" else phi
         return jnp.concatenate([obs, col[..., None]], axis=-1)
 
-    def _eval_critic(cp, obs, phi):
+    def _eval_critic_raw(cp, obs, phi):
         if cfg.mode == "critic_feat_phi":
             return critic.apply(cp, _critic_obs_feat(obs, phi))
         if cfg.mode == "critic_skip_phi":
             return critic.apply(cp["net"], obs) + cp["w"] * (cfg.shaping_coef * phi)
         return critic.apply(cp, obs)
+
+    def _eval_critic(cp, obs, phi, sigma_ret=1.0):
+        return _eval_critic_raw(cp, obs, phi) * sigma_ret
 
     def actor_loss(p, b):
         logp_all = jax.nn.log_softmax(actor.apply(p, b["obs"]))
@@ -254,15 +301,16 @@ def make_train_fn_v2(cfg: V2TrainConfig):
         kl_on = _kl(old_logp_all, logp_all)
         chi2_div = jnp.sum(pi_old * (all_ratios - 1.0) ** 2, axis=-1)
         kl_no = _kl(logp_all, old_logp_all)
+        bhat_div = discrete_bhattacharyya(old_logp_all, logp_all)
         adv_in = b["adv"] / b["tau"] if cfg.adaptive_tau else b["adv"]
         tau_in = jnp.ones_like(b["tau"]) if cfg.adaptive_tau else b["tau"]
-        obj = policy_objective(cfg.loss_type, ratio, adv_in, eps, tau_in, cfg.kl_beta, kl_on, chi2_div, kl_no)
+        obj = policy_objective(cfg.loss_type, ratio, adv_in, eps, tau_in, cfg.kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div)
         ent = -jnp.sum(jnp.exp(logp_all) * logp_all, -1)
         return -(obj.mean() + cfg.ent_coef * ent.mean())
 
     def critic_loss(cp, b):
         l2 = sum(jnp.sum(x ** 2) for x in jax.tree.leaves(cp))
-        pred = _eval_critic(cp, b["obs"], b["phi"])
+        pred = _eval_critic_raw(cp, b["obs"], b["phi"])
         return jnp.mean((pred - b["tgt"]) ** 2) + cfg.critic_l2_reg * l2
 
     def run_epochs(key, p, opt, tx, loss_fn, data, epochs, check_kl: bool = False):
@@ -303,10 +351,10 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             cp = {"net": critic.init(kc, dummy_a), "w": jnp.float32(cfg.critic_skip_w0)}
         else:
             cp = critic.init(kc, dummy_a)
-        carry0 = (ap, cp, a_tx.init(ap), c_tx.init(cp), obs0, st0, key, jnp.float32(0.0), jnp.log(jnp.float32(cfg.tau)), jnp.int32(0))
+        carry0 = (ap, cp, a_tx.init(ap), c_tx.init(cp), obs0, st0, key, jnp.float32(0.0), jnp.log(jnp.float32(cfg.tau)), jnp.int32(0), jnp.float32(1.0))
 
         def update(carry, _):
-            ap, cp, aopt, copt, obs, st, key, last_ret, log_tau, u_idx = carry
+            ap, cp, aopt, copt, obs, st, key, last_ret, log_tau, u_idx, ret_var = carry
             key, kroll, ka_, kc_ = jax.random.split(key, 4)
 
             def rstep(c, k):
@@ -335,8 +383,13 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             (obs, st), ro = jax.lax.scan(rstep, (obs, st), jax.random.split(kroll, T))
 
             phi_last = jax.vmap(env.potential)(st)
-            v = _eval_critic(cp, ro["obs"], ro["phi"])
-            v_last = _eval_critic(cp, obs, phi_last)
+            sigma_ret = jnp.where(
+                cfg.return_rms_critic,
+                jnp.where(u_idx == 0, jnp.float32(0.0), jnp.sqrt(ret_var + 1e-8)),
+                jnp.float32(1.0),
+            )
+            v = _eval_critic(cp, ro["obs"], ro["phi"], sigma_ret)
+            v_last = _eval_critic(cp, obs, phi_last, sigma_ret)
 
             true_r = ro["true"] * cfg.reward_scale + cfg.reward_offset
             shaped_r = ro["shaped"] * cfg.reward_scale + cfg.reward_offset
@@ -355,11 +408,13 @@ def make_train_fn_v2(cfg: V2TrainConfig):
                 shaping_coef=cfg.shaping_coef * cfg.reward_scale,
                 eb_prior_var=cfg.eb_prior_var,
             )
-            adv = process_advantages_v2(cfg, ro["obs"], res["adv"], res["delta"])
-            adv = adv + state_bias(ro["obs"])
+            raw_adv = res["adv"] + state_bias(ro["obs"]) if cfg.state_bias_before_norm else res["adv"]
+            adv = process_advantages_v2(cfg, ro["obs"], raw_adv, res["delta"])
+            if not cfg.state_bias_before_norm:
+                adv = adv + state_bias(ro["obs"])
 
             if cfg.adaptive_tau and cfg.adaptive_tau_warmstart:
-                adv_rms = jnp.maximum(jnp.sqrt(jnp.mean((res["adv"] - jnp.mean(res["adv"])) ** 2)), 1e-6)
+                adv_rms = jnp.maximum(jnp.sqrt(jnp.mean((raw_adv - jnp.mean(raw_adv)) ** 2)), 1e-6)
                 log_tau_curr = jnp.where(u_idx == 0, jnp.log(cfg.tau * adv_rms), log_tau)
             else:
                 log_tau_curr = log_tau
@@ -375,7 +430,10 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             )
             ap, aopt = run_epochs(ka_, ap, aopt, a_tx, actor_loss, data, cfg.actor_epochs, check_kl=True)
             tgt = flat(res["critic_target"])
-            cdata = dict(obs=data["obs"], phi=flat(ro["phi"]), tgt=tgt)
+            batch_ret_sq = jnp.mean(tgt ** 2)
+            ret_var_new = jnp.where(u_idx == 0, batch_ret_sq, 0.99 * ret_var + 0.01 * batch_ret_sq)
+            sigma_ret_train = jnp.where(cfg.return_rms_critic, jnp.sqrt(ret_var_new + 1e-8), jnp.float32(1.0))
+            cdata = dict(obs=data["obs"], phi=flat(ro["phi"]), tgt=tgt / sigma_ret_train)
             cp, copt = run_epochs(kc_, cp, copt, c_tx, critic_loss, cdata, cfg.critic_epochs, check_kl=False)
 
             logp_all = jax.nn.log_softmax(actor.apply(ap, data["obs"]))
@@ -388,8 +446,14 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             eta_val = cp["w"] * cfg.shaping_coef if cfg.mode == "critic_skip_phi" else res["eta"]
             exact_kl_v = jnp.mean(_kl(logp_all, old_lp))
             chi2_v = jnp.mean(jnp.sum(jnp.exp(old_lp) * (jnp.exp(logp_all - old_lp) - 1.0) ** 2, -1))
+            db_v = jnp.mean(discrete_bhattacharyya(old_lp, logp_all))
             if cfg.adaptive_tau:
-                div_val = 0.5 * chi2_v if cfg.loss_type == "bipo_chi2_rb" else exact_kl_v
+                if cfg.loss_type == "bipo_chi2_rb":
+                    div_val = 0.5 * chi2_v
+                elif cfg.loss_type == "equipo":
+                    div_val = 4.0 * db_v
+                else:
+                    div_val = exact_kl_v
                 log_tau_n = jnp.clip(log_tau_curr + cfg.dual_lr * (div_val / cfg.target_div - 1.0), -10.0, 10.0)
             else:
                 log_tau_n = log_tau_curr
@@ -410,10 +474,10 @@ def make_train_fn_v2(cfg: V2TrainConfig):
                 max_ratio=ratio.max(),
                 min_ratio=ratio.min(),
                 policy_entropy=jnp.mean(-jnp.sum(jnp.exp(logp_all) * logp_all, -1)),
-                critic_mse=jnp.mean((_eval_critic(cp, data["obs"], cdata["phi"]) - tgt) ** 2),
+                critic_mse=jnp.mean((_eval_critic(cp, data["obs"], cdata["phi"], sigma_ret_train) - tgt) ** 2),
                 aprp_eta=eta_val,
             )
-            return (ap, cp, aopt, copt, obs, st, key, mret, log_tau_n, u_idx + 1), m
+            return (ap, cp, aopt, copt, obs, st, key, mret, log_tau_n, u_idx + 1, ret_var_new), m
 
         _, metrics = jax.lax.scan(update, carry0, None, length=cfg.num_updates)
         return metrics
