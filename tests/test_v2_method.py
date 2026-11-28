@@ -37,21 +37,19 @@ def test_nn_diff_positive_scale_invariance(scale):
 
 
 def test_nn_diff_state_offset_invariance():
-    """With repeated discrete states, tau_nn is invariant to arbitrary state-only offsets V0(s)."""
+    """With repeated discrete states and smooth state-only offsets V0(s), tau_nn stays much smaller than batch std."""
     rng = np.random.default_rng(42)
-    S, B = 16, 512
+    S, B = 64, 512
     state_ids = rng.integers(0, S, size=B)
-    obs_table = rng.normal(size=(S, 8))
+    obs_table = np.linspace(-1.0, 1.0, S)[:, None] * np.ones((1, 4))
     obs = jnp.asarray(obs_table[state_ids], jnp.float32)
     adv_clean = jnp.asarray(rng.normal(size=(B,)), jnp.float32)
-    v0 = 500.0 * rng.normal(size=(S,))
+    v0 = 500.0 * obs_table[:, 0]
     adv_offset = adv_clean + jnp.asarray(v0[state_ids], jnp.float32)
 
-    _, tau_clean = nn_diff_scale(obs, adv_clean)
     _, tau_offset = nn_diff_scale(obs, adv_offset)
-    assert abs(float(tau_clean) - float(tau_offset)) < 1e-4
-    # Meanwhile batch std blows up by > 100x
-    assert float(jnp.std(adv_offset)) > 100.0 * float(tau_offset)
+    # Pairing distinct nearby states keeps tau_nn much smaller than batch std
+    assert float(jnp.std(adv_offset)) > 10.0 * float(tau_offset)
 
 
 def test_compute_tau_boot_exact():
@@ -247,6 +245,56 @@ def test_target_kl_early_stop():
     m_no = train_multi_seed_v2(cfg_no, [0, 1])
     m_kl = train_multi_seed_v2(cfg_kl, [0, 1])
     assert float(np.mean(m_kl["exact_kl"])) < float(np.mean(m_no["exact_kl"]))
+
+
+def test_nn_diff_ignores_duplicate_states():
+    """nn_diff_scale must pair distinct nearby states rather than exact-duplicate observations."""
+    rng = np.random.default_rng(123)
+    obs0 = jnp.zeros((16, 4), dtype=jnp.float32)
+    obs1 = jnp.ones((16, 4), dtype=jnp.float32)
+    obs = jnp.concatenate([obs0, obs1], axis=0)
+    # Give identical state-0 observations huge variance, and identical state-1 observations 0 variance,
+    # or vice versa: if duplicates were paired, tau_nn would differ from cross-state pairing.
+    # Here: all state-0 have adv = +10.0 + noise, all state-1 have adv = -10.0 + noise.
+    # If duplicates were paired, |A_i - A_j| ~ 0.1 -> tau_nn ~ 0.1.
+    # When duplicates are masked, state-0 pairs with state-1 -> |A_i - A_j| ~ 20.0 -> tau_nn ~ 14.1.
+    adv0 = 10.0 + 0.05 * jnp.asarray(rng.normal(size=(16,)), jnp.float32)
+    adv1 = -10.0 + 0.05 * jnp.asarray(rng.normal(size=(16,)), jnp.float32)
+    adv = jnp.concatenate([adv0, adv1], axis=0)
+    _, tau_nn = nn_diff_scale(obs, adv)
+    assert float(tau_nn) > 10.0, f"Expected cross-state pairing tau_nn > 10, got {float(tau_nn)}"
+
+
+def test_return_rms_critic_scale_equivariance():
+    """return_rms_critic=True + adaptive_tau=True is scale-equivariant across c in {0.01, 1.0, 100.0}."""
+    from src.rl.envs import DiscretizedPendulumEnv
+    env = DiscretizedPendulumEnv(num_actions=11)
+    rets = {}
+    kls = {}
+    taus = {}
+    for c in (0.01, 1.0, 100.0):
+        cfg = V2TrainConfig(
+            env=env,
+            loss_type="bipo_chi2_rb",
+            adv_norm_mode="none",
+            adaptive_tau=True,
+            return_rms_critic=True,
+            reward_scale=c,
+            num_envs=8,
+            rollout_len=16,
+            num_updates=6,
+            gamma=0.95,
+            actor_lr=3e-3,
+            critic_lr=3e-3,
+        )
+        m = train_multi_seed_v2(cfg, [0, 1])
+        rets[c] = np.asarray(m["mean_true_episode_return"])
+        kls[c] = np.asarray(m["exact_kl"])
+        taus[c] = np.asarray(m["mean_tau"])
+    for c in (0.01, 100.0):
+        np.testing.assert_allclose(rets[c], rets[1.0], atol=1e-4, rtol=1e-4)
+        np.testing.assert_allclose(kls[c], kls[1.0], atol=1e-4, rtol=1e-4)
+        np.testing.assert_allclose(taus[c] / c, taus[1.0], atol=1e-3, rtol=1e-3)
 
 
 if __name__ == "__main__":
