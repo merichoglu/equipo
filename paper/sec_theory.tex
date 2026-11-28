@@ -123,7 +123,7 @@ Let $K\ge3$ and let $\psi(r,\hat{A},\tau)$ be \emph{continuous} on $(0,\infty)\t
 \begin{equation}\label{eq:bipo_decomp}
 \psi(r,\hat{A},\tau)=c_1(\tau)\,r\hat{A}-D_\tau(r)+c_2(\hat{A},\tau),
 \end{equation}
-that is, the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip and \SPO{} are continuous but have no form~\eqref{eq:bipo_decomp}, so they are ruled out.
+that is, the penalty $D_\tau(r)$ does not depend on $\hat{A}$. When $\psi\in C^2$ this is equivalent to $\partial^2_{r\hat{A}}\psi=c_1(\tau)$. \PPO-Clip, \SPO, and \BPPO~\citep{trivedi2026overlap}, whose square-root clipping $\min(r\hat{A},\clip(\sqrt{r},1{-}\epsilon/2,1{+}\epsilon/2)^2\hat{A})$ couples its penalty nonlinearly to $\hat{A}$, are continuous but have no form~\eqref{eq:bipo_decomp}, so they are ruled out. At $\Delta b=+5$, \BPPO{}'s update has cosine similarity $-0.352$ to the unshifted gradient.
 \end{theorem}
 \emph{Proof idea.} Sufficiency takes one line because the shift adds $c_1\Delta b\sum_a\pi_a=c_1\Delta b$, a constant. For necessity, the invariance condition says a sum of three one-variable continuous functions is constant on the probability simplex. The classical Cauchy argument forces each to be affine in the probability mass. Hence $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with an $\hat{A}$-free slope, and Cauchy's additive equation makes that slope linear in $\delta$. Therefore a proximal surrogate is immune to baseline shifts exactly when its ratio and advantage interaction is the plain product $r\hat{A}$ and the penalty never looks at $\hat{A}$ for $K \ge 3$. Full proof in \cref{app:char}.
 

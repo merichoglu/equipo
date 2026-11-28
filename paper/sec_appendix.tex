@@ -84,6 +84,10 @@ Hence the ridge shrinkage bias is $-\frac{\rho}{\widehat{\Var}_\perp(\tilde{x}_1
 If $r_t\equiv0$ and $V_\psi\equiv0$, then $u_t\equiv0$. So $\hat{\eta}=\operatorname{Cov}(\Phi,u)/(\Var\Phi+\rho)=0$ in~\eqref{eq:aprp_ols} and~\eqref{eq:bc_aprp}. More generally, the data $(s_t,a_t,r_t{=}0,\Phi(s_t))$ are identical under $(\beta,\Phi)\mapsto(-\beta,-\Phi)$. Any estimator that returns $\hat{\eta}\ne0$ on them must have been told the sign of $\beta\Phi$ in advance. It is wrong in one of the two worlds.
 \end{proof}
 
+\begin{proof}[Proof of \cref{prop:equipo}]
+Part (i) holds because $\hat{\mathcal{J}}_{\EQUIPO}$ has the decoupled form~\eqref{eq:bipo_decomp} with $c_1=1/\tau$ and $D_\tau=\tfrac{4}{\epsilon}D_B$, which is independent of $\hat{A}$. For part (ii), $D_B^{\mathrm{Gauss}}(\mathcal{N}_1,\mathcal{N}_0)$ in~\eqref{eq:db_gauss} is a finite sum of smooth functions of $(\mu_{1,j},\log\sigma_{1,j})$ for every $\sigma_{1,j},\sigma_{0,j}>0$. Around $r_a=1$, writing $r_a=1+\delta_a$ gives $-4\log\sum_a\pi_{\mathrm{old}}(a)\sqrt{1+\delta_a}=-4\log\bigl(1-\tfrac18\sum_a\pi_{\mathrm{old}}(a)\delta_a^2+O(\delta^3)\bigr)=\tfrac12\chisq(\pi_\theta\|\pi_{\mathrm{old}})+O(\|\delta\|^3)$. For part (iii), under $r\mapsto cr$ ($c>0$), $G_t^{\mathrm{raw}}\mapsto cG_t^{\mathrm{raw}}$, $\hat{\sigma}_{\mathrm{ret}}\mapsto c\hat{\sigma}_{\mathrm{ret}}$, $V_\psi\mapsto cV_\psi$, and $\hat{A}\mapsto c\hat{A}$. Since $\tau_0=\operatorname{RMS}(\hat{A})\mapsto c\tau_0$, the normalized ratio $\hat{A}/\tau$ and the dual update~\eqref{eq:dual_tau} are invariant at every step. For part (iv), any positive weights $w_t>0$ preserve the normal equations $\tilde{X}^\top W(\tilde{X}\theta^*-\E[u])=0$ when $\E[u]=\tilde{X}\theta^*$, so \textsc{GLS-BC-APRP} is unbiased as $\rho\to 0^+$.
+\end{proof}
+
 \section{Environment, Gaussian Policy, and Protocol Details}\label{app:env_details}
 
 \paragraph{Continuous environments.}

@@ -1,7 +1,7 @@
 \documentclass[10pt,twocolumn]{article}
 \input{preamble}
 
-\title{Baseline Non-Invariance and Potential Leakage\\in Proximal Policy Optimization}
+\title{Broken Symmetries in Proximal Policy Optimization\\and Equivariant Proximal Optimization}
 \author{Anonymous Authors}
 \date{}
 
@@ -9,11 +9,10 @@
 \maketitle
 
 \begin{abstract}
-Policy-gradient methods rely on two basic facts. Subtracting a state-dependent baseline does not bias the expected gradient, and potential-based reward shaping (PBRS) does not change the optimal policy. Both facts fail inside the advantage-coupled proximal surrogates and the $\lambda < 1$ generalized advantage estimators (\textsc{GAE}) used in modern actor-critic pipelines.
-First, we prove that surrogates coupling the trust-region penalty to the advantage estimate, including \PPO-Clip and \SPO, fail invariance under per-state baseline shifts $\Delta b(s)$. We solve the exact simplex optima across three failure regimes and characterize finite-epoch softmax drift. We also derive an exact PBRS--GAE decomposition showing that $\lambda < 1$ leaks future potentials under imperfect critics.
-Next, we prove for continuous surrogates with $K \ge 3$ actions that simplex baseline invariance holds if and only if the trust-region penalty is additively decoupled from the advantage.
-Second, we introduce Baseline-Invariant Policy Optimization (\BIPO-$\chisq$-RB), the decoupled, Rao-Blackwellized counterpart of \SPO, while \BIPO-KL-RB recovers mirror-descent policy optimization. Evaluating the penalty in closed form removes its sampling covariance $\Cov(W_a)$ and cuts gradient variance by $14.7\times$ to $278\times$ in shifted or noisy settings. We also characterize aligned low-noise regimes where cross-covariance favors sampled penalties.
-Finally, we pair \BIPO-RB with two simple ways to handle advantage scale (dual adaptive $\tau$ and a state-paired difference scale) and with Boundary-Corrected Adaptive Potential Residual Projection (\textsc{BC-APRP}). We test them on discrete, pixel-ConvNet, Atari, and continuous-Gaussian benchmarks.
+Policy-gradient methods rely on four policy-preserving symmetries of a Markov decision process, namely additive baseline shifts, positive reward scaling, action-dimension scaling, and potential-based reward shaping (PBRS). Modern actor-critic pipelines break these symmetries through advantage-coupled proximal surrogates, batch advantage normalization, uncalibrated trust regions, and $\lambda < 1$ generalized advantage estimation (\textsc{GAE}).
+First, we prove that surrogates coupling the trust-region penalty to the advantage estimate, including \PPO-Clip, \SPO, and \BPPO, fail invariance under per-state baseline shifts $\Delta b(s)$. We solve the exact simplex optima across three failure regimes, characterize finite-epoch softmax drift, and derive an exact PBRS--GAE decomposition showing that $\lambda < 1$ leaks future potentials under imperfect critics.
+Next, we prove for continuous surrogates with $K \ge 3$ actions that simplex baseline invariance holds if and only if the trust-region penalty is additively decoupled from the advantage. Decoupling allows closed-form penalty evaluation from the logits. This removes the penalty sampling covariance $\Cov(W_a)$ and cuts gradient variance by $14.7\times$ to $278\times$ in shifted or noisy settings. We also characterize aligned low-noise regimes where cross-covariance favors sampled penalties.
+Synthesizing these diagnosis results yields \EQUIPO{} (Equivariant Proximal Optimization), a single default algorithm across discrete, continuous, shaped, and pixel domains. \EQUIPO{} pairs a coordinate-additive log-overlap Bhattacharyya penalty $\frac{4}{\epsilon}D_B$, a $d_{\mathrm{eff}}$-calibrated dual temperature with running Return-RMS critic scaling, and Gauss-Markov \textsc{GLS-BC-APRP}.
 \end{abstract}
 
 \input{sec_intro}
