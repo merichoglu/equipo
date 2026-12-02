@@ -359,6 +359,23 @@ def nn_diff_scale_torch(obs_flat: torch.Tensor, adv_flat: torch.Tensor, traj_ids
     return adv_scaled, tau_nn
 
 
+@torch.no_grad()
+def fast_nn_diff_feat_torch(feat: torch.Tensor, adv_flat: torch.Tensor, traj_ids: torch.Tensor | None = None) -> torch.Tensor:
+    """Fast O(B^2 d_feat) cross-trajectory NN-Diff in torso feature space via exact float32 cdist."""
+    B = feat.shape[0]
+    x = feat.reshape(B, -1).float()
+    z = (x - x.mean(dim=0, keepdim=True)) / (x.std(dim=0, unbiased=False, keepdim=True) + 1e-6)
+    dist = torch.cdist(z, z, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+    dist = torch.where(dist < 1e-5, dist + 1e6, dist)
+    if traj_ids is not None:
+        same_traj = traj_ids[:, None] == traj_ids[None, :]
+        has_other = (~same_traj).any(dim=1, keepdim=True)
+        dist = dist + torch.where(has_other & same_traj, 1e9, 0.0)
+    dist = dist + torch.eye(B, device=x.device, dtype=x.dtype) * 1e9
+    nn_idx = torch.argmin(dist, dim=1)
+    return torch.sqrt(0.5 * torch.mean((adv_flat - adv_flat[nn_idx]) ** 2) + 1e-8)
+
+
 def _kl_torch(logp_p: torch.Tensor, logp_q: torch.Tensor) -> torch.Tensor:
     return torch.sum(torch.exp(logp_p) * (logp_p - logp_q), dim=-1)
 
@@ -379,6 +396,8 @@ def policy_objective_torch(
     kl_new_old: torch.Tensor | None = None,
     bhat_div: torch.Tensor | None = None,
     btrpo_beta: float = -1.0,
+    beta_tr: float = 1.0,
+    hinge_coef: float = 0.0,
 ) -> torch.Tensor:
     if loss_type == "ppo_clip":
         return torch.minimum(ratio * adv, torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * adv)
@@ -399,6 +418,9 @@ def policy_objective_torch(
         return ratio * adv - coef * h2
     if loss_type == "equipo":
         return ratio * adv - (4.0 * tau / eps) * bhat_div
+    if loss_type == "equipo_v2":
+        hinge = torch.clamp(torch.abs(ratio - 1.0) - eps, min=0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * bhat_div - (hinge_coef / eps) * hinge
     raise ValueError(f"Unknown loss_type: {loss_type}")
 
 
@@ -444,6 +466,8 @@ class TorchPixelConfig:
     return_rms_critic: bool = False
     use_gls_bc_aprp: bool = False
     btrpo_beta: float = -1.0
+    scale_decoupled: bool = False
+    hinge_coef: float = 0.0
 
 
 def _run_ppo_update(
@@ -460,6 +484,7 @@ def _run_ppo_update(
     u_idx: int,
     sigma_ret_train: float = 1.0,
     kl_beta: float | None = None,
+    scale_state: dict | None = None,
 ):
     B = obs_t.shape[0]
     mb = B // cfg.num_minibatches
@@ -467,30 +492,51 @@ def _run_ppo_update(
         kl_beta = cfg.kl_beta
 
     with torch.no_grad():
-        if cfg.adv_norm_mode == "batch_norm":
-            adv_t = (adv_raw_t - adv_raw_t.mean()) / (adv_raw_t.std(unbiased=False) + 1e-8)
-            tau_nn_val = 0.0
-        elif cfg.adv_norm_mode == "nn_diff":
+        if cfg.scale_decoupled:
+            if scale_state is None:
+                scale_state = dict(adv_ema=0.0, adv_inited=False, log_beta=0.0)
             traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
-            adv_t, tau_nn_t = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
-            tau_nn_val = float(tau_nn_t.item())
-        elif cfg.adv_norm_mode == "none":
-            adv_t = adv_raw_t - adv_raw_t.mean() if cfg.center_adv else adv_raw_t
-            tau_nn_val = 0.0
+            feat = net.net(obs_t) if hasattr(net, "net") else obs_t
+            tau_nn_val = float(fast_nn_diff_feat_torch(feat, adv_raw_t, traj_ids=traj_ids).item())
+            if not scale_state["adv_inited"]:
+                if tau_nn_val > 1e-4 * sigma_ret_train:
+                    scale_state["adv_ema"] = tau_nn_val
+                    scale_state["adv_inited"] = True
+            else:
+                scale_state["adv_ema"] = 0.95 * scale_state["adv_ema"] + 0.05 * tau_nn_val
+            sigma_scale = max(scale_state["adv_ema"], 0.05 * sigma_ret_train, 1e-8)
+            adv_c = adv_raw_t - adv_raw_t.mean() if cfg.center_adv else adv_raw_t
+            adv_in_all = adv_c / sigma_scale
+            beta_tr = math.exp(scale_state["log_beta"])
+            tau_in = 1.0
+            log_tau_curr = scale_state["log_beta"]
+            tau_curr = beta_tr
+            tau_nn_val = sigma_scale
         else:
-            raise ValueError(f"Unknown adv_norm_mode: {cfg.adv_norm_mode}")
+            if cfg.adv_norm_mode == "batch_norm":
+                adv_t = (adv_raw_t - adv_raw_t.mean()) / (adv_raw_t.std(unbiased=False) + 1e-8)
+                tau_nn_val = 0.0
+            elif cfg.adv_norm_mode == "nn_diff":
+                traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
+                adv_t, tau_nn_t = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
+                tau_nn_val = float(tau_nn_t.item())
+            elif cfg.adv_norm_mode == "none":
+                adv_t = adv_raw_t - adv_raw_t.mean() if cfg.center_adv else adv_raw_t
+                tau_nn_val = 0.0
+            else:
+                raise ValueError(f"Unknown adv_norm_mode: {cfg.adv_norm_mode}")
 
-        if cfg.adaptive_tau and cfg.adaptive_tau_warmstart and u_idx == 0:
-            traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
-            _, tau_nn_w = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
-            adv_rms = max(float(tau_nn_w.item()), 1e-6)
-            log_tau_curr = math.log(cfg.tau * adv_rms)
-        else:
-            log_tau_curr = log_tau
-        tau_curr = math.exp(log_tau_curr)
-
-    adv_in_all = adv_t / tau_curr if cfg.adaptive_tau else adv_t
-    tau_in = 1.0 if cfg.adaptive_tau else cfg.tau
+            if cfg.adaptive_tau and cfg.adaptive_tau_warmstart and u_idx == 0:
+                traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
+                _, tau_nn_w = nn_diff_scale_torch(obs_t, adv_raw_t, traj_ids=traj_ids)
+                adv_rms = max(float(tau_nn_w.item()), 1e-6)
+                log_tau_curr = math.log(cfg.tau * adv_rms)
+            else:
+                log_tau_curr = log_tau
+            tau_curr = math.exp(log_tau_curr)
+            adv_in_all = adv_t / tau_curr if cfg.adaptive_tau else adv_t
+            tau_in = 1.0 if cfg.adaptive_tau else cfg.tau
+            beta_tr = 1.0
     tgt_norm_all = tgt_t / sigma_ret_train
 
     early_stopped = False
@@ -522,7 +568,8 @@ def _run_ppo_update(
                 break
 
             obj = policy_objective_torch(
-                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, kl_beta, kl_on, chi2_div, kl_no, bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta
+                cfg.loss_type, ratio, b_adv, cfg.clip_eps, tau_in, kl_beta, kl_on, chi2_div, kl_no,
+                bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta, beta_tr=beta_tr, hinge_coef=cfg.hinge_coef,
             )
             ent = -torch.sum(torch.exp(lp_all) * lp_all, dim=-1)
             vf_loss = 0.5 * torch.mean((val - b_tgt) ** 2)
@@ -549,7 +596,13 @@ def _run_ppo_update(
         critic_mse = float(torch.mean((val_end * sigma_ret_train - tgt_t) ** 2).item())
         max_ratio = float(ratio.max().item())
 
-        if cfg.adaptive_tau:
+        if cfg.scale_decoupled:
+            div_val = 4.0 * db_v
+            if div_val > 1e-6:
+                step = max(-0.5, min(0.5, cfg.dual_lr * math.log(max(1e-3, div_val / cfg.target_div))))
+                scale_state["log_beta"] = max(math.log(0.05), min(math.log(50.0), scale_state["log_beta"] + step))
+            log_tau_n = scale_state["log_beta"]
+        elif cfg.adaptive_tau:
             if cfg.loss_type == "bipo_chi2_rb":
                 div_val = 0.5 * chi2_v
             elif cfg.loss_type == "equipo":
@@ -611,6 +664,7 @@ def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int, env=None) 
     log_tau = math.log(cfg.tau)
     ret_var = 1.0
     kl_beta = cfg.kl_beta
+    scale_state = dict(adv_ema=0.0, adv_inited=False, log_beta=0.0)
     t_after_first = t0
 
     for u_idx in range(cfg.num_updates):
@@ -657,7 +711,7 @@ def train_minatar_torch_single_seed(cfg: TorchPixelConfig, seed: int, env=None) 
             torch.from_numpy(logits_buf.reshape(B, cfg.num_actions)),
             torch.from_numpy(adv_np.reshape(B)),
             torch.from_numpy(tgt_np.reshape(B)),
-            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta,
+            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta, scale_state=scale_state,
         )
         if cfg.loss_type == "kl_ppo_adaptive":
             kl_beta = schulman_kl_beta(kl_beta, m["kl_old_new"])
@@ -753,6 +807,7 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
     log_tau = math.log(cfg_run.tau)
     ret_var = 1.0
     kl_beta = cfg_run.kl_beta
+    scale_state = dict(adv_ema=0.0, adv_inited=False, log_beta=0.0)
     t_after_first = t0
 
     for u_idx in range(cfg_run.num_updates):
@@ -811,7 +866,7 @@ def train_atari_torch_single_seed(cfg: TorchPixelConfig, seed: int, envs=None) -
             torch.from_numpy(logits_buf.reshape(B, K)).to(device),
             torch.from_numpy(adv_np.reshape(B)).to(device),
             torch.from_numpy(tgt_np.reshape(B)).to(device),
-            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta,
+            log_tau, u_idx, sigma_ret_train=sigma_ret_train, kl_beta=kl_beta, scale_state=scale_state,
         )
         if cfg_run.loss_type == "kl_ppo_adaptive":
             kl_beta = schulman_kl_beta(kl_beta, m["kl_old_new"])

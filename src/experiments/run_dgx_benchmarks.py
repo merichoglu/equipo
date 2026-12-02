@@ -66,12 +66,16 @@ CONT_METHODS = {
     "equipo": dict(loss_type="equipo", ret_rms=True, adaptive_tau=True, use_gls=True),
     "equipo_kl": dict(loss_type="bipo_kl_rb", ret_rms=True, adaptive_tau=True, use_gls=True),
     "equipo_h2": dict(loss_type="equipo_h2", ret_rms=True, adaptive_tau=True, use_gls=True),
+    # Fixed EQUIPO: scale-decoupled adv norm + bounded symmetric beta_TR (d_eff=1) + decoupled ratio hinge.
+    "equipo_v2": dict(loss_type="equipo_v2", ret_rms=True, scale_decoupled=True, use_gls=True, hinge_coef=1.0),
+    "equipo_v2_kl": dict(loss_type="equipo_v2_kl", ret_rms=True, scale_decoupled=True, use_gls=True, hinge_coef=1.0),
+    "equipo_v2_h2": dict(loss_type="equipo_v2_h2", ret_rms=True, scale_decoupled=True, use_gls=True, hinge_coef=1.0),
 }
 DMC_METHODS = ["ppo_clip_ret_rms", "kl_ppo_adaptive_ret_rms", "bppo_ret_rms", "btrpo_005_ret_rms",
-               "equipo", "equipo_kl", "equipo_h2"]
+               "equipo", "equipo_kl", "equipo_h2", "equipo_v2", "equipo_v2_kl", "equipo_v2_h2"]
 # Extra seeds 10-19 in tier C go to the comparisons the paper leans on most.
-CONT_TIER_C_METHODS = ["equipo", "equipo_kl", "equipo_h2", "ppo_clip_cleanrl", "ppo_clip_ret_rms",
-                       "kl_ppo_adaptive_ret_rms"]
+CONT_TIER_C_METHODS = ["equipo", "equipo_kl", "equipo_h2", "equipo_v2", "equipo_v2_kl", "equipo_v2_h2",
+                       "ppo_clip_cleanrl", "ppo_clip_ret_rms", "kl_ppo_adaptive_ret_rms"]
 
 PIXEL_METHODS = {
     "ppo_clip": dict(loss_type="ppo_clip", adv_norm_mode="batch_norm"),
@@ -83,6 +87,8 @@ PIXEL_METHODS = {
     "btrpo_005_ret_rms": dict(loss_type="btrpo", btrpo_beta=0.05, adv_norm_mode="batch_norm", return_rms_critic=True),
     "equipo": dict(loss_type="equipo", adv_norm_mode="none", center_adv=True, return_rms_critic=True,
                    use_gls_bc_aprp=True, adaptive_tau=True, dual_lr=0.2),
+    "equipo_v2": dict(loss_type="equipo_v2", adv_norm_mode="none", center_adv=True, return_rms_critic=True,
+                      use_gls_bc_aprp=True, scale_decoupled=True, hinge_coef=1.0, dual_lr=0.2),
 }
 
 # Longer runs start first within each seed, so the queue packs well.
@@ -174,7 +180,8 @@ def _cross_traj_nn_diff(obs_t: torch.Tensor, adv_t: torch.Tensor, traj_ids: torc
     return torch.sqrt(0.5 * torch.mean((adv_t - adv_t[nn_idx]) ** 2) + 1e-8)
 
 
-def _cont_obj(loss_type, ratio, adv, eps, tau, kl_beta, kl_on, kl_no, db_div, btrpo_beta=-1.0):
+def _cont_obj(loss_type, ratio, adv, eps, tau, kl_beta, kl_on, kl_no, db_div,
+              btrpo_beta=-1.0, beta_tr=1.0, hinge_coef=0.0):
     if loss_type == "ppo_clip":
         return torch.minimum(ratio * adv, torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * adv)
     if loss_type == "spo":
@@ -195,6 +202,15 @@ def _cont_obj(loss_type, ratio, adv, eps, tau, kl_beta, kl_on, kl_no, db_div, bt
     if loss_type == "equipo_h2":
         # EQUIPO with the squared Hellinger distance H^2 = 1 - exp(-D_B) in place of D_B.
         return ratio * adv - (4.0 * tau / eps) * (-torch.expm1(-db_div))
+    if loss_type == "equipo_v2":
+        hinge = torch.clamp(torch.abs(ratio - 1.0) - eps, min=0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * db_div - (hinge_coef / eps) * hinge
+    if loss_type == "equipo_v2_kl":
+        hinge = torch.clamp(torch.abs(ratio - 1.0) - eps, min=0.0) ** 2
+        return ratio * adv - beta_tr * (1.0 / eps) * kl_no - (hinge_coef / eps) * hinge
+    if loss_type == "equipo_v2_h2":
+        hinge = torch.clamp(torch.abs(ratio - 1.0) - eps, min=0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * (-torch.expm1(-db_div)) - (hinge_coef / eps) * hinge
     raise ValueError(loss_type)
 
 
@@ -271,7 +287,8 @@ def _make_cont_env_fn(suite: str, env_id: str):
 
 def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, num_envs: int = 8, rollout_len: int = 256,
                         ret_rms: bool = True, adaptive_tau: bool = False, use_gls: bool = False,
-                        target_kl: float = 0.0, btrpo_beta: float = -1.0, cleanrl: bool = False) -> dict:
+                        target_kl: float = 0.0, btrpo_beta: float = -1.0, cleanrl: bool = False,
+                        scale_decoupled: bool = False, hinge_coef: float = 0.0) -> dict:
     # The 64x64 MLP sees 8 rows per env step. On the GPU the per-step host-device copies would dominate.
     device = torch.device("cpu")
     torch.manual_seed(seed)
@@ -300,6 +317,7 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
     num_minibatches = 32 if cleanrl else 8
     gamma, lam, eps = 0.99, 0.95, 0.2
     ret_var, log_tau, kl_beta, last_ret = 1.0, 0.0, 1.0, 0.0
+    adv_ema, adv_inited, log_beta = 0.0, False, 0.0
     deff = float(act_dim)
 
     obs, _ = envs.reset(seed=env_seeds)
@@ -376,25 +394,39 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
         traj_ids = torch.arange(num_envs, device=device).repeat(rollout_len)[torch.as_tensor(keep, device=device)]
 
         with torch.no_grad():
-            tau_nn_raw = _cross_traj_nn_diff(obs_t, adv_raw_t, traj_ids)
-            sor = float((torch.sqrt(torch.clamp(torch.var(adv_raw_t) - tau_nn_raw ** 2, min=0.0)) / (tau_nn_raw + 1e-8)).item())
-            offset_ratios.append(sor)
-            if adaptive_tau and u_idx == 0:
-                log_tau = math.log(max(float(tau_nn_raw.item()), 1e-6))
-            tau_curr = math.exp(log_tau)
-            if cleanrl:
-                # CleanRL normalizes advantages per minibatch, inside the loop below.
-                adv_in_all = adv_raw_t
-            elif loss_type in ("equipo", "equipo_h2", "bipo_kl_rb") and adaptive_tau:
-                adv_in_all = (adv_raw_t - adv_raw_t.mean()) / tau_curr
-            else:
-                adv_in_all = (adv_raw_t - adv_raw_t.mean()) / (adv_raw_t.std(unbiased=False) + 1e-8)
-            tau_in = 1.0
-
             ret_sq = float(torch.mean(tgt_raw_t ** 2).item())
             ret_var = ret_sq if u_idx == 0 else (0.99 * ret_var + 0.01 * ret_sq)
             sigma_ret_train = math.sqrt(ret_var + 1e-8) if ret_rms else 1.0
             tgt_norm = tgt_raw_t / sigma_ret_train
+
+            tau_nn_raw = _cross_traj_nn_diff(obs_t, adv_raw_t, traj_ids)
+            sor = float((torch.sqrt(torch.clamp(torch.var(adv_raw_t) - tau_nn_raw ** 2, min=0.0)) / (tau_nn_raw + 1e-8)).item())
+            offset_ratios.append(sor)
+            if scale_decoupled:
+                tau_nn_v = float(tau_nn_raw.item())
+                if not adv_inited:
+                    if tau_nn_v > 1e-4 * sigma_ret_train:
+                        adv_ema = tau_nn_v
+                        adv_inited = True
+                else:
+                    adv_ema = 0.95 * adv_ema + 0.05 * tau_nn_v
+                sigma_scale = max(adv_ema, 0.05 * sigma_ret_train, 1e-8)
+                adv_in_all = (adv_raw_t - adv_raw_t.mean()) / sigma_scale
+                tau_in = 1.0
+                beta_tr = math.exp(log_beta)
+            else:
+                if adaptive_tau and u_idx == 0:
+                    log_tau = math.log(max(float(tau_nn_raw.item()), 1e-6))
+                tau_curr = math.exp(log_tau)
+                if cleanrl:
+                    # CleanRL normalizes advantages per minibatch, inside the loop below.
+                    adv_in_all = adv_raw_t
+                elif loss_type in ("equipo", "equipo_h2", "bipo_kl_rb") and adaptive_tau:
+                    adv_in_all = (adv_raw_t - adv_raw_t.mean()) / tau_curr
+                else:
+                    adv_in_all = (adv_raw_t - adv_raw_t.mean()) / (adv_raw_t.std(unbiased=False) + 1e-8)
+                tau_in = 1.0
+                beta_tr = 1.0
 
         early_stop = False
         for _ in range(10):
@@ -412,7 +444,8 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
                 adv_mb = adv_in_all[idx]
                 if cleanrl:
                     adv_mb = (adv_mb - adv_mb.mean()) / (adv_mb.std() + 1e-8)
-                obj = _cont_obj(loss_type, ratio, adv_mb, eps, tau_in, kl_beta, kl_on, kl_no, db_div, btrpo_beta=btrpo_beta)
+                obj = _cont_obj(loss_type, ratio, adv_mb, eps, tau_in, kl_beta, kl_on, kl_no, db_div,
+                                btrpo_beta=btrpo_beta, beta_tr=beta_tr, hinge_coef=hinge_coef)
                 if cleanrl:
                     v_old = val_old_t[idx]
                     v_clipped = v_old + torch.clamp(v_c - v_old, -eps, eps)
@@ -434,7 +467,18 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
             clip_fracs.append(float(((r_e > 1.0 + eps) | (r_e < 1.0 - eps)).float().mean().item()))
             kl_mean = float(_gauss_kl(mu_e, ls_e, mu_old_t, ls_old_t).mean().item())
             db_mean = float(_gauss_db(mu_e, ls_e, mu_old_t, ls_old_t).mean().item())
-            if adaptive_tau:
+            if scale_decoupled:
+                if loss_type == "equipo_v2":
+                    div = 4.0 * db_mean
+                elif loss_type == "equipo_v2_h2":
+                    h2_mean = float((-torch.expm1(-_gauss_db(mu_e, ls_e, mu_old_t, ls_old_t))).mean().item())
+                    div = 4.0 * h2_mean
+                else:
+                    div = kl_mean
+                if div > 1e-6:
+                    step = max(-0.5, min(0.5, 0.2 * math.log(max(1e-3, div / 0.015))))
+                    log_beta = max(math.log(0.05), min(math.log(50.0), log_beta + step))
+            elif adaptive_tau:
                 if loss_type == "equipo":
                     div = 4.0 * db_mean / deff
                 elif loss_type == "equipo_h2":

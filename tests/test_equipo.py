@@ -254,6 +254,69 @@ def test_kl_ppo_adaptive_and_btrpo_beta():
         assert jnp.all(jnp.isfinite(m["state_offset_ratio"]))
 
 
+def test_equipo_v2_invariance_coercivity_and_smoke():
+    """Verify EQUIPO v2 exact baseline invariance, ratio-hinge coercivity, scale invariance, and smoke."""
+    import torch
+    import torch.nn.functional as F
+    from src.rl.torch_pixel_ppo import (
+        TorchPixelConfig,
+        bhattacharyya_torch,
+        fast_nn_diff_feat_torch,
+        policy_objective_torch,
+        train_minatar_torch_single_seed,
+    )
+    from src.experiments.run_dgx_benchmarks import _cont_obj, _gauss_db, _gauss_kl
+
+    # 1. Exact baseline-shift invariance of equipo_v2 (discrete, full expectation on simplex)
+    torch.manual_seed(0)
+    K = 16
+    old_logits = torch.randn(K)
+    old_lp = F.log_softmax(old_logits, dim=-1)
+    pi_old = torch.exp(old_lp)
+    adv_base = torch.randn(K)
+    z0 = (old_logits + 0.3 * torch.randn(K)).detach()
+    grads = []
+    for db in (0.0, 5.0, -5.0):
+        z = z0.clone().requires_grad_(True)
+        lp = F.log_softmax(z, dim=-1)
+        ratio = torch.exp(lp - old_lp)
+        db_div = bhattacharyya_torch(old_lp, lp).expand(K)
+        obj = policy_objective_torch("equipo_v2", ratio, adv_base + db, 0.2, bhat_div=db_div, beta_tr=0.5, hinge_coef=1.0)
+        loss = -torch.sum(pi_old * obj)
+        loss.backward()
+        grads.append(z.grad.detach().clone())
+    for g in grads[1:]:
+        cos = float(F.cosine_similarity(grads[0][None], g[None]).item())
+        assert cos > 0.999999, f"Expected exact baseline invariance cos=1.0, got {cos}"
+
+    # 2. Ratio-hinge coercivity: as r -> inf, equipo_v2 -> -inf (bounded above), unlike pure D_B
+    r_big = torch.tensor([1.0, 2.0, 10.0, 100.0])
+    adv_pos = torch.full_like(r_big, 2.0)
+    db_small = torch.full_like(r_big, 0.05)
+    kl_small = torch.full_like(r_big, 0.05)
+    vals_v2 = _cont_obj("equipo_v2", r_big, adv_pos, 0.2, 1.0, 1.0, kl_small, kl_small, db_small, beta_tr=0.1, hinge_coef=1.0)
+    assert float(vals_v2[-1]) < -1e4, f"Expected coercive negative objective at r=100, got {vals_v2[-1]}"
+
+    # 3. fast_nn_diff_feat_torch constant-shift invariance and positive-scale equivariance
+    feat = torch.randn(64, 32)
+    adv = torch.randn(64)
+    tids = torch.arange(4).repeat(16)
+    s1 = float(fast_nn_diff_feat_torch(feat, adv, traj_ids=tids).item())
+    s_shift = float(fast_nn_diff_feat_torch(feat, adv + 99.0, traj_ids=tids).item())
+    s_scale = float(fast_nn_diff_feat_torch(feat, 100.0 * adv, traj_ids=tids).item())
+    assert abs(s1 - s_shift) < 1e-4, f"Shift mismatch: {s1} vs {s_shift}"
+    assert abs(s_scale / s1 - 100.0) < 1e-3, f"Scale mismatch: {s_scale / s1}"
+
+    # 4. MinAtar smoke run with scale_decoupled equipo_v2
+    cfg = TorchPixelConfig(
+        env_name="breakout", num_actions=9, loss_type="equipo_v2", adv_norm_mode="none",
+        center_adv=True, return_rms_critic=True, scale_decoupled=True, hinge_coef=1.0,
+        num_envs=8, rollout_len=16, num_updates=4,
+    )
+    h = train_minatar_torch_single_seed(cfg, seed=0)
+    assert np.all(np.isfinite(h["exact_kl"])) and np.all(np.isfinite(h["mean_tau"]))
+
+
 if __name__ == "__main__":
     from _minipytest import run_all
     run_all(globals())

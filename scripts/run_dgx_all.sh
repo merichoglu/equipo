@@ -122,8 +122,9 @@ else
     exit 1
   fi
   # The deadline is fixed at the first full start, so a restart after a reboot needs no arithmetic.
+  # Pass RESET_DEADLINE=1 to start a fresh deadline window when adding new methods.
   DEADLINE_FILE="logs/deadline_epoch"
-  if [[ ! -f "$DEADLINE_FILE" ]]; then
+  if [[ "${RESET_DEADLINE:-0}" == "1" || ! -f "$DEADLINE_FILE" ]]; then
     echo $(( $(date +%s) + DEADLINE_HOURS * 3600 )) > "$DEADLINE_FILE"
   fi
   REMAINING=$(( $(cat "$DEADLINE_FILE") - $(date +%s) ))
