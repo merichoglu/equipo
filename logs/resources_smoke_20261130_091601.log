@@ -1,0 +1,9 @@
+--- Mon Nov 30 09:16:05 AM +03 2026
+ 09:16:05 up 38 days, 18:57, 10 users,  load average: 0.34, 0.28, 0.19
+               total        used        free      shared  buff/cache   available
+Mem:             119           9          72           0          39         110
+Swap:             15           1          14
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27786770450
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27782463256
+cpu MHz (min max): 2210 8580 
+47, 0 %, 2405 MHz, 12.13 W

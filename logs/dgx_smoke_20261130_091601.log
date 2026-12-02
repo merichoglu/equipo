@@ -1,0 +1,209 @@
+=== Mon Nov 30 09:16:01 AM +03 2026 | mode=smoke | workers=16 | log=logs/dgx_smoke_20261130_091601.log
+git commit: 0748f6ca141aefe86ae57eabe75f20f6fb7860e0
+Mon Nov 30 09:16:01 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.95.05              Driver Version: 580.95.05      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GB10                    On  |   0000000F:01:00.0 Off |                  N/A |
+| N/A   45C    P8              4W /  N/A  | Not Supported          |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2521      G   /usr/lib/xorg/Xorg                      126MiB |
+|    0   N/A  N/A            2599      G   /usr/bin/gnome-shell                     20MiB |
+|    0   N/A  N/A         2834403      C   nvidia-cuda-mps-server                   61MiB |
++-----------------------------------------------------------------------------------------+
+python 3.12.16 | torch 2.12.0+cu130 | gymnasium 1.3.0 | ale_py 0.12.0 | mujoco 3.4.0
+cuda available: True
+device: NVIDIA GB10 | capability: (12, 1)
+cuda matmul ok: True
+dm_control loads ok
+tasks in queue: 151 (finished ones exit in a second)
+2026-11-30 09:16:10 exit=0 --suite mujoco --env HalfCheetah-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:10 exit=0 --suite mujoco --env Hopper-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:10 exit=0 --suite mujoco --env Hopper-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env Hopper-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env Hopper-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env Hopper-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env Hopper-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env Hopper-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:11 exit=0 --suite mujoco --env HalfCheetah-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:12 exit=0 --suite mujoco --env HalfCheetah-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:12 exit=0 --suite mujoco --env HalfCheetah-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:12 exit=0 --suite mujoco --env HalfCheetah-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:13 exit=0 --suite mujoco --env Hopper-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:13 exit=0 --suite mujoco --env Hopper-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:13 exit=0 --suite mujoco --env Hopper-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:13 exit=0 --suite mujoco --env Hopper-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:14 exit=0 --suite mujoco --env HalfCheetah-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:15 exit=0 --suite mujoco --env HalfCheetah-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:15 exit=0 --suite mujoco --env HalfCheetah-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:15 exit=0 --suite mujoco --env HalfCheetah-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:16 exit=0 --suite mujoco --env HalfCheetah-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:16 exit=0 --suite mujoco --env HalfCheetah-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:16 exit=0 --suite mujoco --env Walker2d-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:17 exit=0 --suite mujoco --env Walker2d-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:18 exit=0 --suite mujoco --env Walker2d-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:18 exit=0 --suite mujoco --env Walker2d-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:18 exit=0 --suite mujoco --env Walker2d-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:18 exit=0 --suite mujoco --env Walker2d-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:19 exit=0 --suite mujoco --env Walker2d-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:19 exit=0 --suite mujoco --env Walker2d-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:19 exit=0 --suite mujoco --env Walker2d-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:19 exit=0 --suite mujoco --env Walker2d-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:20 exit=0 --suite mujoco --env Walker2d-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:23 exit=0 --suite mujoco --env Ant-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:24 exit=0 --suite mujoco --env Ant-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:24 exit=0 --suite mujoco --env Ant-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:24 exit=0 --suite mujoco --env Ant-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:24 exit=0 --suite mujoco --env Ant-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:25 exit=0 --suite mujoco --env Ant-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:25 exit=0 --suite mujoco --env Ant-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:26 exit=0 --suite mujoco --env Ant-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:27 exit=0 --suite mujoco --env Humanoid-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:27 exit=0 --suite mujoco --env Ant-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:28 exit=0 --suite mujoco --env Ant-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:28 exit=0 --suite mujoco --env Humanoid-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:28 exit=0 --suite mujoco --env Humanoid-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:29 exit=0 --suite mujoco --env Humanoid-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:29 exit=0 --suite mujoco --env Ant-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:31 exit=0 --suite mujoco --env Swimmer-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:32 exit=0 --suite mujoco --env Humanoid-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:32 exit=0 --suite mujoco --env Humanoid-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:32 exit=0 --suite mujoco --env Humanoid-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Swimmer-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Swimmer-v5 --method ppo_clip_cleanrl --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Swimmer-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Humanoid-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Humanoid-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:33 exit=0 --suite mujoco --env Humanoid-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:34 exit=0 --suite mujoco --env Swimmer-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:34 exit=0 --suite mujoco --env Swimmer-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:35 exit=0 --suite mujoco --env Swimmer-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:16:35 exit=0 --suite mujoco --env Swimmer-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:35 exit=0 --suite mujoco --env Swimmer-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:37 exit=0 --suite mujoco --env Swimmer-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:37 exit=0 --suite mujoco --env Humanoid-v5 --method equipo_kl --seed 0 --smoke
+2026-11-30 09:16:39 exit=0 --suite mujoco --env Swimmer-v5 --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:16:54 exit=0 --suite minatar --env breakout --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:54 exit=0 --suite minatar --env breakout --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:54 exit=0 --suite minatar --env breakout --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:16:55 exit=0 --suite minatar --env breakout --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:55 exit=0 --suite minatar --env breakout --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:16:55 exit=0 --suite minatar --env asterix --method ppo_clip --seed 0 --smoke
+2026-11-30 09:16:55 exit=0 --suite minatar --env breakout --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:16:57 exit=0 --suite minatar --env asterix --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:16:58 exit=0 --suite minatar --env asterix --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:16:58 exit=0 --suite minatar --env asterix --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:17:07 exit=0 --suite minatar --env breakout --method equipo --seed 0 --smoke
+2026-11-30 09:17:07 exit=0 --suite minatar --env asterix --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:17:08 exit=0 --suite minatar --env asterix --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:17:08 exit=0 --suite minatar --env asterix --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:17:10 exit=0 --suite minatar --env asterix --method equipo --seed 0 --smoke
+2026-11-30 09:17:11 exit=0 --suite minatar --env breakout --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:17:44 exit=0 --suite atari --env ALE/Breakout-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:17:46 exit=0 --suite atari --env ALE/Breakout-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:17:47 exit=0 --suite atari --env ALE/Breakout-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:17:48 exit=0 --suite atari --env ALE/Breakout-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:17:48 exit=0 --suite atari --env ALE/Breakout-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:17:48 exit=0 --suite atari --env ALE/Breakout-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:17:49 exit=0 --suite atari --env ALE/Breakout-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:17:51 exit=0 --suite atari --env ALE/Breakout-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:17:51 exit=0 --suite atari --env ALE/Pong-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:17:52 exit=0 --suite atari --env ALE/Pong-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:18:00 exit=0 --suite atari --env ALE/Pong-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:00 exit=0 --suite atari --env ALE/Pong-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:18:00 exit=0 --suite atari --env ALE/Pong-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:00 exit=0 --suite atari --env ALE/Pong-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:18:01 exit=0 --suite atari --env ALE/Pong-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:18:02 exit=0 --suite atari --env ALE/Pong-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:18:18 exit=0 --suite minatar --env seaquest --method ppo_clip --seed 0 --smoke
+2026-11-30 09:18:20 exit=0 --suite minatar --env seaquest --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:18:27 exit=0 --suite minatar --env seaquest --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:18:28 exit=0 --suite minatar --env seaquest --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:29 exit=0 --suite minatar --env seaquest --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:18:30 exit=0 --suite minatar --env seaquest --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:30 exit=0 --suite atari --env ALE/Boxing-v5 --method ppo_clip --seed 0 --smoke
+2026-11-30 09:18:31 exit=0 --suite minatar --env seaquest --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:18:31 exit=0 --suite atari --env ALE/Boxing-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:18:32 exit=0 --suite minatar --env seaquest --method equipo --seed 0 --smoke
+2026-11-30 09:18:33 exit=0 --suite atari --env ALE/Boxing-v5 --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:18:34 exit=0 --suite atari --env ALE/Boxing-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:18:34 exit=0 --suite atari --env ALE/Boxing-v5 --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:18:34 exit=0 --suite atari --env ALE/Boxing-v5 --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:34 exit=0 --suite atari --env ALE/Boxing-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:36 exit=0 --suite atari --env ALE/Boxing-v5 --method equipo --seed 0 --smoke
+2026-11-30 09:18:45 exit=0 --suite minatar --env space_invaders --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:18:50 exit=0 --suite minatar --env space_invaders --method ppo_clip --seed 0 --smoke
+2026-11-30 09:18:51 exit=0 --suite minatar --env space_invaders --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:18:53 exit=0 --suite minatar --env space_invaders --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:18:53 exit=0 --suite minatar --env space_invaders --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:55 exit=0 --suite minatar --env space_invaders --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:18:56 exit=0 --suite dmc --env walker-walk --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:18:58 exit=0 --suite minatar --env freeway --method spo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:58 exit=0 --suite minatar --env freeway --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:18:59 exit=0 --suite minatar --env freeway --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:18:59 exit=0 --suite minatar --env freeway --method ppo_clip_klstop_ret_rms --seed 0 --smoke
+2026-11-30 09:19:00 exit=0 --suite minatar --env freeway --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:19:01 exit=0 --suite dmc --env walker-walk --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:19:02 exit=0 --suite minatar --env freeway --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:19:02 exit=0 --suite dmc --env walker-walk --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:19:02 exit=0 --suite dmc --env walker-walk --method equipo --seed 0 --smoke
+2026-11-30 09:19:03 exit=0 --suite dmc --env cheetah-run --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:19:03 exit=0 --suite dmc --env walker-walk --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:19:03 exit=0 --suite dmc --env cheetah-run --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:19:04 exit=0 --suite dmc --env cheetah-run --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:19:04 exit=0 --suite dmc --env walker-walk --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:19:05 exit=0 --suite dmc --env cheetah-run --method equipo --seed 0 --smoke
+2026-11-30 09:19:05 exit=0 --suite minatar --env freeway --method ppo_clip --seed 0 --smoke
+2026-11-30 09:19:07 exit=0 --suite dmc --env cheetah-run --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:19:07 exit=0 --suite dmc --env walker-walk --method equipo_kl --seed 0 --smoke
+2026-11-30 09:19:07 exit=0 --suite dmc --env cheetah-run --method equipo_kl --seed 0 --smoke
+2026-11-30 09:19:08 exit=0 --suite minatar --env freeway --method equipo --seed 0 --smoke
+2026-11-30 09:19:08 exit=0 --suite minatar --env space_invaders --method equipo --seed 0 --smoke
+2026-11-30 09:19:08 exit=0 --suite dmc --env cheetah-run --method equipo_h2 --seed 0 --smoke
+2026-11-30 09:19:09 exit=0 --suite minatar --env space_invaders --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:19:10 exit=0 --suite dmc --env quadruped-walk --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-11-30 09:19:10 exit=0 --suite dmc --env quadruped-walk --method ppo_clip_ret_rms --seed 0 --smoke
+2026-11-30 09:19:10 exit=0 --suite dmc --env quadruped-walk --method equipo --seed 0 --smoke
+2026-11-30 09:19:10 exit=0 --suite dmc --env quadruped-walk --method btrpo_005_ret_rms --seed 0 --smoke
+2026-11-30 09:19:11 exit=0 --suite dmc --env quadruped-walk --method equipo_kl --seed 0 --smoke
+2026-11-30 09:19:11 exit=0 --suite dmc --env quadruped-walk --method bppo_ret_rms --seed 0 --smoke
+2026-11-30 09:19:11 exit=0 --suite dmc --env quadruped-walk --method equipo_h2 --seed 0 --smoke
+=== Mon Nov 30 09:19:11 AM +03 2026 | pool finished
+tasks done: 151 of 151, missing: 0, config mismatch: 0
+mujoco   Hopper-v5          all_methods     matched seeds: 1
+mujoco   HalfCheetah-v5     all_methods     matched seeds: 1
+mujoco   Walker2d-v5        all_methods     matched seeds: 1
+mujoco   Ant-v5             all_methods     matched seeds: 1
+mujoco   Humanoid-v5        all_methods     matched seeds: 1
+mujoco   Swimmer-v5         all_methods     matched seeds: 1
+minatar  breakout           all_methods     matched seeds: 1
+minatar  asterix            all_methods     matched seeds: 1
+atari    ALE/Breakout-v5    all_methods     matched seeds: 1
+atari    ALE/Pong-v5        all_methods     matched seeds: 1
+atari    ALE/Boxing-v5      all_methods     matched seeds: 1
+minatar  seaquest           all_methods     matched seeds: 1
+minatar  space_invaders     all_methods     matched seeds: 1
+minatar  freeway            all_methods     matched seeds: 1
+dmc      walker-walk        all_methods     matched seeds: 1
+dmc      cheetah-run        all_methods     matched seeds: 1
+dmc      quadruped-walk     all_methods     matched seeds: 1
+wrote /home/vision/Desktop/equipo/results/dgx_smoke/summary.json
+projected hours per full run, atari: min 0.86, median 1.03, max 1.08
+projected hours per full run, dmc: min 0.03, median 0.06, max 0.12
+projected hours per full run, minatar: min 0.61, median 0.77, max 1.21
+projected hours per full run, mujoco: min 0.03, median 0.06, max 0.13
+projected wall clock with 16 workers: tier A done at 10.3 h
+projected wall clock with 16 workers: tier B done at 39.0 h
+projected wall clock with 16 workers: tier C done at 47.8 h
+Failed tasks have a traceback in logs/tasks_smoke/ and show as missing above. Rerun this script to retry them.
