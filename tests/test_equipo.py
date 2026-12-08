@@ -316,6 +316,50 @@ def test_equipo_v2_invariance_coercivity_and_smoke():
     h = train_minatar_torch_single_seed(cfg, seed=0)
     assert np.all(np.isfinite(h["exact_kl"])) and np.all(np.isfinite(h["mean_tau"]))
 
+    # 5. JAX discrete + continuous (shared & separate) equipo_v2 smoke runs
+    uenv = UWallGridWorldEnv(num_dummy_actions=12, potential="deceptive_euclidean")
+    m_d = train_multi_seed_v2(
+        V2TrainConfig(
+            env=uenv, loss_type="equipo_v2", mode="gls_bc_aprp", adv_norm_mode="none",
+            center_adv=True, return_rms_critic=True, scale_decoupled=True, hinge_coef=1.0,
+            shaping_coef=10.0, num_envs=8, rollout_len=16, num_updates=4,
+        ),
+        [0, 1],
+    )
+    assert jnp.all(jnp.isfinite(m_d["mean_true_episode_return"]))
+    for shared in (True, False):
+        m_c = train_continuous_multi_seed(
+            ContTrainConfig(
+                env=PendulumContinuousJAX(), shared_trunk=shared,
+                loss_type="equipo_v2", mode="gls_bc_aprp", adv_norm_mode="none",
+                center_adv=True, return_rms_critic=True, scale_decoupled=True, hinge_coef=1.0,
+                num_envs=8, rollout_len=16, num_updates=4, hidden_dim=32,
+            ),
+            [0, 1],
+        )
+        assert jnp.all(jnp.isfinite(m_c["mean_true_episode_return"]))
+
+    # 6. Verify _compute_gae_stress GLS-BC-APRP recovers exact slope eta* on synthetic rollout
+    from src.experiments.run_dgx_stress import _compute_gae_stress
+    rng = np.random.default_rng(11)
+    T, N = 32, 8
+    gamma = 0.99
+    phi = rng.normal(size=(T, N)).astype(np.float32)
+    phi_last = rng.normal(size=(N,)).astype(np.float32)
+    done = np.zeros((T, N), dtype=np.float32)
+    valid = np.ones((T, N), dtype=np.float32)
+    eta_true, c_true = 3.5, -1.2
+    v = rng.normal(size=(T, N)).astype(np.float32)
+    v_last = rng.normal(size=(N,)).astype(np.float32)
+    v_star = v + eta_true * phi + c_true
+    v_star_last = v_last + eta_true * phi_last + c_true
+    v_next = np.vstack([v_star[1:], v_star_last[None, :]])
+    true_r = (v_star - gamma * v_next).astype(np.float32)
+    _, _, eta_hat = _compute_gae_stress(
+        true_r, true_r, v, v_last, phi, phi_last, done, gamma, 0.95, use_gls_aprp=True, valid=valid
+    )
+    assert abs(eta_hat - eta_true) < 1e-3, f"Expected eta_hat={eta_true}, got {eta_hat}"
+
 
 if __name__ == "__main__":
     from _minipytest import run_all

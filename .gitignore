@@ -19,3 +19,4 @@ __pycache__/
 paper/*.log
 *.tmp
 results/dgx_smoke/
+results/dgx_stress_smoke/

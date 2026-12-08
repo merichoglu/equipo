@@ -60,7 +60,8 @@ class TrainConfig:
 
 
 def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_new=None,
-                     chi2_div=None, kl_new_old=None, bhat_div=None, btrpo_beta=-1.0):
+                     chi2_div=None, kl_new_old=None, bhat_div=None, btrpo_beta=-1.0,
+                     beta_tr=1.0, hinge_coef=0.0):
     """Per-sample objective to MAXIMISE (loss = -mean)."""
     if loss_type == "ppo_clip":
         return jnp.minimum(ratio * adv, jnp.clip(ratio, 1 - eps, 1 + eps) * adv)
@@ -87,6 +88,9 @@ def policy_objective(loss_type, ratio, adv, eps, tau=1.0, kl_beta=1.0, kl_old_ne
         return ratio * adv - coef * h2
     if loss_type == "equipo":
         return ratio * adv - (4.0 * tau / eps) * bhat_div
+    if loss_type == "equipo_v2":
+        hinge = jnp.maximum(jnp.abs(ratio - 1.0) - eps, 0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * bhat_div - (hinge_coef / eps) * hinge
     raise ValueError(loss_type)
 
 

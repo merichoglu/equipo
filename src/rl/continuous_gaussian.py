@@ -453,6 +453,8 @@ def continuous_policy_objective(
     kl_new_old=None,
     bhat_div=None,
     btrpo_beta: float = -1.0,
+    beta_tr: float = 1.0,
+    hinge_coef: float = 0.0,
 ):
     """Per-sample continuous policy objective to MAXIMIZE."""
     if loss_type == "ppo_clip":
@@ -478,6 +480,15 @@ def continuous_policy_objective(
         return ratio * adv - coef * h2
     if loss_type == "equipo":
         return ratio * adv - (4.0 * tau / eps) * bhat_div
+    if loss_type == "equipo_v2":
+        hinge = jnp.maximum(jnp.abs(ratio - 1.0) - eps, 0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * bhat_div - (hinge_coef / eps) * hinge
+    if loss_type == "equipo_v2_kl":
+        hinge = jnp.maximum(jnp.abs(ratio - 1.0) - eps, 0.0) ** 2
+        return ratio * adv - beta_tr * (1.0 / eps) * kl_new_old - (hinge_coef / eps) * hinge
+    if loss_type == "equipo_v2_h2":
+        hinge = jnp.maximum(jnp.abs(ratio - 1.0) - eps, 0.0) ** 2
+        return ratio * adv - beta_tr * (4.0 / eps) * (-jnp.expm1(-bhat_div)) - (hinge_coef / eps) * hinge
     raise ValueError(f"Unknown loss_type: {loss_type}")
 
 
@@ -607,6 +618,8 @@ class ContTrainConfig:
     return_rms_critic: bool = False
     btrpo_beta: float = -1.0
     deff_override: float = -1.0
+    scale_decoupled: bool = False
+    hinge_coef: float = 0.0
 
 
 def make_continuous_train_fn(cfg: ContTrainConfig):
@@ -632,15 +645,25 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
         kl_no = gaussian_kl(mu, log_std, b["old_mu"], b["old_log_std"])
         chi2_div, blowup = gaussian_chi2(mu, log_std, b["old_mu"], b["old_log_std"], safe_barrier=safe_chi2)
         bhat_div = gaussian_bhattacharyya(mu, log_std, b["old_mu"], b["old_log_std"])
-        adv_in = b["adv"] / b["tau"] if cfg.adaptive_tau else b["adv"]
-        tau_in = jnp.ones_like(b["tau"]) if cfg.adaptive_tau else b["tau"]
+        adv_in = b["adv"] if cfg.scale_decoupled else (b["adv"] / b["tau"] if cfg.adaptive_tau else b["adv"])
+        tau_in = jnp.ones_like(b["tau"]) if (cfg.adaptive_tau or cfg.scale_decoupled) else b["tau"]
         obj = continuous_policy_objective(
-            cfg.loss_type, ratio, adv_in, eps, tau_in, b["kl_beta"], kl_on, chi2_div, kl_no, bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta
+            cfg.loss_type, ratio, adv_in, eps, tau_in, b["kl_beta"], kl_on, chi2_div, kl_no,
+            bhat_div=bhat_div, btrpo_beta=cfg.btrpo_beta, beta_tr=b["beta_tr"], hinge_coef=cfg.hinge_coef,
         )
         ent = gaussian_entropy(log_std)
         return obj, ent, ratio, kl_no, blowup, chi2_div, bhat_div
 
     def _div_update(log_tau, kl_mean, chi2_mean, bhat_mean):
+        if cfg.scale_decoupled:
+            if cfg.loss_type == "equipo_v2":
+                div = 4.0 * bhat_mean
+            elif cfg.loss_type == "equipo_v2_h2":
+                div = 4.0 * (-jnp.expm1(-bhat_mean))
+            else:
+                div = kl_mean
+            step = jnp.clip(cfg.dual_lr * jnp.log(jnp.maximum(1e-3, div / cfg.target_div)), -0.5, 0.5)
+            return jnp.where(div > 1e-6, jnp.clip(log_tau + step, jnp.log(0.05), jnp.log(50.0)), log_tau)
         if not cfg.adaptive_tau:
             return log_tau
         deff = float(da) if cfg.deff_override <= 0.0 else float(cfg.deff_override)
@@ -706,10 +729,15 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
             obs0, st0 = jax.vmap(lambda k: env.reset(k, params))(jax.random.split(kr, N))
             dummy = jnp.zeros((env.obs_dim,))
             p0 = net.init(kp, dummy)
-            carry0 = (p0, tx.init(p0), obs0, st0, key, jnp.float32(0.0), jnp.log(jnp.float32(cfg.tau)), jnp.int32(0), jnp.float32(1.0), jnp.float32(cfg.kl_beta))
+            carry0 = (
+                p0, tx.init(p0), obs0, st0, key, jnp.float32(0.0),
+                jnp.float32(0.0) if cfg.scale_decoupled else jnp.log(jnp.float32(cfg.tau)),
+                jnp.int32(0), jnp.float32(1.0), jnp.float32(cfg.kl_beta),
+                jnp.float32(0.0), jnp.bool_(False),
+            )
 
             def update(carry, _):
-                p, opt, obs, st, key, last_ret, log_tau, u_idx, ret_var, kl_beta_curr = carry
+                p, opt, obs, st, key, last_ret, log_tau, u_idx, ret_var, kl_beta_curr, adv_ema, adv_inited = carry
                 key, kroll, kupd = jax.random.split(key, 3)
 
                 sigma_ret = jnp.where(
@@ -753,22 +781,35 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
                 tau_nn_raw = nn_diff_scale(obs_flat, raw_adv_flat, traj_ids=traj_ids)
                 state_offset_ratio_v = jnp.sqrt(jnp.maximum(jnp.var(raw_adv_flat) - tau_nn_raw ** 2, 0.0)) / (tau_nn_raw + 1e-8)
 
-                if cfg.adaptive_tau and cfg.adaptive_tau_warmstart:
-                    tau0_val = jnp.maximum(tau_nn_raw, 1e-6)
-                    log_tau_curr = jnp.where(u_idx == 0, jnp.log(cfg.tau * tau0_val), log_tau)
-                else:
-                    log_tau_curr = log_tau
-
                 tgt_raw = flat(res["critic_target"])
                 batch_ret_sq = jnp.mean(tgt_raw ** 2)
                 ret_var_new = jnp.where(u_idx == 0, batch_ret_sq, 0.99 * ret_var + 0.01 * batch_ret_sq)
                 sigma_ret_train = jnp.where(cfg.return_rms_critic, jnp.sqrt(ret_var_new + 1e-8), jnp.float32(1.0))
 
+                if cfg.scale_decoupled:
+                    trigger = (~adv_inited) & (tau_nn_raw > 1e-4 * sigma_ret_train)
+                    adv_ema_n = jnp.where(trigger, tau_nn_raw, jnp.where(adv_inited, 0.95 * adv_ema + 0.05 * tau_nn_raw, adv_ema))
+                    adv_inited_n = adv_inited | trigger
+                    sigma_scale = jnp.maximum(jnp.maximum(adv_ema_n, 0.05 * sigma_ret_train), 1e-8)
+                    adv_actor = flat(adv) / sigma_scale
+                    beta_tr_curr = jnp.exp(log_tau)
+                    log_tau_curr = log_tau
+                else:
+                    adv_ema_n = adv_ema
+                    adv_inited_n = adv_inited
+                    adv_actor = flat(adv)
+                    beta_tr_curr = jnp.float32(1.0)
+                    if cfg.adaptive_tau and cfg.adaptive_tau_warmstart:
+                        tau0_val = jnp.maximum(tau_nn_raw, 1e-6)
+                        log_tau_curr = jnp.where(u_idx == 0, jnp.log(cfg.tau * tau0_val), log_tau)
+                    else:
+                        log_tau_curr = log_tau
+
                 data = dict(
                     obs=obs_flat, act=flat(ro["act"]), logp=flat(ro["logp"]),
                     old_mu=flat(ro["old_mu"]), old_log_std=flat(ro["old_log_std"]),
-                    adv=flat(adv), tgt=tgt_raw / sigma_ret_train, tau=jnp.full((B,), jnp.exp(log_tau_curr)),
-                    kl_beta=jnp.full((B,), kl_beta_curr),
+                    adv=adv_actor, tgt=tgt_raw / sigma_ret_train, tau=jnp.full((B,), jnp.exp(log_tau_curr)),
+                    kl_beta=jnp.full((B,), kl_beta_curr), beta_tr=jnp.full((B,), beta_tr_curr),
                 )
                 p, opt = run_epochs(kupd, p, opt, data, cfg.epochs)
 
@@ -795,7 +836,7 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
                 )
                 log_tau_n = _div_update(log_tau_curr, jnp.mean(kl_no), jnp.mean(chi2_new), jnp.mean(bhat_new))
                 kl_beta_n = _kl_beta_update(kl_beta_curr, jnp.mean(kl_no))
-                return (p, opt, obs, st, key, mret, log_tau_n, u_idx + 1, ret_var_new, kl_beta_n), m
+                return (p, opt, obs, st, key, mret, log_tau_n, u_idx + 1, ret_var_new, kl_beta_n, adv_ema_n, adv_inited_n), m
 
             _, metrics = jax.lax.scan(update, carry0, None, length=cfg.num_updates)
             return metrics
@@ -846,10 +887,15 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
             obs0, st0 = jax.vmap(lambda k: env.reset(k, params))(jax.random.split(kr, N))
             dummy = jnp.zeros((env.obs_dim,))
             ap, cp = actor.init(ka, dummy), critic.init(kc, dummy)
-            carry0 = (ap, cp, a_tx.init(ap), c_tx.init(cp), obs0, st0, key, jnp.float32(0.0), jnp.log(jnp.float32(cfg.tau)), jnp.int32(0), jnp.float32(1.0), jnp.float32(cfg.kl_beta))
+            carry0 = (
+                ap, cp, a_tx.init(ap), c_tx.init(cp), obs0, st0, key, jnp.float32(0.0),
+                jnp.float32(0.0) if cfg.scale_decoupled else jnp.log(jnp.float32(cfg.tau)),
+                jnp.int32(0), jnp.float32(1.0), jnp.float32(cfg.kl_beta),
+                jnp.float32(0.0), jnp.bool_(False),
+            )
 
             def update(carry, _):
-                ap, cp, aopt, copt, obs, st, key, last_ret, log_tau, u_idx, ret_var, kl_beta_curr = carry
+                ap, cp, aopt, copt, obs, st, key, last_ret, log_tau, u_idx, ret_var, kl_beta_curr, adv_ema, adv_inited = carry
                 key, kroll, ka_, kc_ = jax.random.split(key, 4)
 
                 sigma_ret = jnp.where(
@@ -892,23 +938,37 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
                 tau_nn_raw = nn_diff_scale(obs_flat, raw_adv_flat, traj_ids=traj_ids)
                 state_offset_ratio_v = jnp.sqrt(jnp.maximum(jnp.var(raw_adv_flat) - tau_nn_raw ** 2, 0.0)) / (tau_nn_raw + 1e-8)
 
-                if cfg.adaptive_tau and cfg.adaptive_tau_warmstart:
-                    tau0_val = jnp.maximum(tau_nn_raw, 1e-6)
-                    log_tau_curr = jnp.where(u_idx == 0, jnp.log(cfg.tau * tau0_val), log_tau)
-                else:
-                    log_tau_curr = log_tau
-
-                data = dict(
-                    obs=obs_flat, act=flat(ro["act"]), logp=flat(ro["logp"]),
-                    old_mu=flat(ro["old_mu"]), old_log_std=flat(ro["old_log_std"]),
-                    adv=flat(adv), tau=jnp.full((B,), jnp.exp(log_tau_curr)),
-                    kl_beta=jnp.full((B,), kl_beta_curr),
-                )
-                ap, aopt = run_epochs(ka_, ap, aopt, a_tx, actor_loss, data, cfg.actor_epochs, check_kl=True)
                 tgt_raw = flat(res["critic_target"])
                 batch_ret_sq = jnp.mean(tgt_raw ** 2)
                 ret_var_new = jnp.where(u_idx == 0, batch_ret_sq, 0.99 * ret_var + 0.01 * batch_ret_sq)
                 sigma_ret_train = jnp.where(cfg.return_rms_critic, jnp.sqrt(ret_var_new + 1e-8), jnp.float32(1.0))
+
+                if cfg.scale_decoupled:
+                    trigger = (~adv_inited) & (tau_nn_raw > 1e-4 * sigma_ret_train)
+                    adv_ema_n = jnp.where(trigger, tau_nn_raw, jnp.where(adv_inited, 0.95 * adv_ema + 0.05 * tau_nn_raw, adv_ema))
+                    adv_inited_n = adv_inited | trigger
+                    sigma_scale = jnp.maximum(jnp.maximum(adv_ema_n, 0.05 * sigma_ret_train), 1e-8)
+                    adv_actor = flat(adv) / sigma_scale
+                    beta_tr_curr = jnp.exp(log_tau)
+                    log_tau_curr = log_tau
+                else:
+                    adv_ema_n = adv_ema
+                    adv_inited_n = adv_inited
+                    adv_actor = flat(adv)
+                    beta_tr_curr = jnp.float32(1.0)
+                    if cfg.adaptive_tau and cfg.adaptive_tau_warmstart:
+                        tau0_val = jnp.maximum(tau_nn_raw, 1e-6)
+                        log_tau_curr = jnp.where(u_idx == 0, jnp.log(cfg.tau * tau0_val), log_tau)
+                    else:
+                        log_tau_curr = log_tau
+
+                data = dict(
+                    obs=obs_flat, act=flat(ro["act"]), logp=flat(ro["logp"]),
+                    old_mu=flat(ro["old_mu"]), old_log_std=flat(ro["old_log_std"]),
+                    adv=adv_actor, tau=jnp.full((B,), jnp.exp(log_tau_curr)),
+                    kl_beta=jnp.full((B,), kl_beta_curr), beta_tr=jnp.full((B,), beta_tr_curr),
+                )
+                ap, aopt = run_epochs(ka_, ap, aopt, a_tx, actor_loss, data, cfg.actor_epochs, check_kl=True)
                 cdata = dict(obs=data["obs"], tgt=tgt_raw / sigma_ret_train)
                 cp, copt = run_epochs(kc_, cp, copt, c_tx, critic_loss, cdata, cfg.critic_epochs, check_kl=False)
 
@@ -935,7 +995,7 @@ def make_continuous_train_fn(cfg: ContTrainConfig):
                 )
                 log_tau_n = _div_update(log_tau_curr, jnp.mean(kl_no), jnp.mean(chi2_new), jnp.mean(bhat_new))
                 kl_beta_n = _kl_beta_update(kl_beta_curr, jnp.mean(kl_no))
-                return (ap, cp, aopt, copt, obs, st, key, mret, log_tau_n, u_idx + 1, ret_var_new, kl_beta_n), m
+                return (ap, cp, aopt, copt, obs, st, key, mret, log_tau_n, u_idx + 1, ret_var_new, kl_beta_n, adv_ema_n, adv_inited_n), m
 
             _, metrics = jax.lax.scan(update, carry0, None, length=cfg.num_updates)
             return metrics
