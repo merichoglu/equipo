@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 bppo_ret_rms seed=1 final_return=539.033 wall=548.4s sec_per_update=1.121
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/bppo_ret_rms/seed1.json already done

@@ -1,0 +1,2 @@
+done: dmc cheetah-run equipo seed=1 final_return=217.775 wall=211.3s sec_per_update=0.428
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/cheetah-run/equipo/seed1.json already done

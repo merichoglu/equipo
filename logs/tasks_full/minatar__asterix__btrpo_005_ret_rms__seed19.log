@@ -1,0 +1,2 @@
+done: minatar asterix btrpo_005_ret_rms seed=19 final_return=8.661 wall=3467.7s sec_per_update=0.710
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/asterix/btrpo_005_ret_rms/seed19.json already done

@@ -1,0 +1,2 @@
+done: minatar asterix spo_ret_rms seed=2 final_return=27.196 wall=2362.0s sec_per_update=0.483
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/asterix/spo_ret_rms/seed2.json already done

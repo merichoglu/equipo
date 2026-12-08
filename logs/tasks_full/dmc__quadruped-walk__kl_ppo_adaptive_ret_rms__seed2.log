@@ -1,0 +1,2 @@
+done: dmc quadruped-walk kl_ppo_adaptive_ret_rms seed=2 final_return=166.960 wall=415.2s sec_per_update=0.846
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/quadruped-walk/kl_ppo_adaptive_ret_rms/seed2.json already done

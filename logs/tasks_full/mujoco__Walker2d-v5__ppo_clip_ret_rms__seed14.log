@@ -1,0 +1,2 @@
+done: mujoco Walker2d-v5 ppo_clip_ret_rms seed=14 final_return=3126.436 wall=254.4s sec_per_update=0.518
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Walker2d-v5/ppo_clip_ret_rms/seed14.json already done

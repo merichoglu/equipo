@@ -1,0 +1,2 @@
+done: minatar seaquest btrpo_005_ret_rms seed=8 final_return=6.060 wall=3339.6s sec_per_update=0.684
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/btrpo_005_ret_rms/seed8.json already done

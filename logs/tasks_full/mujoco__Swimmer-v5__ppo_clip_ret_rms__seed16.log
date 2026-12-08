@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 ppo_clip_ret_rms seed=16 final_return=46.996 wall=190.7s sec_per_update=0.387
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/ppo_clip_ret_rms/seed16.json already done

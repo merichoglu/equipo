@@ -1,0 +1,4 @@
+A.L.E: Arcade Learning Environment (version 0.12.0+0706845)
+[Powered by Stella]
+done: atari ALE/Breakout-v5 btrpo_005_ret_rms seed=5 final_return=1.496 wall=3939.6s sec_per_update=1.613
+skip: /home/vision/Desktop/equipo/results/dgx_final/atari/ALE_Breakout-v5/btrpo_005_ret_rms/seed5.json already done

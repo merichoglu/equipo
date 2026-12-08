@@ -1,0 +1,2 @@
+done: minatar space_invaders ppo_clip_klstop_ret_rms seed=2 final_return=188.712 wall=2687.9s sec_per_update=0.550
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/space_invaders/ppo_clip_klstop_ret_rms/seed2.json already done

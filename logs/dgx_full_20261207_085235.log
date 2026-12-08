@@ -1,0 +1,64 @@
+=== Mon Dec  7 08:52:35 AM +03 2026 | mode=full | workers=16 | log=logs/dgx_full_20261207_085235.log
+git commit: 5d3127de914355aafff830608e95ea4929d73fd9
+Mon Dec  7 08:52:35 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.95.05              Driver Version: 580.95.05      CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GB10                    On  |   0000000F:01:00.0 Off |                  N/A |
+| N/A   42C    P8              4W /  N/A  | Not Supported          |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2521      G   /usr/lib/xorg/Xorg                      126MiB |
+|    0   N/A  N/A            2599      G   /usr/bin/gnome-shell                     19MiB |
+|    0   N/A  N/A         2834403      C   nvidia-cuda-mps-server                   61MiB |
++-----------------------------------------------------------------------------------------+
+python 3.12.16 | torch 2.12.0+cu130 | gymnasium 1.3.0 | ale_py 0.12.0 | mujoco 3.4.0
+cuda available: True
+device: NVIDIA GB10 | capability: (12, 1)
+cuda matmul ok: True
+dm_control loads ok
+tasks in queue: 2580 (finished ones exit in a second)
+deadline: Sun Dec  6 12:33:41 AM +03 2026 (-32 h left)
+The deadline has passed. Delete logs/deadline_epoch to start a new one.
+=== Mon Dec  7 08:52:40 AM +03 2026 | pool finished
+tasks done: 2030 of 2580, missing: 550, config mismatch: 0
+  tier A: 200 tasks missing
+  tier B: 150 tasks missing
+  tier C: 200 tasks missing
+minatar  breakout           all_methods     matched seeds: 0 (unequal: {'ppo_clip': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 20, 'bppo_ret_rms': 20, 'btrpo_005_ret_rms': 20, 'equipo': 20, 'equipo_v2': 0})
+minatar  asterix            all_methods     matched seeds: 0 (unequal: {'ppo_clip': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 20, 'bppo_ret_rms': 20, 'btrpo_005_ret_rms': 20, 'equipo': 20, 'equipo_v2': 0})
+mujoco   Hopper-v5          all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   Hopper-v5          tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+mujoco   HalfCheetah-v5     all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   HalfCheetah-v5     tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+mujoco   Walker2d-v5        all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   Walker2d-v5        tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+mujoco   Ant-v5             all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   Ant-v5             tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+mujoco   Humanoid-v5        all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   Humanoid-v5        tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+mujoco   Swimmer-v5         all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 20, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+mujoco   Swimmer-v5         tier_c_methods  matched seeds: 0 (unequal: {'equipo': 20, 'equipo_kl': 20, 'equipo_h2': 20, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0, 'ppo_clip_cleanrl': 20, 'ppo_clip_ret_rms': 20, 'kl_ppo_adaptive_ret_rms': 20})
+atari    ALE/Breakout-v5    all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+atari    ALE/Pong-v5        all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+atari    ALE/Boxing-v5      all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+minatar  seaquest           all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+minatar  space_invaders     all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+minatar  freeway            all_methods     matched seeds: 0 (unequal: {'ppo_clip': 10, 'ppo_clip_ret_rms': 10, 'ppo_clip_klstop_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'spo_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_v2': 0})
+dmc      walker-walk        all_methods     matched seeds: 0 (unequal: {'ppo_clip_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_kl': 10, 'equipo_h2': 10, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+dmc      cheetah-run        all_methods     matched seeds: 0 (unequal: {'ppo_clip_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_kl': 10, 'equipo_h2': 10, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+dmc      quadruped-walk     all_methods     matched seeds: 0 (unequal: {'ppo_clip_ret_rms': 10, 'kl_ppo_adaptive_ret_rms': 10, 'bppo_ret_rms': 10, 'btrpo_005_ret_rms': 10, 'equipo': 10, 'equipo_kl': 10, 'equipo_h2': 10, 'equipo_v2': 0, 'equipo_v2_kl': 0, 'equipo_v2_h2': 0})
+wrote /home/vision/Desktop/equipo/results/dgx_final/summary.json
+Failed tasks have a traceback in logs/tasks_full/ and show as missing above. Rerun this script to retry them.
+To bring the results back:
+  git add results/dgx_final logs/*.log logs/pip_freeze_*.txt && git commit -m 'Add DGX benchmark results' && git push

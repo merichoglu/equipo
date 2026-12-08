@@ -1,0 +1,2 @@
+done: minatar freeway ppo_clip seed=9 final_return=61.511 wall=2804.3s sec_per_update=0.574
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/freeway/ppo_clip/seed9.json already done

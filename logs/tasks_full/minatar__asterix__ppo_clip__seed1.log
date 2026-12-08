@@ -1,0 +1,2 @@
+done: minatar asterix ppo_clip seed=1 final_return=25.246 wall=2281.4s sec_per_update=0.467
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/asterix/ppo_clip/seed1.json already done

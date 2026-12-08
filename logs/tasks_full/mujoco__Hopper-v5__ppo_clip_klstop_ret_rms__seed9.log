@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 ppo_clip_klstop_ret_rms seed=9 final_return=1706.481 wall=324.7s sec_per_update=0.662
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/ppo_clip_klstop_ret_rms/seed9.json already done

@@ -1,0 +1,2 @@
+done: mujoco Walker2d-v5 btrpo_005_ret_rms seed=8 final_return=404.163 wall=233.6s sec_per_update=0.475
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Walker2d-v5/btrpo_005_ret_rms/seed8.json already done

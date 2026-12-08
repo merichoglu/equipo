@@ -1,0 +1,3 @@
+A.L.E: Arcade Learning Environment (version 0.12.0+0706845)
+[Powered by Stella]
+done: atari ALE/Pong-v5 equipo_v2 seed=1 final_return=-20.459 wall=2801.9s sec_per_update=1.145

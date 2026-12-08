@@ -1,0 +1,2 @@
+done: dmc walker-walk bppo_ret_rms seed=5 final_return=373.521 wall=594.0s sec_per_update=1.213
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/walker-walk/bppo_ret_rms/seed5.json already done

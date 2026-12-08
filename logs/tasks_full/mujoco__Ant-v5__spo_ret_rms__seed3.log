@@ -1,0 +1,2 @@
+done: mujoco Ant-v5 spo_ret_rms seed=3 final_return=274.493 wall=279.1s sec_per_update=0.568
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Ant-v5/spo_ret_rms/seed3.json already done

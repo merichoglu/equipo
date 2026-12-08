@@ -1,0 +1,2 @@
+done: minatar seaquest ppo_clip seed=2 final_return=34.410 wall=3253.4s sec_per_update=0.666
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/ppo_clip/seed2.json already done

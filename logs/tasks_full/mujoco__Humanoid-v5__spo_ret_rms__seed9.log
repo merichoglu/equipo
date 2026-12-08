@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 spo_ret_rms seed=9 final_return=483.227 wall=672.2s sec_per_update=1.375
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/spo_ret_rms/seed9.json already done

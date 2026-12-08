@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 ppo_clip_cleanrl seed=9 final_return=525.643 wall=586.5s sec_per_update=1.197
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/ppo_clip_cleanrl/seed9.json already done

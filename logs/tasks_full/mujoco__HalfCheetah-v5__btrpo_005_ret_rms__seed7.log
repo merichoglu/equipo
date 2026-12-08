@@ -1,0 +1,2 @@
+done: mujoco HalfCheetah-v5 btrpo_005_ret_rms seed=7 final_return=2874.810 wall=171.5s sec_per_update=0.348
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/HalfCheetah-v5/btrpo_005_ret_rms/seed7.json already done

@@ -1,0 +1,2 @@
+done: minatar space_invaders kl_ppo_adaptive_ret_rms seed=2 final_return=106.940 wall=2983.8s sec_per_update=0.611
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/space_invaders/kl_ppo_adaptive_ret_rms/seed2.json already done

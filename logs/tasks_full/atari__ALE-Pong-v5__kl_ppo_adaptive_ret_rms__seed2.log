@@ -1,0 +1,4 @@
+A.L.E: Arcade Learning Environment (version 0.12.0+0706845)
+[Powered by Stella]
+done: atari ALE/Pong-v5 kl_ppo_adaptive_ret_rms seed=2 final_return=7.080 wall=3834.3s sec_per_update=1.569
+skip: /home/vision/Desktop/equipo/results/dgx_final/atari/ALE_Pong-v5/kl_ppo_adaptive_ret_rms/seed2.json already done

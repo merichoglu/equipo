@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 ppo_clip seed=3 final_return=657.793 wall=228.5s sec_per_update=0.465
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/ppo_clip/seed3.json already done

@@ -1,0 +1,2 @@
+done: minatar seaquest ppo_clip_klstop_ret_rms seed=6 final_return=64.247 wall=3234.2s sec_per_update=0.662
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/ppo_clip_klstop_ret_rms/seed6.json already done

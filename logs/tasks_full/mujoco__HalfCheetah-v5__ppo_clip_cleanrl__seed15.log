@@ -1,0 +1,2 @@
+done: mujoco HalfCheetah-v5 ppo_clip_cleanrl seed=15 final_return=3012.021 wall=351.5s sec_per_update=0.716
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/HalfCheetah-v5/ppo_clip_cleanrl/seed15.json already done

@@ -1,0 +1,2 @@
+done: dmc cheetah-run btrpo_005_ret_rms seed=4 final_return=220.218 wall=133.3s sec_per_update=0.268
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/cheetah-run/btrpo_005_ret_rms/seed4.json already done

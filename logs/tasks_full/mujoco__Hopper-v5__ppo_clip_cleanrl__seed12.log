@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 ppo_clip_cleanrl seed=12 final_return=1841.548 wall=417.1s sec_per_update=0.850
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/ppo_clip_cleanrl/seed12.json already done

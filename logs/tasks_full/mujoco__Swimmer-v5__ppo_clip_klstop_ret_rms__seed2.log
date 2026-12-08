@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 ppo_clip_klstop_ret_rms seed=2 final_return=53.596 wall=272.8s sec_per_update=0.556
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/ppo_clip_klstop_ret_rms/seed2.json already done

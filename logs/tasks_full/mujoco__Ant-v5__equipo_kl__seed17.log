@@ -1,0 +1,2 @@
+done: mujoco Ant-v5 equipo_kl seed=17 final_return=-16.246 wall=527.4s sec_per_update=1.076
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Ant-v5/equipo_kl/seed17.json already done

@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 bppo_ret_rms seed=2 final_return=2436.811 wall=336.6s sec_per_update=0.687
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/bppo_ret_rms/seed2.json already done

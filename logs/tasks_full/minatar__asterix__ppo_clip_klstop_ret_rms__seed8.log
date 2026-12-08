@@ -1,0 +1,2 @@
+done: minatar asterix ppo_clip_klstop_ret_rms seed=8 final_return=20.865 wall=3935.9s sec_per_update=0.806
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/asterix/ppo_clip_klstop_ret_rms/seed8.json already done

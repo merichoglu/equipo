@@ -1,0 +1,2 @@
+done: minatar freeway spo_ret_rms seed=7 final_return=60.658 wall=2650.9s sec_per_update=0.542
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/freeway/spo_ret_rms/seed7.json already done

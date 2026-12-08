@@ -1,0 +1,2 @@
+done: minatar breakout spo_ret_rms seed=2 final_return=15.408 wall=2421.3s sec_per_update=0.495
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/breakout/spo_ret_rms/seed2.json already done

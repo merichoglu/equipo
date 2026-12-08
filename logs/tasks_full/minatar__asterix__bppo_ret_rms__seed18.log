@@ -1,0 +1,2 @@
+done: minatar asterix bppo_ret_rms seed=18 final_return=23.136 wall=3504.6s sec_per_update=0.717
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/asterix/bppo_ret_rms/seed18.json already done

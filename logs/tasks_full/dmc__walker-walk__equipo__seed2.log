@@ -1,0 +1,2 @@
+done: dmc walker-walk equipo seed=2 final_return=407.319 wall=265.8s sec_per_update=0.540
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/walker-walk/equipo/seed2.json already done

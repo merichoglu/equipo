@@ -1,0 +1,2 @@
+done: dmc quadruped-walk btrpo_005_ret_rms seed=2 final_return=52.131 wall=222.3s sec_per_update=0.450
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/quadruped-walk/btrpo_005_ret_rms/seed2.json already done

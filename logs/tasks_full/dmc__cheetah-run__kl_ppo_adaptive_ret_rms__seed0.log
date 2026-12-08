@@ -1,0 +1,2 @@
+done: dmc cheetah-run kl_ppo_adaptive_ret_rms seed=0 final_return=330.593 wall=143.7s sec_per_update=0.290
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/cheetah-run/kl_ppo_adaptive_ret_rms/seed0.json already done

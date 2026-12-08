@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 equipo_kl seed=5 final_return=2453.904 wall=173.4s sec_per_update=0.352
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/equipo_kl/seed5.json already done

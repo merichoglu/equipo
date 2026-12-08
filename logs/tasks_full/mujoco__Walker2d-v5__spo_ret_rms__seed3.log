@@ -1,0 +1,2 @@
+done: mujoco Walker2d-v5 spo_ret_rms seed=3 final_return=715.900 wall=215.1s sec_per_update=0.437
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Walker2d-v5/spo_ret_rms/seed3.json already done

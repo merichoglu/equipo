@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 ppo_clip_ret_rms seed=18 final_return=624.944 wall=503.6s sec_per_update=1.029
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/ppo_clip_ret_rms/seed18.json already done

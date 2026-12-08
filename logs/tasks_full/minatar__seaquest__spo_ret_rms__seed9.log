@@ -1,0 +1,2 @@
+done: minatar seaquest spo_ret_rms seed=9 final_return=21.301 wall=3263.5s sec_per_update=0.668
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/spo_ret_rms/seed9.json already done

@@ -1,0 +1,2 @@
+done: minatar seaquest bppo_ret_rms seed=9 final_return=31.304 wall=3073.9s sec_per_update=0.629
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/bppo_ret_rms/seed9.json already done

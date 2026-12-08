@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 bppo_ret_rms seed=3 final_return=48.884 wall=473.6s sec_per_update=0.969
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/bppo_ret_rms/seed3.json already done

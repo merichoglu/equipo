@@ -1,0 +1,2 @@
+done: mujoco Hopper-v5 kl_ppo_adaptive_ret_rms seed=10 final_return=1949.940 wall=545.0s sec_per_update=1.114
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Hopper-v5/kl_ppo_adaptive_ret_rms/seed10.json already done

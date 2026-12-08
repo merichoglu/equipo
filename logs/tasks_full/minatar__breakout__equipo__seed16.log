@@ -1,0 +1,2 @@
+done: minatar breakout equipo seed=16 final_return=10.845 wall=2488.8s sec_per_update=0.509
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/breakout/equipo/seed16.json already done

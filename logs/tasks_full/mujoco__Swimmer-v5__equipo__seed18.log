@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 equipo seed=18 final_return=40.897 wall=202.5s sec_per_update=0.412
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/equipo/seed18.json already done

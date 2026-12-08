@@ -1,0 +1,2 @@
+done: minatar space_invaders ppo_clip seed=7 final_return=189.323 wall=3270.4s sec_per_update=0.670
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/space_invaders/ppo_clip/seed7.json already done

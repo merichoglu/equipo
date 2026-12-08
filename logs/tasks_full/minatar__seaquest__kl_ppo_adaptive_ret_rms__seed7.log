@@ -1,0 +1,2 @@
+done: minatar seaquest kl_ppo_adaptive_ret_rms seed=7 final_return=33.522 wall=3270.7s sec_per_update=0.670
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/seaquest/kl_ppo_adaptive_ret_rms/seed7.json already done

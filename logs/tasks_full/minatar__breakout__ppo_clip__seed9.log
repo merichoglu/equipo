@@ -1,0 +1,2 @@
+done: minatar breakout ppo_clip seed=9 final_return=20.602 wall=3290.7s sec_per_update=0.674
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/breakout/ppo_clip/seed9.json already done

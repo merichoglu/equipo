@@ -1,0 +1,2 @@
+done: minatar freeway ppo_clip_klstop_ret_rms seed=9 final_return=61.223 wall=2436.6s sec_per_update=0.498
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/freeway/ppo_clip_klstop_ret_rms/seed9.json already done

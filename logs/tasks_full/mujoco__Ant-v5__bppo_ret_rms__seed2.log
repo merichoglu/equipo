@@ -1,0 +1,2 @@
+done: mujoco Ant-v5 bppo_ret_rms seed=2 final_return=258.394 wall=279.8s sec_per_update=0.569
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Ant-v5/bppo_ret_rms/seed2.json already done

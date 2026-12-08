@@ -1,0 +1,2 @@
+done: dmc quadruped-walk equipo seed=1 final_return=85.152 wall=350.0s sec_per_update=0.712
+skip: /home/vision/Desktop/equipo/results/dgx_final/dmc/quadruped-walk/equipo/seed1.json already done

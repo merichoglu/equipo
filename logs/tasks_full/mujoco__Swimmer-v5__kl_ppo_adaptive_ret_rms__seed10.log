@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 kl_ppo_adaptive_ret_rms seed=10 final_return=52.726 wall=200.3s sec_per_update=0.407
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/kl_ppo_adaptive_ret_rms/seed10.json already done

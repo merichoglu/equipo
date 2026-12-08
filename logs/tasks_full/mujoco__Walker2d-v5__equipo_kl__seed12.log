@@ -1,0 +1,2 @@
+done: mujoco Walker2d-v5 equipo_kl seed=12 final_return=1279.774 wall=185.1s sec_per_update=0.376
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Walker2d-v5/equipo_kl/seed12.json already done

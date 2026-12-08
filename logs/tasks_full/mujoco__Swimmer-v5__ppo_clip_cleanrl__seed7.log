@@ -1,0 +1,2 @@
+done: mujoco Swimmer-v5 ppo_clip_cleanrl seed=7 final_return=38.817 wall=410.4s sec_per_update=0.837
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Swimmer-v5/ppo_clip_cleanrl/seed7.json already done

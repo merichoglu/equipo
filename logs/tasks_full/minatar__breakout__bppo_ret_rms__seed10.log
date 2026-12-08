@@ -1,0 +1,2 @@
+done: minatar breakout bppo_ret_rms seed=10 final_return=9.453 wall=2298.1s sec_per_update=0.470
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/breakout/bppo_ret_rms/seed10.json already done

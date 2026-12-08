@@ -1,0 +1,2 @@
+done: mujoco Ant-v5 ppo_clip_ret_rms seed=15 final_return=321.138 wall=690.0s sec_per_update=1.412
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Ant-v5/ppo_clip_ret_rms/seed15.json already done

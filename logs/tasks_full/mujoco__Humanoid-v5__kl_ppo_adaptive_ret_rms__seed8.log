@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 kl_ppo_adaptive_ret_rms seed=8 final_return=447.815 wall=353.0s sec_per_update=0.720
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/kl_ppo_adaptive_ret_rms/seed8.json already done

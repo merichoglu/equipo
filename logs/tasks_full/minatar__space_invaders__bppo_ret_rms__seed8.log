@@ -1,0 +1,2 @@
+done: minatar space_invaders bppo_ret_rms seed=8 final_return=179.919 wall=2959.8s sec_per_update=0.606
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/space_invaders/bppo_ret_rms/seed8.json already done

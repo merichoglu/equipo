@@ -1,0 +1,468 @@
+--- Mon Dec  7 08:57:52 AM +03 2026
+ 08:57:52 up 45 days, 18:39,  8 users,  load average: 0.20, 0.16, 0.12
+               total        used        free      shared  buff/cache   available
+Mem:             119           8          60           0          51         111
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504012
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188160
+cpu MHz (min max): 1066 5668 
+45, 0 %, 2405 MHz, 11.52 W
+--- Mon Dec  7 09:07:52 AM +03 2026
+ 09:07:52 up 45 days, 18:49,  8 users,  load average: 16.01, 13.94, 7.73
+               total        used        free      shared  buff/cache   available
+Mem:             119          15          53           0          51         103
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504012
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188161
+cpu MHz (min max): 2496 4186 
+62, 0 %, 208 MHz, 5.54 W
+--- Mon Dec  7 09:17:52 AM +03 2026
+ 09:17:52 up 45 days, 18:59,  8 users,  load average: 16.16, 15.86, 11.76
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         102
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504013
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188161
+cpu MHz (min max): 2704 4160 
+63, 0 %, 208 MHz, 5.52 W
+--- Mon Dec  7 09:27:52 AM +03 2026
+ 09:27:52 up 45 days, 19:09,  8 users,  load average: 16.19, 16.20, 13.95
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504013
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188161
+cpu MHz (min max): 2704 5304 
+62, 0 %, 208 MHz, 5.73 W
+--- Mon Dec  7 09:37:52 AM +03 2026
+ 09:37:52 up 45 days, 19:19,  8 users,  load average: 16.25, 16.18, 15.04
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504013
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188161
+cpu MHz (min max): 2860 4030 
+62, 0 %, 208 MHz, 5.69 W
+--- Mon Dec  7 09:47:52 AM +03 2026
+ 09:47:52 up 45 days, 19:29,  8 users,  load average: 16.04, 16.05, 15.54
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         102
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504013
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188162
+cpu MHz (min max): 2808 5044 
+63, 0 %, 208 MHz, 5.59 W
+--- Mon Dec  7 09:57:53 AM +03 2026
+ 09:57:53 up 45 days, 19:39,  8 users,  load average: 16.10, 16.08, 15.82
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504014
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188162
+cpu MHz (min max): 2860 5148 
+63, 0 %, 208 MHz, 5.58 W
+--- Mon Dec  7 10:07:53 AM +03 2026
+ 10:07:53 up 45 days, 19:49,  8 users,  load average: 16.00, 16.03, 15.95
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         102
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504014
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188162
+cpu MHz (min max): 2782 4524 
+63, 0 %, 208 MHz, 5.84 W
+--- Mon Dec  7 10:17:53 AM +03 2026
+ 10:17:53 up 45 days, 19:59,  8 users,  load average: 16.10, 16.09, 16.01
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         102
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504014
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188163
+cpu MHz (min max): 2808 4212 
+63, 0 %, 208 MHz, 5.81 W
+--- Mon Dec  7 10:27:53 AM +03 2026
+ 10:27:53 up 45 days, 20:09,  8 users,  load average: 16.15, 16.39, 16.22
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          51           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504015
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188163
+cpu MHz (min max): 2678 4576 
+63, 0 %, 208 MHz, 5.60 W
+--- Mon Dec  7 10:37:53 AM +03 2026
+ 10:37:53 up 45 days, 20:19,  8 users,  load average: 16.17, 16.17, 16.17
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          50           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504015
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188163
+cpu MHz (min max): 2808 4498 
+63, 0 %, 208 MHz, 5.51 W
+--- Mon Dec  7 10:47:53 AM +03 2026
+ 10:47:53 up 45 days, 20:29,  8 users,  load average: 16.19, 16.25, 16.19
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          50           0          52         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504015
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188163
+cpu MHz (min max): 2782 10660 
+63, 0 %, 208 MHz, 5.68 W
+--- Mon Dec  7 10:57:53 AM +03 2026
+ 10:57:53 up 45 days, 20:39,  8 users,  load average: 16.43, 16.27, 16.21
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          40           0          52          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504017
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188165
+cpu MHz (min max): 2626 3848 
+72, 13 %, 2398 MHz, 31.37 W
+--- Mon Dec  7 11:07:53 AM +03 2026
+ 11:07:53 up 45 days, 20:49,  8 users,  load average: 15.44, 15.81, 16.04
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504019
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188167
+cpu MHz (min max): 2652 4186 
+74, 91 %, 2398 MHz, 32.97 W
+--- Mon Dec  7 11:17:53 AM +03 2026
+ 11:17:53 up 45 days, 20:59,  8 users,  load average: 15.88, 15.72, 15.88
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504022
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188171
+cpu MHz (min max): 2444 4550 
+75, 35 %, 2398 MHz, 30.45 W
+--- Mon Dec  7 11:27:53 AM +03 2026
+ 11:27:53 up 45 days, 21:09,  8 users,  load average: 15.56, 15.74, 15.82
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504026
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188174
+cpu MHz (min max): 2704 3796 
+75, 73 %, 2392 MHz, 34.64 W
+--- Mon Dec  7 11:37:53 AM +03 2026
+ 11:37:53 up 45 days, 21:19,  8 users,  load average: 14.83, 15.03, 15.45
+               total        used        free      shared  buff/cache   available
+Mem:             119          34          34           0          52          85
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504029
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188178
+cpu MHz (min max): 2782 40586 
+76, 90 %, 2398 MHz, 35.39 W
+--- Mon Dec  7 11:47:53 AM +03 2026
+ 11:47:53 up 45 days, 21:29,  8 users,  load average: 15.82, 15.49, 15.45
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504035
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188183
+cpu MHz (min max): 2756 4368 
+75, 90 %, 2398 MHz, 31.74 W
+--- Mon Dec  7 11:57:53 AM +03 2026
+ 11:57:53 up 45 days, 21:39,  8 users,  load average: 15.81, 15.76, 15.60
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          40           0          52          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504038
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188186
+cpu MHz (min max): 2834 4368 
+71, 27 %, 2398 MHz, 28.31 W
+--- Mon Dec  7 12:07:53 PM +03 2026
+ 12:07:53 up 45 days, 21:49,  8 users,  load average: 15.92, 15.81, 15.67
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504041
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188189
+cpu MHz (min max): 2808 3900 
+74, 91 %, 2398 MHz, 33.14 W
+--- Mon Dec  7 12:17:53 PM +03 2026
+ 12:17:53 up 45 days, 21:59,  8 users,  load average: 13.83, 15.09, 15.49
+               total        used        free      shared  buff/cache   available
+Mem:             119          36          32           0          52          83
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504045
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188193
+cpu MHz (min max): 2808 5200 
+74, 74 %, 2398 MHz, 36.46 W
+--- Mon Dec  7 12:27:53 PM +03 2026
+ 12:27:53 up 45 days, 22:09,  8 users,  load average: 16.10, 15.70, 15.58
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504048
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188196
+cpu MHz (min max): 2756 8164 
+74, 85 %, 2392 MHz, 34.27 W
+--- Mon Dec  7 12:37:53 PM +03 2026
+ 12:37:53 up 45 days, 22:19,  8 users,  load average: 15.40, 15.54, 15.55
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          52          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504051
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188199
+cpu MHz (min max): 2418 6474 
+75, 75 %, 2398 MHz, 32.30 W
+--- Mon Dec  7 12:47:53 PM +03 2026
+ 12:47:53 up 45 days, 22:29,  8 users,  load average: 14.89, 14.98, 15.30
+               total        used        free      shared  buff/cache   available
+Mem:             119          34          34           0          53          85
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504055
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188203
+cpu MHz (min max): 2626 4186 
+77, 92 %, 2392 MHz, 39.79 W
+--- Mon Dec  7 12:57:53 PM +03 2026
+ 12:57:53 up 45 days, 22:39,  7 users,  load average: 15.51, 15.43, 15.39
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          40           0          52          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504060
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188208
+cpu MHz (min max): 2834 4446 
+75, 76 %, 2398 MHz, 30.56 W
+--- Mon Dec  7 01:07:54 PM +03 2026
+ 13:07:54 up 45 days, 22:49,  7 users,  load average: 15.66, 15.75, 15.59
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          39           0          52          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504064
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188212
+cpu MHz (min max): 2548 4498 
+75, 91 %, 2392 MHz, 33.86 W
+--- Mon Dec  7 01:17:54 PM +03 2026
+ 13:17:54 up 45 days, 22:59,  7 users,  load average: 15.62, 15.67, 15.64
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          39           0          52          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504067
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188215
+cpu MHz (min max): 2756 4264 
+74, 47 %, 2398 MHz, 34.82 W
+--- Mon Dec  7 01:27:54 PM +03 2026
+ 13:27:54 up 45 days, 23:09,  7 users,  load average: 14.91, 15.49, 15.64
+               total        used        free      shared  buff/cache   available
+Mem:             119          34          33           0          53          85
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504070
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188219
+cpu MHz (min max): 2496 4628 
+76, 66 %, 2398 MHz, 34.79 W
+--- Mon Dec  7 01:37:54 PM +03 2026
+ 13:37:54 up 45 days, 23:19,  7 users,  load average: 15.77, 15.43, 15.46
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          38           0          53          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504074
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188223
+cpu MHz (min max): 2808 3848 
+77, 66 %, 2392 MHz, 37.51 W
+--- Mon Dec  7 01:47:54 PM +03 2026
+ 13:47:54 up 45 days, 23:29,  7 users,  load average: 15.97, 15.88, 15.68
+               total        used        free      shared  buff/cache   available
+Mem:             119          28          39           0          52          90
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504077
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188226
+cpu MHz (min max): 2678 3848 
+73, 49 %, 2398 MHz, 29.34 W
+--- Mon Dec  7 01:57:54 PM +03 2026
+ 13:57:54 up 45 days, 23:39,  9 users,  load average: 15.45, 15.83, 15.77
+               total        used        free      shared  buff/cache   available
+Mem:             119          32          35           0          53          87
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504081
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188229
+cpu MHz (min max): 1846 3562 
+74, 86 %, 2392 MHz, 34.67 W
+--- Mon Dec  7 02:07:54 PM +03 2026
+ 14:07:54 up 45 days, 23:49,  8 users,  load average: 27.70, 19.41, 17.03
+               total        used        free      shared  buff/cache   available
+Mem:             119          37          29           0          54          82
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504084
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188232
+cpu MHz (min max): 2860 4264 
+73, 70 %, 2392 MHz, 24.40 W
+--- Mon Dec  7 02:17:54 PM +03 2026
+ 14:17:54 up 45 days, 23:59,  8 users,  load average: 35.07, 32.94, 25.69
+               total        used        free      shared  buff/cache   available
+Mem:             119          37          28           0          55          81
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504085
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188234
+cpu MHz (min max): 2678 3380 
+83, 89 %, 2398 MHz, 61.47 W
+--- Mon Dec  7 02:27:54 PM +03 2026
+ 14:27:54 up 46 days, 9 min,  8 users,  load average: 15.32, 22.98, 25.12
+               total        used        free      shared  buff/cache   available
+Mem:             119          32          33           0          55          87
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504088
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188236
+cpu MHz (min max): 2730 4290 
+75, 58 %, 2392 MHz, 35.16 W
+--- Mon Dec  7 02:37:54 PM +03 2026
+ 14:37:54 up 46 days, 19 min,  8 users,  load average: 15.46, 16.65, 20.62
+               total        used        free      shared  buff/cache   available
+Mem:             119          30          35           0          55          89
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504091
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188239
+cpu MHz (min max): 2782 3822 
+74, 77 %, 2398 MHz, 29.52 W
+--- Mon Dec  7 02:47:54 PM +03 2026
+ 14:47:54 up 46 days, 29 min,  8 users,  load average: 15.79, 15.91, 18.28
+               total        used        free      shared  buff/cache   available
+Mem:             119          27          37           0          55          91
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504095
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188243
+cpu MHz (min max): 2834 4368 
+72, 26 %, 2405 MHz, 28.59 W
+--- Mon Dec  7 02:57:54 PM +03 2026
+ 14:57:54 up 46 days, 39 min,  8 users,  load average: 15.68, 15.83, 17.10
+               total        used        free      shared  buff/cache   available
+Mem:             119          24          41           0          55          95
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504099
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188247
+cpu MHz (min max): 2652 3952 
+71, 40 %, 2405 MHz, 25.60 W
+--- Mon Dec  7 03:07:54 PM +03 2026
+ 15:07:54 up 46 days, 49 min,  8 users,  load average: 16.31, 16.07, 16.60
+               total        used        free      shared  buff/cache   available
+Mem:             119          24          41           0          55          95
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504100
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188248
+cpu MHz (min max): 2834 22308 
+70, 13 %, 2405 MHz, 24.86 W
+--- Mon Dec  7 03:17:54 PM +03 2026
+ 15:17:54 up 46 days, 59 min,  8 users,  load average: 16.08, 16.05, 16.32
+               total        used        free      shared  buff/cache   available
+Mem:             119          20          45           0          55          99
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504101
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188249
+cpu MHz (min max): 2756 4056 
+68, 1 %, 2411 MHz, 19.08 W
+--- Mon Dec  7 03:27:54 PM +03 2026
+ 15:27:54 up 46 days,  1:09,  8 users,  load average: 16.04, 16.07, 16.19
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504102
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188250
+cpu MHz (min max): 2652 4758 
+64, 0 %, 208 MHz, 5.76 W
+--- Mon Dec  7 03:37:54 PM +03 2026
+ 15:37:54 up 46 days,  1:19,  8 users,  load average: 16.02, 16.07, 16.13
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504102
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188250
+cpu MHz (min max): 2756 5096 
+63, 0 %, 208 MHz, 5.87 W
+--- Mon Dec  7 03:47:55 PM +03 2026
+ 15:47:55 up 46 days,  1:29,  8 users,  load average: 16.09, 16.07, 16.09
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504102
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188250
+cpu MHz (min max): 2678 4498 
+63, 0 %, 208 MHz, 5.58 W
+--- Mon Dec  7 03:57:55 PM +03 2026
+ 15:57:55 up 46 days,  1:39,  8 users,  load average: 16.08, 16.07, 16.08
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504102
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188250
+cpu MHz (min max): 2938 4316 
+63, 0 %, 208 MHz, 5.82 W
+--- Mon Dec  7 04:07:55 PM +03 2026
+ 16:07:55 up 46 days,  1:49,  9 users,  load average: 16.26, 16.17, 16.12
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504103
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188251
+cpu MHz (min max): 2938 4004 
+63, 0 %, 208 MHz, 5.63 W
+--- Mon Dec  7 04:17:55 PM +03 2026
+ 16:17:55 up 46 days,  1:59,  8 users,  load average: 16.10, 16.10, 16.09
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504103
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188251
+cpu MHz (min max): 2704 4524 
+63, 0 %, 208 MHz, 5.60 W
+--- Mon Dec  7 04:27:55 PM +03 2026
+ 16:27:55 up 46 days,  2:09,  8 users,  load average: 16.08, 16.10, 16.09
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504103
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188251
+cpu MHz (min max): 2860 4368 
+63, 0 %, 208 MHz, 5.90 W
+--- Mon Dec  7 04:37:55 PM +03 2026
+ 16:37:55 up 46 days,  2:19,  8 users,  load average: 16.31, 16.15, 16.10
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504103
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188251
+cpu MHz (min max): 546 4654 
+63, 0 %, 221 MHz, 5.71 W
+--- Mon Dec  7 04:47:55 PM +03 2026
+ 16:47:55 up 46 days,  2:29,  8 users,  load average: 16.08, 16.07, 16.08
+               total        used        free      shared  buff/cache   available
+Mem:             119          18          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504104
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188252
+cpu MHz (min max): 2860 4784 
+63, 0 %, 208 MHz, 5.61 W
+--- Mon Dec  7 04:57:55 PM +03 2026
+ 16:57:55 up 46 days,  2:39,  8 users,  load average: 15.30, 15.84, 15.99
+               total        used        free      shared  buff/cache   available
+Mem:             119          17          47           0          55         101
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504104
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188252
+cpu MHz (min max): 2652 5096 
+63, 0 %, 208 MHz, 5.60 W
+--- Mon Dec  7 05:07:55 PM +03 2026
+ 17:07:55 up 46 days,  2:49,  8 users,  load average: 5.75, 8.91, 12.57
+               total        used        free      shared  buff/cache   available
+Mem:             119          13          52           0          55         106
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504104
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188252
+cpu MHz (min max): 2340 5356 
+55, 0 %, 208 MHz, 5.15 W
+--- Mon Dec  7 05:17:55 PM +03 2026
+ 17:17:55 up 46 days,  2:59,  8 users,  load average: 3.29, 4.61, 8.54
+               total        used        free      shared  buff/cache   available
+Mem:             119          11          54           0          55         108
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504104
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188252
+cpu MHz (min max): 2262 5200 
+55, 0 %, 208 MHz, 4.92 W
+--- Mon Dec  7 05:27:55 PM +03 2026
+ 17:27:55 up 46 days,  3:09,  8 users,  load average: 1.08, 1.89, 5.24
+               total        used        free      shared  buff/cache   available
+Mem:             119          11          54           0          55         108
+Swap:             15           0          15
+some avg10=0.00 avg60=0.00 avg300=0.00 total=27798504104
+full avg10=0.00 avg60=0.00 avg300=0.00 total=27794188252
+cpu MHz (min max): 2210 5096 
+52, 0 %, 208 MHz, 4.80 W

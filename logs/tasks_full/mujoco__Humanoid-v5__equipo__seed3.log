@@ -1,0 +1,2 @@
+done: mujoco Humanoid-v5 equipo seed=3 final_return=402.615 wall=448.6s sec_per_update=0.916
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Humanoid-v5/equipo/seed3.json already done

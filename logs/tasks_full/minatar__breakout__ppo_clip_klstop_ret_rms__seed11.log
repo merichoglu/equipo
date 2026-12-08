@@ -1,0 +1,2 @@
+done: minatar breakout ppo_clip_klstop_ret_rms seed=11 final_return=17.225 wall=2287.2s sec_per_update=0.468
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/breakout/ppo_clip_klstop_ret_rms/seed11.json already done

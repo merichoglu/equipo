@@ -1,0 +1,2 @@
+done: minatar freeway ppo_clip_ret_rms seed=3 final_return=62.487 wall=3315.5s sec_per_update=0.678
+skip: /home/vision/Desktop/equipo/results/dgx_final/minatar/freeway/ppo_clip_ret_rms/seed3.json already done

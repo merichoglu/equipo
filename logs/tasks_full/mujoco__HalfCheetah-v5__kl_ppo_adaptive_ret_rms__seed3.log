@@ -1,0 +1,2 @@
+done: mujoco HalfCheetah-v5 kl_ppo_adaptive_ret_rms seed=3 final_return=2893.732 wall=144.8s sec_per_update=0.293
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/HalfCheetah-v5/kl_ppo_adaptive_ret_rms/seed3.json already done

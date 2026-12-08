@@ -1,0 +1,2 @@
+done: mujoco HalfCheetah-v5 equipo seed=1 final_return=2031.802 wall=157.9s sec_per_update=0.320
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/HalfCheetah-v5/equipo/seed1.json already done

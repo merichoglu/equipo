@@ -1,0 +1,2 @@
+done: mujoco Walker2d-v5 ppo_clip_cleanrl seed=3 final_return=3274.045 wall=359.6s sec_per_update=0.732
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Walker2d-v5/ppo_clip_cleanrl/seed3.json already done

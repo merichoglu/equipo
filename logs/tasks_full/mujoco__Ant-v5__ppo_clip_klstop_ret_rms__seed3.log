@@ -1,0 +1,2 @@
+done: mujoco Ant-v5 ppo_clip_klstop_ret_rms seed=3 final_return=374.290 wall=262.0s sec_per_update=0.533
+skip: /home/vision/Desktop/equipo/results/dgx_final/mujoco/Ant-v5/ppo_clip_klstop_ret_rms/seed3.json already done

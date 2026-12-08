@@ -1,0 +1,4 @@
+A.L.E: Arcade Learning Environment (version 0.12.0+0706845)
+[Powered by Stella]
+done: atari ALE/Breakout-v5 ppo_clip_klstop_ret_rms seed=1 final_return=28.009 wall=4138.5s sec_per_update=1.692
+skip: /home/vision/Desktop/equipo/results/dgx_final/atari/ALE_Breakout-v5/ppo_clip_klstop_ret_rms/seed1.json already done
