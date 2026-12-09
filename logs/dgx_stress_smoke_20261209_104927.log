@@ -1,0 +1,94 @@
+=== Wed Dec  9 10:49:27 AM +03 2026 | stress mode=smoke | workers=16 | log=logs/dgx_stress_smoke_20261209_104927.log
+git commit: 424d850686d2a4d6930aa6b38e368ecc75a24983
+python 3.12.16 | torch 2.12.0+cu130 | gymnasium 1.3.0 | mujoco 3.4.0
+MuJoCo stress env check OK
+tasks in queue: 36 (finished ones skip in a second)
+2026-12-09 10:49:43 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:43 exit=0 --stress scale100 --env Hopper-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:49:43 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:43 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:43 exit=0 --stress scale100 --env Walker2d-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:44 exit=0 --stress scale100 --env Hopper-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:49:44 exit=0 --stress scale100 --env Walker2d-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:44 exit=0 --stress scale100 --env Hopper-v5 --method equipo_v2 --seed 0 --smoke
+2026-12-09 10:49:44 exit=0 --stress scale100 --env Walker2d-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:49:45 exit=0 --stress scale100 --env Walker2d-v5 --method equipo_v2 --seed 0 --smoke
+2026-12-09 10:49:45 exit=0 --stress scale100 --env Hopper-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:45 exit=0 --stress scale100 --env Hopper-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:46 exit=0 --stress scale100 --env Walker2d-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:49:47 exit=0 --stress scale100 --env Walker2d-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:47 exit=0 --stress scale100 --env Hopper-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:47 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:49:52 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:49:53 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method equipo_v2 --seed 0 --smoke
+2026-12-09 10:49:53 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:53 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:53 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:53 exit=0 --stress deceptive_pbrs --env Hopper-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:49:54 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:49:54 exit=0 --stress state_shift --env Hopper-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:54 exit=0 --stress state_shift --env Hopper-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:55 exit=0 --stress state_shift --env Hopper-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:49:55 exit=0 --stress state_shift --env Hopper-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:49:55 exit=0 --stress state_shift --env Hopper-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:49:56 exit=0 --stress state_shift --env Walker2d-v5 --method ppo_clip_ret_rms --seed 0 --smoke
+2026-12-09 10:49:56 exit=0 --stress deceptive_pbrs --env Walker2d-v5 --method equipo_v2 --seed 0 --smoke
+2026-12-09 10:49:57 exit=0 --stress state_shift --env Hopper-v5 --method equipo_v2 --seed 0 --smoke
+2026-12-09 10:49:57 exit=0 --stress state_shift --env Walker2d-v5 --method ppo_clip --seed 0 --smoke
+2026-12-09 10:50:00 exit=0 --stress state_shift --env Walker2d-v5 --method bppo_ret_rms --seed 0 --smoke
+2026-12-09 10:50:00 exit=0 --stress state_shift --env Walker2d-v5 --method spo_ret_rms --seed 0 --smoke
+2026-12-09 10:50:01 exit=0 --stress state_shift --env Walker2d-v5 --method kl_ppo_adaptive_ret_rms --seed 0 --smoke
+2026-12-09 10:50:01 exit=0 --stress state_shift --env Walker2d-v5 --method equipo_v2 --seed 0 --smoke
+=== Wed Dec  9 10:50:01 AM +03 2026 | stress pool finished
+tasks done: 36 of 36, missing: 0, config mismatch: 0
+
+=== scale100        | Hopper-v5    | matched seeds: 1 ===
+  ppo_clip                 final IQM=   30.51 [   30.51,    30.51]  auc=   25.85
+  ppo_clip_ret_rms         final IQM=  214.95 [  214.95,   214.95]  auc=  111.64
+  bppo_ret_rms             final IQM=  245.20 [  245.20,   245.20]  auc=  113.27
+  spo_ret_rms              final IQM=  119.05 [  119.05,   119.05]  auc=   57.28
+  kl_ppo_adaptive_ret_rms  final IQM=  228.34 [  228.34,   228.34]  auc=  108.60
+  equipo_v2                final IQM=  212.06 [  212.06,   212.06]  auc=  102.53
+
+=== scale100        | Walker2d-v5  | matched seeds: 1 ===
+  ppo_clip                 final IQM=   24.99 [   24.99,    24.99]  auc=   10.63
+  ppo_clip_ret_rms         final IQM=  149.00 [  149.00,   149.00]  auc=   56.73
+  bppo_ret_rms             final IQM=  146.21 [  146.21,   146.21]  auc=   49.54
+  spo_ret_rms              final IQM=   21.57 [   21.57,    21.57]  auc=    9.65
+  kl_ppo_adaptive_ret_rms  final IQM=  159.72 [  159.72,   159.72]  auc=   49.13
+  equipo_v2                final IQM=  118.94 [  118.94,   118.94]  auc=   38.49
+
+=== deceptive_pbrs  | Hopper-v5    | matched seeds: 1 ===
+  ppo_clip                 final IQM=  137.04 [  137.04,   137.04]  auc=   64.23
+  ppo_clip_ret_rms         final IQM=  189.79 [  189.79,   189.79]  auc=   99.46
+  bppo_ret_rms             final IQM=  179.59 [  179.59,   179.59]  auc=   99.48
+  spo_ret_rms              final IQM=  109.77 [  109.77,   109.77]  auc=   55.95
+  kl_ppo_adaptive_ret_rms  final IQM=  192.21 [  192.21,   192.21]  auc=   92.53
+  equipo_v2                final IQM=  163.63 [  163.63,   163.63]  auc=   80.79
+
+=== deceptive_pbrs  | Walker2d-v5  | matched seeds: 1 ===
+  ppo_clip                 final IQM=  119.66 [  119.66,   119.66]  auc=   40.19
+  ppo_clip_ret_rms         final IQM=  210.22 [  210.22,   210.22]  auc=   72.75
+  bppo_ret_rms             final IQM=  188.37 [  188.37,   188.37]  auc=   67.27
+  spo_ret_rms              final IQM=   30.28 [   30.28,    30.28]  auc=   11.04
+  kl_ppo_adaptive_ret_rms  final IQM=  209.01 [  209.01,   209.01]  auc=   61.22
+  equipo_v2                final IQM=   97.84 [   97.84,    97.84]  auc=   32.26
+
+=== state_shift     | Hopper-v5    | matched seeds: 1 ===
+  ppo_clip                 final IQM=   42.42 [   42.42,    42.42]  auc=   26.10
+  ppo_clip_ret_rms         final IQM=   42.07 [   42.07,    42.07]  auc=   28.04
+  bppo_ret_rms             final IQM=   40.14 [   40.14,    40.14]  auc=   26.81
+  spo_ret_rms              final IQM=   20.66 [   20.66,    20.66]  auc=   17.84
+  kl_ppo_adaptive_ret_rms  final IQM=   49.01 [   49.01,    49.01]  auc=   29.29
+  equipo_v2                final IQM=   47.32 [   47.32,    47.32]  auc=   28.61
+
+=== state_shift     | Walker2d-v5  | matched seeds: 1 ===
+  ppo_clip                 final IQM=    9.53 [    9.53,     9.53]  auc=    3.63
+  ppo_clip_ret_rms         final IQM=   10.70 [   10.70,    10.70]  auc=    4.21
+  bppo_ret_rms             final IQM=    8.38 [    8.38,     8.38]  auc=    3.53
+  spo_ret_rms              final IQM=    1.23 [    1.23,     1.23]  auc=    0.58
+  kl_ppo_adaptive_ret_rms  final IQM=   11.40 [   11.40,    11.40]  auc=    4.77
+  equipo_v2                final IQM=    5.25 [    5.25,     5.25]  auc=    1.87
+
+wrote /home/vision/Desktop/equipo/results/dgx_stress_smoke/summary.json
+projected full wall clock (16 workers, 360 tasks): 1.38 h

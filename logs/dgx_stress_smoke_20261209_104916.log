@@ -1,0 +1,7 @@
+=== Wed Dec  9 10:49:16 AM +03 2026 | stress mode=smoke | workers=16 | log=logs/dgx_stress_smoke_20261209_104916.log
+git commit: 424d850686d2a4d6930aa6b38e368ecc75a24983
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    import sys, torch, gymnasium, mujoco
+ModuleNotFoundError: No module named 'torch'
+Environment check failed. Activate the equipo conda env first.
