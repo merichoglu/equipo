@@ -9,10 +9,10 @@
 \midrule
 REINFORCE / A2C & $r\hat{A}$ & $r\delta$ & Yes (unreg.) & $r^* = K$ (collapse) & $r^* = K$ (collapse) \\
 PPO-Clip~\citep{schulman2017ppo} & $\min(r\hat{A}, \clip(r,1\pm\epsilon)\hat{A})$ & Sign-dependent & No & $1+(K-1)\epsilon$ & $r_K^* = 0$ (greedy LP) \\
-KL-PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ \\
+Fixed-KL PPO~\citep{schulman2017ppo} & $r\hat{A} - \beta_{\mathrm{KL}}\KL(\pi_{\mathrm{old}}\|\pi)$ & $r\delta$ & Yes (fixed $\beta_{\mathrm{KL}}$) & Bounded & $r_a^* > 0$ \\
 SPO~\citep{xie2025spo} & $r\hat{A} - \frac{|\hat{A}|}{2\epsilon}(r-1)^2$ & Quadratic in $r$ & No & $\to 1{+}(K{-}1)\epsilon$, $O(1/|\Delta b|)$ stall & $O(1/\Delta b)$ paralysis \\
 BPPO~\citep{trivedi2026overlap} & $\min(r\hat{A}, \clip(\sqrt{r},1\pm\frac{\epsilon}{2})^2\hat{A})$ & Sign-dependent & No & $1+(K-1)\epsilon'$ & $r_K^* = 0$ (greedy LP) \\
-BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \beta H^2$ ($H^2{=}1{-}e^{-D_B}$) & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays in $d_a$) & $r_a^* > 0$ \\
+BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \beta H^2$ ($H^2{=}1{-}e^{-D_B}$) & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays at large $D_B$) & $r_a^* > 0$ \\
 BIPO-$\chisq$-RB & $r\hat{A} - \frac{\tau}{2\epsilon}\chisq(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Blows up if $\sigma_1^2 \ge 2\sigma_0^2$ & Invariant \\
 BIPO-KL-RB & $r\hat{A} - \frac{\tau}{\epsilon}\KL(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Invariant & Invariant \\
 \textbf{\EQUIPO{} (Ours)} & $r\tilde{A} - \frac{4\beta_{\mathrm{TR}}}{\epsilon}D_B - \frac{1}{\epsilon}(|r{-}1|{-}\epsilon)_+^2$ & $r\delta/\sigma_{\mathrm{scale}}$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant + coercive} & \textbf{Invariant (smooth $\forall\sigma_1,\sigma_0$)} \\

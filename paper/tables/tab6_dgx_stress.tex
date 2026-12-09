@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{360-seed MuJoCo-v5 symmetry stress suite (1M steps, 10 seeds per cell, unscaled Final IQM with 95\% CI).} Stresses apply $100\times$ reward scaling, deceptive PBRS ($\Phi{=}-x_{\mathrm{pos}}, \beta{=}10$), and $5\sigma$ state-dependent advantage bias. \EQUIPO{} attains the lowest mean rank ($2.17$) across all six stress conditions.}
+\caption{\textbf{360-seed MuJoCo-v5 symmetry stress suite (1M steps, 10 seeds per cell, unscaled Final IQM with 95\% CI).} Under deceptive PBRS ($\Phi{=}-x_{\mathrm{pos}}, \beta{=}10$), baselines receive shaped rewards while \EQUIPO{} receives raw rewards plus $\Phi$. Aggregate rank CIs and \texttt{rliable} probability of improvement $P(\EQUIPO{}>\text{method})$ show \EQUIPO{} significantly beats unscaled \PPO-Clip ($\PoiPpo$) and \SPO+Ret-RMS ($\PoiSpo$), while statistically tying Adaptive-KL \PPO{}, \BPPO{}, and \PPO-Clip with Return-RMS.}
 \label{tab:dgx-stress}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
@@ -13,26 +13,28 @@ PPO-Clip & 342 \scriptsize{[339, 345]} & 911 \scriptsize{[657, 1225]} & 1252 \sc
 PPO-Clip + Ret-RMS & 1960 \scriptsize{[1790, 2199]} & 1852 \scriptsize{[1630, 2058]} & \textbf{1695} \scriptsize{[1450, 2140]} \\
 BPPO + Ret-RMS & 1990 \scriptsize{[1774, 2226]} & 1920 \scriptsize{[1400, 2207]} & 1426 \scriptsize{[1165, 1900]} \\
 SPO + Ret-RMS & 1780 \scriptsize{[1632, 2010]} & 1563 \scriptsize{[1352, 1797]} & 609 \scriptsize{[534, 809]} \\
-KL-PPO + Ret-RMS & 1806 \scriptsize{[1714, 1937]} & 1843 \scriptsize{[1741, 1937]} & 1291 \scriptsize{[1009, 1567]} \\
+Adaptive-KL PPO + Ret-RMS & 1806 \scriptsize{[1714, 1937]} & 1843 \scriptsize{[1741, 1937]} & 1291 \scriptsize{[1009, 1567]} \\
 \textbf{\EQUIPO{} (Ours)} & \textbf{2031} \scriptsize{[1593, 2218]} & \textbf{2071} \scriptsize{[1715, 2428]} & 1310 \scriptsize{[1096, 1623]} \\
 \bottomrule
 \end{tabular}
 \end{subtable}
 \vspace{4pt}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\texttt{Walker2d-v5} under three symmetry perturbations, plus aggregate \% of task best and mean rank across all 6 conditions.}
-\begin{tabular}{lccccc}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
+\caption{\texttt{Walker2d-v5} under three perturbations, plus aggregate \% best, mean rank [95\% CI], and $P(\EQUIPO{}>\text{method})$ [95\% CI].}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
 \toprule
-\textbf{Method} & $100\times$ Scale & Deceptive PBRS & $5\sigma$ State Shift & \% Best & Rank \\
+\textbf{Method} & $100\times$ Scale & Deceptive PBRS & $5\sigma$ State Shift & \% Best & Rank [95\% CI] & $P(\EQUIPO{}>\text{M})$ \\
 \midrule
-PPO-Clip & 332 \scriptsize{[317, 348]} & 1236 \scriptsize{[1083, 1547]} & 474 \scriptsize{[420, 546]} & 44.7\% & 5.50 \\
-PPO-Clip + Ret-RMS & 2614 \scriptsize{[2252, 3010]} & 1817 \scriptsize{[1380, 2432]} & 413 \scriptsize{[367, 514]} & 86.1\% & 3.00 \\
-BPPO + Ret-RMS & 2582 \scriptsize{[2139, 3006]} & 2153 \scriptsize{[1550, 2796]} & 512 \scriptsize{[427, 759]} & 88.9\% & 2.50 \\
-SPO + Ret-RMS & 1964 \scriptsize{[1500, 2387]} & 1392 \scriptsize{[1026, 2022]} & 292 \scriptsize{[274, 315]} & 61.8\% & 5.33 \\
-KL-PPO + Ret-RMS & \textbf{2764} \scriptsize{[2439, 2969]} & \textbf{2431} \scriptsize{[1884, 2911]} & \textbf{670} \scriptsize{[566, 779]} & \textbf{92.3\%} & 2.50 \\
-\textbf{\EQUIPO{} (Ours)} & 2397 \scriptsize{[1525, 3366]} & 2271 \scriptsize{[1612, 3021]} & 584 \scriptsize{[479, 773]} & 90.8\% & \textbf{2.17} \\
+PPO-Clip & 332 \scriptsize{[317, 348]} & 1236 \scriptsize{[1083, 1547]} & 474 \scriptsize{[420, 546]} & 44.7\% & 5.50 \scriptsize{[4.83, 5.67]} & \textbf{0.850} \scriptsize{[0.780, 0.912]} \\
+PPO-Clip + Ret-RMS & 2614 \scriptsize{[2252, 3010]} & 1817 \scriptsize{[1380, 2432]} & 413 \scriptsize{[367, 514]} & 86.1\% & 3.00 \scriptsize{[2.33, 3.50]} & 0.560 \scriptsize{[0.455, 0.665]} \\
+BPPO + Ret-RMS & 2582 \scriptsize{[2139, 3006]} & 2153 \scriptsize{[1550, 2796]} & 512 \scriptsize{[427, 759]} & 88.9\% & 2.50 \scriptsize{[1.83, 3.50]} & 0.532 \scriptsize{[0.423, 0.640]} \\
+SPO + Ret-RMS & 1964 \scriptsize{[1500, 2387]} & 1392 \scriptsize{[1026, 2022]} & 292 \scriptsize{[274, 315]} & 61.8\% & 5.33 \scriptsize{[4.67, 5.50]} & \textbf{0.798} \scriptsize{[0.715, 0.877]} \\
+Adaptive-KL PPO + Ret-RMS & \textbf{2764} \scriptsize{[2439, 2969]} & \textbf{2431} \scriptsize{[1884, 2911]} & \textbf{670} \scriptsize{[566, 779]} & \textbf{92.3\%} & 2.50 \scriptsize{[2.00, 3.33]} & 0.547 \scriptsize{[0.435, 0.653]} \\
+\textbf{\EQUIPO{} (Ours)} & 2397 \scriptsize{[1525, 3366]} & 2271 \scriptsize{[1612, 3021]} & 584 \scriptsize{[479, 773]} & 90.8\% & \textbf{2.17} \scriptsize{[1.50, 3.33]} & 0.500 \scriptsize{(ref)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{subtable}
 \end{table*}

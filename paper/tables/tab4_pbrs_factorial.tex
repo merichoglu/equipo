@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Subtable (a) rescales Pendulum rewards across four orders of magnitude ($c\in\{0.01,1,100\}$). Subtable (b) tests 20-seed \texttt{UWall} controls and deceptive \texttt{Acrobot} ($\beta{=}-10$). Subtable (c) reports 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) returns across $\lambda$, contrasting the coupled-temperature variant with unified \EQUIPO{}.}
+\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Adaptive-KL \PPO+Ret-RMS is included head-to-head across all three tests. It stays scale-invariant and solves \texttt{Acrobot} and \texttt{UWall} at $\lambda\le 0.95$, but trails \EQUIPO{} by $20$--$30$ points on Pendulum and collapses to $\UwallAdklOneZero$ at $\lambda{=}1.00$ where \EQUIPO{} holds $\UwallEqOneZero$.}
 \label{tab:pbrs-factorial}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
@@ -14,6 +14,7 @@ PPO+KL-Stop (Return-RMS) & -203.9 \scriptsize{[-215.5, -192.2]} & -206.3 \script
 Analytic $\chisq$ ($\tau{=}1$) & -997.5 \scriptsize{[-1014.9, -981.0]} & -245.6 \scriptsize{[-276.3, -218.3]} & -1426.2 \scriptsize{[-1511.9, -1355.5]} \\
 BPPO (Unscaled) & -209.2 \scriptsize{[-219.7, -200.9]} & -227.2 \scriptsize{[-248.3, -219.6]} & -948.3 \scriptsize{[-1074.8, -809.3]} \\
 BTRPO (Unscaled) & -249.6 \scriptsize{[-262.2, -236.3]} & -262.4 \scriptsize{[-279.2, -247.0]} & -1014.4 \scriptsize{[-1038.8, -995.6]} \\
+Adaptive-KL PPO + Ret-RMS & -228.0 \scriptsize{[-249.0, -216.0]} & -220.9 \scriptsize{[-230.6, -211.1]} & -224.4 \scriptsize{[-237.1, -213.3]} \\
 \textbf{\EQUIPO{} (Ours)} & \textbf{-196.5} \scriptsize{[-211.2, -187.5]} & \textbf{-192.1} \scriptsize{[-199.8, -184.8]} & -205.0 \scriptsize{[-215.0, -197.0]} \\
 \bottomrule
 \end{tabular}
@@ -22,20 +23,20 @@ BTRPO (Unscaled) & -249.6 \scriptsize{[-262.2, -236.3]} & -262.4 \scriptsize{[-2
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
 \caption{20-seed shaping controls (\texttt{UWall}) and deceptive \texttt{Acrobot} ($\beta{=}-10$).}
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-\textbf{Condition} & \PPO-Clip & \EQUIPO{} \\
+\textbf{Condition} & \PPO-Clip & Adaptive-KL PPO + Ret-RMS & \EQUIPO{} \\
 \midrule
-\texttt{UWall} no shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.900} \scriptsize{[0.500, 1.000]} \\
-\texttt{UWall} helpful BFS $\Phi$ & \textbf{0.994} \scriptsize{[0.699, 1.000]} & 0.978 \scriptsize{[0.578, 1.000]} \\
-\texttt{Acrobot} deceptive ($\beta{=}-10$) & -500.0 \scriptsize{[-500.0, -334.1]} & \textbf{-84.5} \scriptsize{[-85.1, -84.0]} \\
+\texttt{UWall} no shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.994} \scriptsize{[0.634, 1.000]} & 0.900 \scriptsize{[0.500, 1.000]} \\
+\texttt{UWall} helpful BFS $\Phi$ & 0.994 \scriptsize{[0.699, 1.000]} & \textbf{1.000} \scriptsize{[0.800, 1.000]} & 0.978 \scriptsize{[0.578, 1.000]} \\
+\texttt{Acrobot} deceptive ($\beta{=}-10$) & -500.0 \scriptsize{[-500.0, -334.1]} & -84.9 \scriptsize{[-85.8, -83.9]} & \textbf{-84.5} \scriptsize{[-85.1, -84.0]} \\
 \bottomrule
 \end{tabular}
 \end{subtable}
 \vspace{4pt}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{Authoritative 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) complementarity across $\lambda$ (IQM with 95\% CI).}
+\caption{Authoritative 40-seed \texttt{UWall} ($K{=}16$, $9{\times}9$ grid, $\beta{=}10$) complementarity across $\lambda$ (IQM with 95\% CI).}
 \begin{tabular}{lcccc}
 \toprule
 \textbf{Method + Shaping} & $\lambda=0.50$ & $\lambda=0.80$ & $\lambda=0.95$ & $\lambda=1.00$ \\
@@ -45,8 +46,9 @@ PPO-Clip+KL-Stop + BC-APRP & 0.267 \scriptsize{[0.001, 0.570]} & 0.312 \scriptsi
 BPPO + Std PBRS & 0.535 \scriptsize{[0.223, 0.824]} & 0.463 \scriptsize{[0.167, 0.775]} & 0.365 \scriptsize{[0.053, 0.646]} & 0.008 \scriptsize{[0.000, 0.213]} \\
 BTRPO + Std PBRS & \textbf{1.000} \scriptsize{[0.947, 1.000]} & 0.999 \scriptsize{[0.855, 1.000]} & 0.822 \scriptsize{[0.552, 0.994]} & 0.006 \scriptsize{[0.000, 0.198]} \\
 Analytic $\chisq$ + BC-APRP & 0.618 \scriptsize{[0.317, 0.916]} & 0.420 \scriptsize{[0.132, 0.715]} & 0.146 \scriptsize{[0.002, 0.431]} & 0.016 \scriptsize{[0.000, 0.236]} \\
+Adaptive-KL PPO + Ret-RMS (Std PBRS) & 0.911 \scriptsize{[0.665, 0.997]} & 0.994 \scriptsize{[0.838, 1.000]} & \textbf{0.996} \scriptsize{[0.740, 1.000]} & 0.171 \scriptsize{[0.001, 0.465]} \\
 Coupled-$\tau$ \EQUIPO{} (Weighted APRP) & 0.068 \scriptsize{[0.000, 0.369]} & 0.549 \scriptsize{[0.248, 0.849]} & 0.652 \scriptsize{[0.351, 0.928]} & 0.291 \scriptsize{[0.001, 0.591]} \\
-\textbf{\EQUIPO{} (Ours, Weighted APRP)} & 0.812 \scriptsize{[0.535, 0.982]} & \textbf{1.000} \scriptsize{[0.800, 1.000]} & \textbf{0.851} \scriptsize{[0.551, 1.000]} & \textbf{0.720} \scriptsize{[0.434, 0.989]} \\
+\textbf{\EQUIPO{} (Ours, Weighted APRP)} & 0.812 \scriptsize{[0.535, 0.982]} & \textbf{1.000} \scriptsize{[0.800, 1.000]} & 0.851 \scriptsize{[0.551, 1.000]} & \textbf{0.720} \scriptsize{[0.434, 0.989]} \\
 \bottomrule
 \end{tabular}
 \end{subtable}

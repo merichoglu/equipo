@@ -1,18 +1,18 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}
+\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.} On large-scale suites, \BTRPO{} uses its published default $\beta{=}0.05$ without per-task tuning. On visual benchmarks, \EQUIPO{} computes neighbor distances using Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D MinAtar, $512$-D Atari).}
 \label{tab:app-hparams}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Budget ($N \times T$, seeds)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} Default Parameters} \\
+\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Budget ($N \times T$, seeds)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Baseline Parameters} & \textbf{\EQUIPO{} Default Parameters} \\
 \midrule
-Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $\beta_{\mathrm{TR}}\in[0.05,50]$, hinge $1/\epsilon$ \\
-Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 upd., 20 seeds) & $4 / 4$ (Lag $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & Return-RMS, $\sigma_{\mathrm{scale}}$ floor $0.05\hat{\sigma}_{\mathrm{ret}}$, $\rho{=}10^{-6}$ \\
-\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & GLS-BC-APRP, Return-RMS, $\rho{=}10^{-6}$ \\
-MuJoCo-v5 Clean \& Stress (6 envs) & $64{\times}64$ \texttt{tanh} MLP & $8 \times 256$ (1M steps, 10--20 seeds) & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}3{\times}10^{-4}$, Ret-RMS & Same backbone, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
-MinAtar (5 games) & Shared ConvNet ($16{\to}32{\to}128$) & $16 \times 128$ (5M steps, 10--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
-Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 2.5M steps, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
+Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (80--200 upd., 16--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$, \BTRPO{} $\beta{=}20$ & $\epsilon{=}0.2$, $\beta_{\mathrm{TR}}\in[0.05,50]$, hinge $1/\epsilon$ \\
+Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 upd., 20 seeds) & $4 / 4$ (Lag $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$, \BTRPO{} $\beta{=}20$ & Return-RMS, $\sigma_{\mathrm{scale}}$ floor $0.05\hat{\sigma}_{\mathrm{ret}}$, $\rho{=}10^{-6}$ \\
+\texttt{UWall} ($9{\times}9$, $K{=}16$) Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$, \BTRPO{} $\beta{=}20$ & Weighted APRP, Return-RMS, $\rho{=}10^{-6}$ \\
+MuJoCo-v5 Clean \& Stress (6 envs) & $64{\times}64$ \texttt{tanh} MLP & $8 \times 256$ (1M steps, 10--20 seeds) & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}3{\times}10^{-4}$, \BTRPO{} $\beta{=}0.05$ & Same backbone, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
+MinAtar (5 games) & Shared ConvNet ($16{\to}32{\to}128$) & $16 \times 128$ (5M steps, 10--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, \BTRPO{} $\beta{=}0.05$ & Same backbone, $128$-D feature $L_2$, Return-RMS \\
+Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 2.5M steps, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, \BTRPO{} $\beta{=}0.05$ & Same backbone, $512$-D feature $L_2$, Return-RMS \\
 \bottomrule
 \end{tabular}%
 }

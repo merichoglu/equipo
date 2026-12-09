@@ -18,8 +18,8 @@ Our theoretical diagnosis points directly to three simple fixes, which together 
 \textbf{Method} & \textbf{Shift Inv.\ ($\Delta b$)} & \textbf{Reward Scale ($c>0$)} & \textbf{High-$d_a$ / Outliers} & \textbf{Gaussian Smoothness} & \textbf{Shaping ($\lambda<1$)} \\
 \midrule
 \PPO-Clip / \SPO{} / \BPPO & Broken ($\hat{A}$-coupled) & Batch norm (offset-fragile) & Scalar $\epsilon$ & Smooth & Leaks ($\lambda<1$) \\
-$\KL$-PPO & Holds (linear $r\hat{A}$) & Broken ($\beta_{\mathrm{KL}}$ fixed) & Unbounded ratio $r$ & Smooth & Leaks ($\lambda<1$) \\
-\BTRPO{} ($H^2=1-e^{-D_B}$) & Holds & Batch norm (offset-fragile) & $H^2$ decays in $d_a$ & Smooth & Leaks ($\lambda<1$) \\
+Fixed-KL \PPO & Holds (linear $r\hat{A}$) & Broken ($\beta_{\mathrm{KL}}$ fixed) & Unbounded ratio $r$ & Smooth & Leaks ($\lambda<1$) \\
+\BTRPO{} ($H^2=1-e^{-D_B}$) & Holds & Batch norm (offset-fragile) & $H^2$ decays at large $D_B$ & Smooth & Leaks ($\lambda<1$) \\
 Analytic $\chisq$ (\BIPO) & Holds & Neighbor scale (low $d_s$) & Unbounded ratio $r$ & Blows up ($\sigma_1^2\ge 2\sigma_0^2$) & Leaks ($\lambda<1$) \\
 Coupled-$\tau$ \EQUIPO & Holds & Coupled $\tau$ (sparse windup) & $d_{\mathrm{eff}}{=}d_a$ loosens TR & Smooth & Weighted \APRP \\
 Std.\ PBRS / Basic \APRP & Depends on surrogate & Depends on surrogate & Depends on surrogate & Depends on surrogate & $O(\kappa_t)$ bias / leaks \\
@@ -37,14 +37,12 @@ To isolate baseline decoupling first, our ablations include two simpler analytic
 \hat{\mathcal{J}}_{\BIPO\text{-}\chisq\text{-RB}}&=\tfrac1B\textstyle\sum_i\bigl[r_{a_i}\hat{A}_i-\tfrac{\tau}{2\epsilon}\chisq(\pi_{\theta,i}\|\pi_{\mathrm{old},i})\bigr],\label{eq:bipo_chi2_rb_loss}\\
 \hat{\mathcal{J}}_{\BIPO\text{-}\mathrm{KL}\text{-RB}}&=\tfrac1B\textstyle\sum_i\bigl[r_{a_i}\hat{A}_i-\tfrac{\tau}{\epsilon}\KL(\pi_{\theta,i}\|\pi_{\mathrm{old},i})\bigr].\label{eq:bipo_kl_rb_loss}
 \end{align}
-Both run cleanly on discrete tasks, but $\chisq(\mathcal{N}_1\|\mathcal{N}_0)$ diverges to $+\infty$ on diagonal Gaussians whenever $\sigma_{1,j}^2 \ge 2\sigma_{0,j}^2$. Meanwhile, \BTRPO{}~\citep{trivedi2026overlap} uses bounded squared Hellinger distance $H^2=1-e^{-D_B}$, whose gradient shrinks by $e^{-D_B}$ as action dimension $d_a$ grows (falling to $0.695\times$ at $d_a=24$).
-
-\EQUIPO{} avoids both pitfalls by using the unbounded Bhattacharyya log-overlap divergence $D_B(\pi_\theta,\pi_{\mathrm{old}})=-\log\int\sqrt{\pi_\theta\pi_{\mathrm{old}}}\,da$,
+Both run cleanly on discrete tasks, but $\chisq(\mathcal{N}_1\|\mathcal{N}_0)$ diverges to $+\infty$ on diagonal Gaussians whenever $\sigma_{1,j}^2 \ge 2\sigma_{0,j}^2$. \EQUIPO{} therefore uses the unbounded Bhattacharyya log-overlap divergence $D_B(\pi_\theta,\pi_{\mathrm{old}})=-\log\int\sqrt{\pi_\theta\pi_{\mathrm{old}}}\,da$,
 \begin{align}
 D_B^{\mathrm{disc}}(\pi_\theta,\pi_{\mathrm{old}})&=-\log\textstyle\sum_{a=1}^K \sqrt{\pi_\theta(a|s)\pi_{\mathrm{old}}(a|s)},\label{eq:db_disc}\\
 D_B^{\mathrm{Gauss}}(\mathcal{N}_1,\mathcal{N}_0)&=\textstyle\sum_{j=1}^{d_a}\!\left[\tfrac{(\mu_{1,j}-\mu_{0,j})^2}{4(\sigma_{1,j}^2+\sigma_{0,j}^2)}+\tfrac12\log\!\left(\tfrac{\sigma_{1,j}^2+\sigma_{0,j}^2}{2\sigma_{1,j}\sigma_{0,j}}\right)\right].\label{eq:db_gauss}
 \end{align}
-On diagonal Gaussians, $D_B^{\mathrm{Gauss}}$ is finite and smooth for every $\sigma_1,\sigma_0>0$, adds cleanly across coordinates, and grows logarithmically in variance ratios. Near $r=1$, $4D_B=\tfrac12\chisq+O(|r-1|^3)$, so the factor $\tfrac{4}{\epsilon}$ matches $\tfrac{1}{2\epsilon}\chisq$ and $\tfrac{1}{\epsilon}\KL$ to second order without extra tuning.
+On diagonal Gaussians, $D_B^{\mathrm{Gauss}}$ is finite and smooth for every $\sigma_1,\sigma_0>0$, adds across coordinates, and grows logarithmically in variance ratios. Near $r=1$, $4D_B=\tfrac12\chisq+O(|r-1|^3)$, so the factor $\tfrac{4}{\epsilon}$ matches $\tfrac{1}{2\epsilon}\chisq$ and $\tfrac{1}{\epsilon}\KL$ to second order without extra tuning. Notice that compared to bounded squared Hellinger distance $H^2=1-e^{-D_B}$ in \BTRPO{}~\citep{trivedi2026overlap}, $H^2$ gradient attenuation $e^{-D_B}$ matters only at large single-step divergences (e.g., $0.695\times$ at moderate steps for $d_a=24$ in \cref{tab:app-diagnostics}c). At \EQUIPO{}'s own small trust-region target $4\overline{D}_B=0.015$, $D_B\approx 0.004$ and $e^{-D_B}\approx 0.996$, so $D_B$, $H^2$, and $\KL$ behave similarly inside unified \EQUIPO{} (\cref{tab:one-at-a-time}a).
 
 One practical catch remains for any linear surrogate $r_a\tilde{A}_a$ with a logarithmic divergence. When a rare sampled action receives a large positive advantage, $r_a$ can grow faster than $\log\sigma_1$. \EQUIPO{} prevents such outlier jumps with an $\hat{A}$-free quadratic guardrail outside $[1-\epsilon,1+\epsilon]$,
 \begin{multline}\label{eq:equipo_obj}
@@ -54,7 +52,7 @@ where $\tilde{A}_i$ is scale-normalized without standard-deviation whitening (\c
 
 \subsection{Separating Advantage Scale from Trust-Region Control}\label{subsec:scale}
 
-Standard batch whitening $\hat{A}/\sigma_B$ breaks when unmodeled critic offsets $V_0(s)$ dominate true advantages ($\Var_s V_0 \gg \Var A^\pi$). To estimate advantage scale without inflating it by smooth state offsets, we compute the cross-trajectory neighbor-difference scale $\hat{\tau}_{\mathrm{NN}}^2=\tfrac{1}{2B}\sum_i(\hat{A}_i-\hat{A}_{\mathrm{nn}(i)})^2$, pairing each state $s_i$ with its nearest neighbor in a different trajectory. Taking differences cancels constant shifts exactly and cancels smooth state offsets in low dimension (\cref{prop:nndiff}).
+Standard batch whitening $\hat{A}/\sigma_B$ breaks when unmodeled critic offsets $V_0(s)$ dominate true advantages ($\Var_s V_0 \gg \Var A^\pi$). To estimate advantage scale without inflating it by smooth state offsets in low dimensions, we compute the cross-trajectory neighbor-difference scale $\hat{\tau}_{\mathrm{NN}}^2=\tfrac{1}{2B}\sum_i(\hat{A}_i-\hat{A}_{\mathrm{nn}(i)})^2$, pairing each state $s_i$ with its nearest neighbor in a different trajectory. Taking differences cancels constant shifts exactly and cancels smooth state offsets in low dimension (\cref{prop:nndiff}). On visual inputs, neighbor distances use Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D on MinAtar, $512$-D on Atari). In high-dimensional observation or feature spaces (MuJoCo $d_s\in[11,376]$ and pixels), the $O(B^{-2/d})$ rate in \cref{prop:nndiff} is vacuous and neighbors behave like random cross-trajectory pairs, so $\hat{\tau}_{\mathrm{NN}}$ approaches batch standard deviation.
 
 \paragraph{Why one coupled temperature fails at scale.}
 A natural first design divides $\hat{A}$ by a single dual temperature $\tau$ adapted from the realized divergence $\overline{D}_B$ (our \emph{coupled-temperature} variant). Large-scale experiments (\cref{sec:exp}) revealed two failure modes of that coupling. First, on sparse-reward tasks (\texttt{UWall}, \texttt{ALE/Pong-v5}), early rollouts return zero rewards and $\overline{D}_B\approx 0$, winding $\tau$ down toward its floor so the first nonzero reward triggers a destructive policy jump. Second, scaling the divergence target linearly by $d_{\mathrm{eff}}=d_a$ loosens the total trust region on high-dimensional locomotion (\texttt{Ant-v5}, \texttt{Humanoid-v5}).
@@ -72,7 +70,7 @@ The symmetric log-ratio step prevents one-sided windup, and the $[0.05,50]$ boun
 \begin{proposition}[Neighbor-difference scale and decoupled equivariance]\label{prop:nndiff}
 Suppose $V_0$ is $L$-Lipschitz on a $d$-dimensional state space and trajectory-independent advantage noise has conditional variance $\sigma_\star^2$. Pairing nearest neighbors across distinct trajectories yields $0\le\E[\hat{\tau}^2_{\mathrm{NN}}]-\sigma_\star^2=O(L^2B^{-2/d})$, whereas batch variance equals $\sigma_\star^2+\Var_s V_0$ for every $B$. In addition, up to the $10^{-8}$ numerical floor, the scale-decoupled normalization~\eqref{eq:scale_decoupled} and multiplier update~\eqref{eq:dual_beta} are exactly trajectory-equivariant under $R_t\mapsto cR_t$ ($c>0$) from the fixed initialization $\beta_{\mathrm{TR}}=1$.
 \end{proposition}
-\emph{Proof idea.} Cross-trajectory pairing avoids adjacent-step GAE correlation, neighbor distances shrink as $B^{-1/d}$, and both $\bar{\tau}_{\mathrm{NN}}$ and $\hat{\sigma}_{\mathrm{ret}}$ scale linearly by $c$, leaving $\tilde{A}_i$ and $\overline{D}_B$ invariant. Full proof in \cref{app:nndiff}.
+\emph{Proof idea.} Cross-trajectory pairing avoids adjacent-step GAE correlation, neighbor distances shrink as $B^{-1/d}$ in low dimension, and both $\bar{\tau}_{\mathrm{NN}}$ and $\hat{\sigma}_{\mathrm{ret}}$ scale linearly by $c$, leaving $\tilde{A}_i$ and $\overline{D}_B$ invariant. Full proof in \cref{app:nndiff}.
 
 \subsection{Boundary-Corrected Potential Projection (\APRP)}\label{subsec:aprp}
 
@@ -89,11 +87,11 @@ u_t\approx c\,[1-\kappa_t]+\eta\,\bigl[\Phi(s_t)-\kappa_t\Phi_{\mathrm{boot},t}\
 \end{equation}
 
 \paragraph{Weighted \APRP{} and the instrumental-variable fix.}
-\EQUIPO{} solves~\eqref{eq:bc_aprp} by weighted least squares with weights $w_t=1/\max(1-\kappa_t,1-\gamma)$ and ridge $\rho=10^{-6}$ on $\eta$ only (weighted boundary-corrected \APRP, or \textsc{GLS-BC-APRP}), then forms the corrected critic $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$. When rewards or transitions depend stochastically on $s_{t+1}$, the future state $s_T$ inside $X_t$ correlates with the return noise $u_t - \E[u_t\mid\mathcal{F}_t]$, creating a bounded endogeneity bias (\cref{app:nndiff}). Replacing $X_t$ on the left with $\mathcal{F}_t$-measurable instruments $Z_t=[1-\bar{\kappa}_t,\,\Phi(s_t)]^\top$ and deterministic weights $w_t=1/\max(1-\bar{\kappa}_t,1-\gamma)$ ($\bar{\kappa}_t=\gamma^{T-t}$) gives instrumental-variable \APRP{} (\textsc{IV-APRP}),
+\EQUIPO{} solves~\eqref{eq:bc_aprp} by weighted least squares with weights $w_t=1/\max(1-\kappa_t,1-\gamma)$ and ridge $\rho=10^{-6}$ on $\eta$ only (weighted boundary-corrected \APRP, or \textsc{GLS-BC-APRP}), then forms the corrected critic $\hat{V}_{\mathrm{eff}}=V_\psi+\hat{\eta}\Phi+\hat{c}$. When rewards or transitions depend stochastically on $s_{t+1}$, the future state $s_T$ inside $X_t$ correlates with the return noise $u_t - \E[u_t\mid\mathcal{F}_t]$, creating an $18$--$25\%$ endogeneity bias in our diagnostic MDP (\cref{tab:app-diagnostics}b, \cref{app:nndiff}). Replacing $X_t$ on the left with $\mathcal{F}_t$-measurable instruments $Z_t=[1-\bar{\kappa}_t,\,\Phi(s_t)]^\top$ and deterministic weights $w_t=1/\max(1-\bar{\kappa}_t,1-\gamma)$ ($\bar{\kappa}_t=\gamma^{T-t}$) gives instrumental-variable \APRP{} (\textsc{IV-APRP}),
 \begin{equation}\label{eq:iv_aprp}
 \hat{\theta}_{\mathrm{IV}} = (Z^\top W X + \operatorname{diag}(0,\rho))^{-1} Z^\top W u,
 \end{equation}
-falling back to $\hat{\eta}=0$ whenever $|\det|<10^{-8}$. \textsc{IV-APRP} is asymptotically unbiased (\cref{prop:bc_aprp}), though weak instruments make its variance high in sparse-reward traps (\cref{subsec:exp_pbrs}). \EQUIPO{} therefore uses weighted \APRP{} as its default, trading a small next-state bias for low variance.
+falling back to $\hat{\eta}=0$ whenever $|\det|<10^{-8}$. \textsc{IV-APRP} is asymptotically unbiased (\cref{prop:bc_aprp}), though weak instruments make its variance high in sparse-reward traps (\cref{subsec:exp_pbrs}). \EQUIPO{} therefore uses weighted \APRP{} as its default, trading endogeneity bias for lower variance.
 
 \begin{proposition}[\textsc{IV-APRP} consistency]\label{prop:bc_aprp}
 Suppose $V^\pi - V_\psi = \eta^*\Phi + c^*$ and $\Phi(s_{\mathrm{term}})=0$. By Doob's optional stopping theorem, the return residual $\zeta_t = u_t - \eta^*[\Phi(s_t)-\kappa_t\Phi_{\mathrm{boot},t}] - c^*[1-\kappa_t]$ satisfies $\E[\zeta_t \mid \mathcal{F}_t] = 0$. Since $Z_t$ and $w_t$ are $\mathcal{F}_t$-measurable, $\E[w_t Z_t \zeta_t]=0$, so $\hat{\theta}_{\mathrm{IV}}$ is consistent as $\rho\to 0^+$ and $B\to\infty$ for every horizon $T \ge 1$. By contrast, basic \APRP{} has $O(\kappa_t)$ bias and ordinary or weighted least squares are biased by next-state reward endogeneity.
@@ -110,7 +108,7 @@ If all rewards are zero and $V_\psi\equiv0$, then every sign-invariant estimator
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.86\textwidth]{figures/fig3_bandit_k_and_bias.pdf}
-\caption{Matched-rollout cosine drift, constant-shift Bandit ($K{=}64$) return, and cloned-action bandit $K$-scaling. Panel (a) shows infinite-batch cosine $\cos(\Delta\theta(\Delta b),\Delta\theta(0))$. \PPO-Clip ($\CosPpoPosFive$), \BPPO{} ($\CosBppoPosFive$), and \SPO{} ($\CosSpoPosFive$) rotate at $\Delta b=+5$, while \EQUIPO{}, analytic \BIPO{}, and \BTRPO{} stay at $1.000$. Panel (b) shows 20-seed constant-shift returns, where \EQUIPO{} stays flat at $\ConstEqNeg / \ConstEqZero / \ConstEqPos$. Panel (c) shows the 16-seed cloned-action bandit ($K\in\{4..128\}$, $\Delta b=+3.0$).}
+\caption{Matched-rollout cosine drift, constant-shift Bandit ($K{=}64$) return, and cloned-action bandit $K$-scaling. Panel (a) shows infinite-batch cosine $\cos(\Delta\theta(\Delta b),\Delta\theta(0))$. \PPO-Clip ($\CosPpoPosFive$), \BPPO{} ($\CosBppoPosFive$), and \SPO{} ($\CosSpoPosFive$) rotate at $\Delta b=+5$, while \EQUIPO{}, analytic \BIPO{}, and \BTRPO{} stay at $1.000$. Panel (b) shows 20-seed constant-shift returns, where \EQUIPO{} stays flat at $\ConstEqNeg / \ConstEqZero / \ConstEqPos$ vs.\ $\ConstAdklTriple$ for Adaptive-KL \PPO+Ret-RMS. Panel (c) shows the 16-seed cloned-action bandit ($\Delta b=+3.0$), where \EQUIPO{} reaches the lowest gap ($\ClonedEqGap$ at $K{=}128$).}
 \label{fig:bandit_scaling}
 \end{figure*}
 

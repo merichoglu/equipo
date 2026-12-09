@@ -1,9 +1,9 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Component and divergence ablations.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified scale-decoupled vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5. Subtable (b) removes individual components from coupled-$\tau$ \EQUIPO{} on JAX control tasks (20 seeds).}
+\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from the final unified \EQUIPO{} algorithm (20 seeds).}
 \label{tab:one-at-a-time}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
 \caption{20-seed MuJoCo-v5 divergence and scale-decoupling ablation (1M steps, IQM with 95\% CI).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -20,21 +20,20 @@ Coupled-$\tau$ \EQUIPO{} ($H^2$) & 1870 \scriptsize{[1704, 2063]} & 1358 \script
 \end{tabular}%
 }
 \end{subtable}
-\vspace{2pt}
+\vspace{4pt}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{Single-swap component ablation on JAX control benchmarks (20 seeds, coupled-$\tau$ baseline).}
+\caption{Single-component ablation of the final unified \EQUIPO{} algorithm (20 seeds, IQM with 95\% CI).}
 \begin{tabular}{lccc}
 \toprule
-\textbf{Variant} & Lag Pend. ($K{=}41$) & Cont.\ Pend.\ (Shared) & Swimmer ($d_a{=}12$) \\
+\textbf{Variant} & Bandit $K{=}64$ ($\Delta b{=}+5$) & Lagged Pendulum ($K{=}41$) & Deceptive \texttt{UWall} ($\lambda{=}0.95$) \\
 \midrule
-Coupled-$\tau$ \EQUIPO{} & -289.0 \scriptsize{[-309.9, -271.0]} & \textbf{-187.8} \scriptsize{[-219.8, -176.5]} & 17.73 \scriptsize{[4.24, 39.11]} \\
-Swap $D_B \to$ KL & -288.9 \scriptsize{[-302.0, -273.4]} & -226.1 \scriptsize{[-270.7, -205.2]} & 17.09 \scriptsize{[8.81, 30.34]} \\
-Swap $D_B \to H^2$ & -304.5 \scriptsize{[-321.5, -289.9]} & -228.4 \scriptsize{[-288.9, -198.9]} & 12.97 \scriptsize{[8.91, 21.84]} \\
-Remove Return-RMS & -665.3 \scriptsize{[-733.4, -592.5]} & -576.7 \scriptsize{[-694.4, -452.3]} & 23.07 \scriptsize{[12.50, 37.68]} \\
-Fix $\tau{=}1.0$ & -333.4 \scriptsize{[-370.0, -301.8]} & -269.4 \scriptsize{[-362.2, -214.1]} & 11.35 \scriptsize{[7.77, 16.93]} \\
-\midrule
-PPO-Clip + Return-RMS & \textbf{-267.7} \scriptsize{[-288.8, -252.2]} & -247.4 \scriptsize{[-305.6, -214.6]} & \textbf{27.54} \scriptsize{[23.52, 32.86]} \\
+\textbf{Full Unified \EQUIPO{} (Ours)} & 35.6 \scriptsize{[34.6, 36.9]} & \textbf{-258.1} \scriptsize{[-274.4, -246.4]} & 1.000 \scriptsize{[0.700, 1.000]} \\
+Remove quadratic hinge & 36.5 \scriptsize{[35.4, 37.6]} & -296.4 \scriptsize{[-312.5, -282.8]} & 0.924 \scriptsize{[0.524, 1.000]} \\
+Fix $\beta_{\mathrm{TR}}{=}1.0$ (no adaptation) & 32.2 \scriptsize{[31.6, 33.0]} & -274.1 \scriptsize{[-291.1, -255.6]} & \textbf{1.000} \scriptsize{[0.900, 1.000]} \\
+Replace $\sigma_{\mathrm{scale}} \to$ batch std & 32.6 \scriptsize{[31.0, 34.8]} & -299.8 \scriptsize{[-311.9, -290.9]} & 0.600 \scriptsize{[0.200, 1.000]} \\
+Remove Return-RMS critic & 35.2 \scriptsize{[32.7, 37.3]} & -499.4 \scriptsize{[-609.3, -447.7]} & 1.000 \scriptsize{[0.967, 1.000]} \\
+Remove weighted APRP (Std PBRS) & \textbf{36.7} \scriptsize{[34.9, 38.2]} & -276.9 \scriptsize{[-299.7, -252.9]} & 0.719 \scriptsize{[0.289, 0.993]} \\
 \bottomrule
 \end{tabular}
 \end{subtable}

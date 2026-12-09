@@ -65,6 +65,8 @@ class V2TrainConfig:
     const_adv_shift: float = 0.0
     scale_decoupled: bool = False
     hinge_coef: float = 0.0
+    adapt_beta: bool = True
+    use_batch_std_scale: bool = False
 
 
 def nn_diff_scale(obs_flat: jnp.ndarray, adv_flat: jnp.ndarray, traj_ids: jnp.ndarray | None = None):
@@ -546,13 +548,18 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             sigma_ret_train = jnp.where(cfg.return_rms_critic, jnp.sqrt(ret_var_new + 1e-8), jnp.float32(1.0))
 
             if cfg.scale_decoupled:
-                trigger = (~adv_inited) & (tau_nn_raw > 1e-4 * sigma_ret_train)
-                adv_ema_n = jnp.where(trigger, tau_nn_raw, jnp.where(adv_inited, 0.95 * adv_ema + 0.05 * tau_nn_raw, adv_ema))
-                adv_inited_n = adv_inited | trigger
-                sigma_scale = jnp.maximum(jnp.maximum(adv_ema_n, 0.05 * sigma_ret_train), 1e-8)
+                if cfg.use_batch_std_scale:
+                    adv_ema_n = adv_ema
+                    adv_inited_n = adv_inited
+                    sigma_scale = jnp.std(raw_adv_flat) + 1e-8
+                else:
+                    trigger = (~adv_inited) & (tau_nn_raw > 1e-4 * sigma_ret_train)
+                    adv_ema_n = jnp.where(trigger, tau_nn_raw, jnp.where(adv_inited, 0.95 * adv_ema + 0.05 * tau_nn_raw, adv_ema))
+                    adv_inited_n = adv_inited | trigger
+                    sigma_scale = jnp.maximum(jnp.maximum(adv_ema_n, 0.05 * sigma_ret_train), 1e-8)
                 adv_actor = flat(adv) / sigma_scale
-                beta_tr_curr = jnp.exp(log_beta)
-                log_tau_curr = log_beta
+                beta_tr_curr = jnp.exp(log_beta) if cfg.adapt_beta else jnp.float32(1.0)
+                log_tau_curr = log_beta if cfg.adapt_beta else jnp.float32(0.0)
             else:
                 adv_ema_n = adv_ema
                 adv_inited_n = adv_inited
@@ -590,13 +597,16 @@ def make_train_fn_v2(cfg: V2TrainConfig):
             chi2_v = jnp.mean(jnp.sum(jnp.exp(old_lp) * (jnp.exp(logp_all - old_lp) - 1.0) ** 2, -1))
             db_v = jnp.mean(discrete_bhattacharyya(old_lp, logp_all))
             if cfg.scale_decoupled:
-                div_val = 4.0 * db_v
-                step = jnp.clip(cfg.dual_lr * jnp.log(jnp.maximum(1e-3, div_val / cfg.target_div)), -0.5, 0.5)
-                log_beta_n = jnp.where(
-                    div_val > 1e-6,
-                    jnp.clip(log_beta + step, jnp.log(0.05), jnp.log(50.0)),
-                    log_beta,
-                )
+                if cfg.adapt_beta:
+                    div_val = 4.0 * db_v
+                    step = jnp.clip(cfg.dual_lr * jnp.log(jnp.maximum(1e-3, div_val / cfg.target_div)), -0.5, 0.5)
+                    log_beta_n = jnp.where(
+                        div_val > 1e-6,
+                        jnp.clip(log_beta + step, jnp.log(0.05), jnp.log(50.0)),
+                        log_beta,
+                    )
+                else:
+                    log_beta_n = log_beta
                 log_tau_n = log_beta_n
             elif cfg.adaptive_tau:
                 if cfg.loss_type == "bipo_chi2_rb":

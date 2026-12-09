@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Exact Lemma 2 covariance/SNR verification, Proposition 4 endogenous \textsc{IV-APRP} check, Gaussian $\chisq$ blowup, and natural \PPO-Clip failure diagnostics.} In subtable (a), $\mathrm{SNR}_{\mathrm{RB}}/\mathrm{SNR}_{\mathrm{sample}} = \operatorname{Tr}\Cov(\hat{g}_{\mathrm{sample}})/\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ holds to machine precision ($<2\times 10^{-15}$). In subtable (b), \textsc{IV-APRP} recovers $\eta^*{=}2.0$ without endogeneity bias. Subtable (d) measures natural state offsets and clip rates in unperturbed \PPO-Clip runs.}
+\caption{\textbf{Exact Lemma~2 verification, Proposition~4 endogenous \textsc{IV-APRP}, Gaussian $\chisq$ blowup, natural \PPO-Clip clip rates, and supplementary shift/\texttt{UWall} diagnostics.} In (a), $\mathrm{SNR}_{\mathrm{RB}}/\mathrm{SNR}_{\mathrm{sample}} = \operatorname{Tr}\Cov(\hat{g}_{\mathrm{sample}})/\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ holds to machine precision ($<2\times 10^{-15}$). In (b), \textsc{IV-APRP} recovers $1.972$--$2.016$ vs.\ $1.499$--$1.641$ for weighted \APRP{} ($18$--$25\%$ endogeneity bias). Subtable (e) tabulates group-shift optimality, 40-seed \textsc{IV-APRP} on \texttt{UWall}, and \BTRPO{} $\lambda{=}1$ whitening diagnostics.}
 \label{tab:app-diagnostics}
 \begin{subtable}[t]{0.55\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
@@ -38,7 +38,7 @@ $T$ & Basic APRP & OLS BC & GLS BC & \textbf{IV-APRP} \\
 \end{tabular}%
 }
 \end{subtable}
-\vspace{2pt}
+\vspace{3pt}
 \begin{subtable}[t]{0.50\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
 \caption{Gaussian $\chisq$ blowup vs.\ $D_B$ and $H^2$.}
@@ -71,5 +71,21 @@ Swimmer da=12 (PPO) & 0.52 & 65.3\% (37.4\% KL) & 88.1\% \\
 \bottomrule
 \end{tabular}%
 }
+\end{subtable}
+\vspace{3pt}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{Group-shift optimal return (20 seeds) and 40-seed \texttt{UWall} \textsc{IV-APRP} / \BTRPO{} $\lambda{=}1$ whitening diagnostics.}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Diagnostic Condition} & \textbf{Variant / Method} & \textbf{Return IQM [95\% CI]} & \textbf{Reference} \\
+\midrule
+Group-shift Bandit ($b_0{=}-5$) & \EQUIPO{} vs.\ \SPO{} / \BTRPO{} & \textbf{9.566} \scriptsize{[9.566, 9.566]} & 8.445 / 8.570 \\
+40-seed \texttt{UWall} ($\lambda{=}0.95$) & \EQUIPO{} (\textsc{IV-APRP}) & 0.127 \scriptsize{[0.001, 0.424]} & 0.851 (Weighted APRP) \\
+40-seed \texttt{UWall} ($\lambda{=}1.00$) & \BTRPO{} (Std / No-Trunc) & 0.006 \scriptsize{[0.000, 0.198]} & 0.000 (No-Trunc) \\
+40-seed \texttt{UWall} ($\lambda{=}1.00$) & \BTRPO{} (No-Whiten / +Ret-RMS) & 0.000 \scriptsize{[0.000, 0.000]} & 0.000 (+Ret-RMS) \\
+40-seed \texttt{UWall} ($\lambda{=}1.00$) & \BTRPO{} (Batch-Norm + Ret-RMS) & 0.236 \scriptsize{[0.002, 0.514]} & 0.720 (\EQUIPO{}) \\
+\bottomrule
+\end{tabular}
 \end{subtable}
 \end{table*}
