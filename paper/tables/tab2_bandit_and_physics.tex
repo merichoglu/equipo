@@ -1,11 +1,11 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.79}
-\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On lagged Discretized Pendulum ($K{=}81$), \EQUIPO{} holds $\LagPendEq$ against $\LagPendPpo$ for \PPO-Clip.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On lagged Pendulum ($K{=}81$), \EQUIPO{} holds $\LagPendEq$ against $\LagPendPpo$ for \PPO-Clip.}
 \label{tab:bandit-physics}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
-\textbf{Method} & $\cos(\Delta b{=}+5)$ & Bandit ($\Delta b{=}-5$) & Bandit ($\Delta b{=}0$) & Bandit ($\Delta b{=}+5$) & Pendulum ($K{=}5$) & Pendulum ($K{=}81$) & Lagged ($K{=}81$) \\
+\textbf{Method} & $\cos(+5)$ & Bandit ($-5$) & Bandit ($0$) & Bandit ($+5$) & Clean ($K{=}5$) & Clean ($K{=}81$) & Lagged ($K{=}81$) \\
 \midrule
 PPO-Clip & 0.039 & 27.4 \scriptsize{[25.6, 29.6]} & 36.9 \scriptsize{[36.5, 37.6]} & 25.6 \scriptsize{[24.2, 26.9]} & -210 \scriptsize{[-228, -194]} & -211 \scriptsize{[-223, -201]} & -1196 \scriptsize{[-1307, -1045]} \\
 PPO-Clip + KL-Stop & 1.000 & 33.8 \scriptsize{[31.8, 35.4]} & 39.1 \scriptsize{[38.4, 40.2]} & 31.0 \scriptsize{[29.7, 32.3]} & \textbf{-202} \scriptsize{[-224, -187]} & -206 \scriptsize{[-218, -192]} & -541 \scriptsize{[-672, -440]} \\

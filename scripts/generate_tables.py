@@ -257,7 +257,7 @@ def write_tab1(simplex: dict | None):
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{\textbf{Analytical comparison of proximal policy surrogates.} Per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$.}",
         r"\label{tab:surrogate-summary}",
         r"\resizebox{\textwidth}{!}{%",
@@ -308,13 +308,13 @@ def write_tab2(proof: dict, sa: dict, seq: dict, v2sym: dict, d0: dict, phys: di
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On lagged Discretized Pendulum ($K{=}81$), \EQUIPO{} holds $\LagPendEq$ against $\LagPendPpo$ for \PPO-Clip.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}",
+        r"\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On lagged Pendulum ($K{=}81$), \EQUIPO{} holds $\LagPendEq$ against $\LagPendPpo$ for \PPO-Clip.}",
         r"\label{tab:bandit-physics}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccccc}",
         r"\toprule",
-        r"\textbf{Method} & $\cos(\Delta b{=}+5)$ & Bandit ($\Delta b{=}-5$) & Bandit ($\Delta b{=}0$) & Bandit ($\Delta b{=}+5$) & Pendulum ($K{=}5$) & Pendulum ($K{=}81$) & Lagged ($K{=}81$) \\",
+        r"\textbf{Method} & $\cos(+5)$ & Bandit ($-5$) & Bandit ($0$) & Bandit ($+5$) & Clean ($K{=}5$) & Clean ($K{=}81$) & Lagged ($K{=}81$) \\",
         r"\midrule",
     ]
     rows_a = [
@@ -379,24 +379,23 @@ def write_tab4(sa: dict, seq: dict, v2sym: dict, d0: dict, v4: dict):
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{\textbf{20-seed reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Subtable (a) rescales Pendulum rewards across four orders of magnitude ($c\in\{0.01,1,100\}$). Subtable (b) tests 20-seed \texttt{UWall} no-shaping and helpful-potential controls plus deceptive \texttt{Acrobot} ($\beta{=}-10$). Subtable (c) reports authoritative 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) returns across $\lambda$, comparing coupled-$\tau$ and unified \EQUIPO{}.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Subtable (a) rescales Pendulum rewards across four orders of magnitude ($c\in\{0.01,1,100\}$). Subtable (b) tests 20-seed \texttt{UWall} controls and deceptive \texttt{Acrobot} ($\beta{=}-10$). Subtable (c) reports 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) returns across $\lambda$, contrasting the coupled-temperature variant with unified \EQUIPO{}.}",
         r"\label{tab:pbrs-factorial}",
-        r"\begin{subtable}[t]{0.55\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{20-seed Pendulum reward scaling ($c\in\{0.01,1,100\}$).}",
-        r"\resizebox{\linewidth}{!}{%",
         r"\begin{tabular}{lccc}",
         r"\toprule",
         r"\textbf{Method} & $c{=}0.01$ & $c{=}1$ & $c{=}100$ \\",
         r"\midrule",
     ]
     rs_rows = [
-        ("ppo_clip_klstop_unscaled", "PPO+KL-Stop (Unsc.)"),
-        ("ppo_clip_klstop_ret_rms", "PPO+KL-Stop (Ret-RMS)"),
-        ("bipo_chi2_rb_none_tau1", r"BIPO-$\chisq$-RB ($\tau{=}1$)"),
-        ("bppo", "BPPO (Unsc.)"),
-        ("btrpo", "BTRPO (Unsc.)"),
+        ("ppo_clip_klstop_unscaled", "PPO+KL-Stop (Unscaled)"),
+        ("ppo_clip_klstop_ret_rms", "PPO+KL-Stop (Return-RMS)"),
+        ("bipo_chi2_rb_none_tau1", r"Analytic $\chisq$ ($\tau{=}1$)"),
+        ("bppo", "BPPO (Unscaled)"),
+        ("btrpo", "BTRPO (Unscaled)"),
         ("equipo_v2", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
     def get_rs(c: float, mk: str) -> dict:
@@ -412,13 +411,12 @@ def write_tab4(sa: dict, seq: dict, v2sym: dict, d0: dict, v4: dict):
 
     lines.extend([
         r"\bottomrule",
-        r"\end{tabular}%",
-        r"}",
-        r"\end{subtable}\hfill",
-        r"\begin{subtable}[t]{0.43\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{20-seed shaping controls \& Acrobot ($\beta{=}-10$).}",
-        r"\resizebox{\linewidth}{!}{%",
+        r"\end{tabular}",
+        r"\end{subtable}",
+        r"\vspace{4pt}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{20-seed shaping controls (\texttt{UWall}) and deceptive \texttt{Acrobot} ($\beta{=}-10$).}",
         r"\begin{tabular}{lcc}",
         r"\toprule",
         r"\textbf{Condition} & \PPO-Clip & \EQUIPO{} \\",
@@ -427,12 +425,11 @@ def write_tab4(sa: dict, seq: dict, v2sym: dict, d0: dict, v4: dict):
         f"\\texttt{{UWall}} helpful BFS $\\Phi$ & {fmt_d(sh_c[('UWall_helpful', 'ppo_clip')], 3, bold=True)} & {fmt_d(sh_v2['helpful_bfs'], 3)} \\\\",
         f"\\texttt{{Acrobot}} deceptive ($\\beta{{=}}-10$) & {fmt_d(mod[('Acrobot_height_bm10', '1_ppo_clip_bn')], 1)} & {fmt_d(ac_v2, 1, bold=True)} \\\\",
         r"\bottomrule",
-        r"\end{tabular}%",
-        r"}",
+        r"\end{tabular}",
         r"\end{subtable}",
-        r"\vspace{2pt}",
+        r"\vspace{4pt}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Authoritative 40-seed \texttt{UWall} ($K{=}16$, $\beta{=}10$) complementarity across $\lambda$ (IQM with 95\% CI).}",
         r"\begin{tabular}{lcccc}",
         r"\toprule",
@@ -444,9 +441,9 @@ def write_tab4(sa: dict, seq: dict, v2sym: dict, d0: dict, v4: dict):
         ("PPO-Clip+KL-Stop + BC-APRP", [uw40[(l, "ppo_clip_klstop", "bc_aprp")] for l in (0.5, 0.8, 0.95, 1.0)]),
         ("BPPO + Std PBRS", [uw_eq[(l, "bppo")] for l in (0.5, 0.8, 0.95, 1.0)]),
         ("BTRPO + Std PBRS", [uw_eq[(l, "btrpo")] for l in (0.5, 0.8, 0.95, 1.0)]),
-        (r"BIPO-$\chisq$-RB + BC-APRP", [uw40[(l, "bipo_chi2_rb", "bc_aprp")] for l in (0.5, 0.8, 0.95, 1.0)]),
-        (r"\EQUIPO{} (Coupled-$\tau$, GLS-BC-APRP)", [uw_eq[(l, "equipo")] for l in (0.5, 0.8, 0.95, 1.0)]),
-        (r"\textbf{\EQUIPO{} (Ours, GLS-BC-APRP)}", [uw_v2[l] for l in (0.5, 0.8, 0.95, 1.0)]),
+        (r"Analytic $\chisq$ + BC-APRP", [uw40[(l, "bipo_chi2_rb", "bc_aprp")] for l in (0.5, 0.8, 0.95, 1.0)]),
+        (r"Coupled-$\tau$ \EQUIPO{} (Weighted APRP)", [uw_eq[(l, "equipo")] for l in (0.5, 0.8, 0.95, 1.0)]),
+        (r"\textbf{\EQUIPO{} (Ours, Weighted APRP)}", [uw_v2[l] for l in (0.5, 0.8, 0.95, 1.0)]),
     ]
     col_bests = [max(row[1][j]["iqm"] for row in uw_rows) for j in range(4)]
     for lbl, ds in uw_rows:
@@ -482,18 +479,20 @@ def write_tab5_dgx(dgx_map: dict):
         ("spo_ret_rms", "SPO + Ret-RMS"),
         ("bppo_ret_rms", "BPPO + Ret-RMS"),
         ("btrpo_005_ret_rms", "BTRPO + Ret-RMS"),
-        ("equipo", r"\EQUIPO{} (Coupled-$\tau$)"),
+        ("equipo", r"Coupled-$\tau$ \EQUIPO{}"),
         ("equipo_v2", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
-    pix_envs = [
-        ("minatar", "breakout", "M-Breakout", 1),
-        ("minatar", "asterix", "M-Asterix", 1),
-        ("minatar", "seaquest", "M-Seaquest", 1),
-        ("minatar", "space_invaders", "M-SpaceInv.", 0),
-        ("minatar", "freeway", "M-Freeway", 1),
-        ("atari", "ALE/Breakout-v5", "Atari Break.", 1),
-        ("atari", "ALE/Pong-v5", "Atari Pong", 1),
-        ("atari", "ALE/Boxing-v5", "Atari Boxing", 1),
+    min_envs = [
+        ("minatar", "breakout", "Breakout", 1),
+        ("minatar", "asterix", "Asterix", 1),
+        ("minatar", "seaquest", "Seaquest", 1),
+        ("minatar", "space_invaders", "SpaceInv.", 0),
+        ("minatar", "freeway", "Freeway", 1),
+    ]
+    ata_envs = [
+        ("atari", "ALE/Breakout-v5", "Breakout-v5", 1),
+        ("atari", "ALE/Pong-v5", "Pong-v5", 1),
+        ("atari", "ALE/Boxing-v5", "Boxing-v5", 1),
     ]
     pix_rows = [
         ("ppo_clip", "PPO-Clip"),
@@ -502,17 +501,17 @@ def write_tab5_dgx(dgx_map: dict):
         ("spo_ret_rms", "SPO + Ret-RMS"),
         ("bppo_ret_rms", "BPPO + Ret-RMS"),
         ("btrpo_005_ret_rms", "BTRPO + Ret-RMS"),
-        ("equipo", r"\EQUIPO{} (Coupled-$\tau$)"),
+        ("equipo", r"Coupled-$\tau$ \EQUIPO{}"),
         ("equipo_v2", r"\textbf{\EQUIPO{} (Ours)}"),
     ]
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{\textbf{Large-scale unperturbed benchmarks (2,580 seeds, IQM with 95\% CI).} Scale-decoupled \EQUIPO{} fixes coupled-$\tau$ collapses on \texttt{Ant-v5} ($\DgxAntCoupled{\to}\DgxAntEq$), \texttt{Humanoid-v5} ($\DgxHumCoupled{\to}\DgxHumEq$), and \texttt{Pong-v5} ($\DgxAtariPongCoupled{\to}\DgxAtariPongEq$), while trailing \PPO-Clip on unperturbed visual Breakout and Pong.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{\textbf{Large-scale unperturbed benchmarks (2,580 seeds, IQM with 95\% CI).} Scale-decoupled \EQUIPO{} rescues every coupled-$\tau$ collapse (\texttt{Ant-v5}, \texttt{Humanoid-v5}, \texttt{Pong-v5}), matches Return-RMS \PPO-Clip on most MuJoCo-v5 tasks, and trails \PPO-Clip on visual Breakout and Pong.}",
         r"\label{tab:continuous-deep}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}",
         r"\caption{MuJoCo-v5 continuous control (1M steps, 20 seeds for \EQUIPO{}, PPO-Clip CleanRL/Ret-RMS, and KL-PPO, 10 seeds others).}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lcccccc}",
@@ -520,8 +519,6 @@ def write_tab5_dgx(dgx_map: dict):
         r"\textbf{Method} & " + " & ".join(lbl for _, lbl, _ in muj_envs) + r" \\",
         r"\midrule",
     ]
-    for env_id, _, _ in muj_envs:
-        pass
     muj_best = {
         env_id: max(dgx_map[("mujoco", env_id, mk)]["final_return"]["iqm"] for mk, _ in muj_rows)
         for env_id, _, _ in muj_envs
@@ -538,31 +535,55 @@ def write_tab5_dgx(dgx_map: dict):
         r"\end{tabular}%",
         r"}",
         r"\end{subtable}",
-        r"\vspace{2pt}",
+        r"\vspace{4pt}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{MinAtar (5M steps, 10--20 seeds) and Atari-v5 (10M frames, 10 seeds) shared-torso ConvNet benchmarks.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{5pt}",
+        r"\caption{MinAtar visual control (5M steps, 20 seeds on Breakout/Asterix, 10 seeds others).}",
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccccccc}",
+        r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"\textbf{Method} & " + " & ".join(lbl for _, _, lbl, _ in pix_envs) + r" \\",
+        r"\textbf{Method} & " + " & ".join(lbl for _, _, lbl, _ in min_envs) + r" \\",
         r"\midrule",
     ])
-    pix_best = {
+    min_best = {
         (su, env_id): max(dgx_map[(su, env_id, mk)]["final_return"]["iqm"] for mk, _ in pix_rows)
-        for su, env_id, _, _ in pix_envs
+        for su, env_id, _, _ in min_envs
     }
     for mk, lbl in pix_rows:
         cells = []
-        for su, env_id, _, dec in pix_envs:
+        for su, env_id, _, dec in min_envs:
             d = dgx_map[(su, env_id, mk)]["final_return"]
-            cells.append(fmt_d(d, dec, bold=(d["iqm"] == pix_best[(su, env_id)])))
+            cells.append(fmt_d(d, dec, bold=(d["iqm"] == min_best[(su, env_id)])))
         lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
 
     lines.extend([
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",
+        r"\end{subtable}",
+        r"\vspace{4pt}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{Atari-v5 visual control (10M frames, 2.5M agent steps at frame skip 4, 10 seeds).}",
+        r"\begin{tabular}{lccc}",
+        r"\toprule",
+        r"\textbf{Method} & " + " & ".join(lbl for _, _, lbl, _ in ata_envs) + r" \\",
+        r"\midrule",
+    ])
+    ata_best = {
+        (su, env_id): max(dgx_map[(su, env_id, mk)]["final_return"]["iqm"] for mk, _ in pix_rows)
+        for su, env_id, _, _ in ata_envs
+    }
+    for mk, lbl in pix_rows:
+        cells = []
+        for su, env_id, _, dec in ata_envs:
+            d = dgx_map[(su, env_id, mk)]["final_return"]
+            cells.append(fmt_d(d, dec, bold=(d["iqm"] == ata_best[(su, env_id)])))
+        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
+
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
         r"\end{subtable}",
         r"\end{table*}",
     ])
@@ -576,12 +597,12 @@ def write_tab5_dgx(dgx_map: dict):
 def write_tab6_stress(stress: dict):
     st_map = {(r["stress"], r["env"], r["method"]): r["final_return"] for r in stress["rows"]}
     cols = [
-        ("scale100", "Hopper-v5", r"$100\times$ Hopper"),
-        ("scale100", "Walker2d-v5", r"$100\times$ Walker"),
-        ("deceptive_pbrs", "Hopper-v5", "PBRS Hopper"),
-        ("deceptive_pbrs", "Walker2d-v5", "PBRS Walker"),
-        ("state_shift", "Hopper-v5", "Shift Hopper"),
-        ("state_shift", "Walker2d-v5", "Shift Walker"),
+        ("scale100", "Hopper-v5", r"$100\times$ Scale"),
+        ("deceptive_pbrs", "Hopper-v5", "Deceptive PBRS"),
+        ("state_shift", "Hopper-v5", r"$5\sigma$ State Shift"),
+        ("scale100", "Walker2d-v5", r"$100\times$ Scale"),
+        ("deceptive_pbrs", "Walker2d-v5", "Deceptive PBRS"),
+        ("state_shift", "Walker2d-v5", r"$5\sigma$ State Shift"),
     ]
     rows = [
         ("ppo_clip", "PPO-Clip"),
@@ -607,20 +628,42 @@ def write_tab6_stress(stress: dict):
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
-        r"\caption{\textbf{360-seed MuJoCo-v5 symmetry stress suite (1M steps, 10 seeds/cell, unscaled Final IQM with 95\% CI).} \EQUIPO{} attains the lowest mean rank ($2.17$) across $100\times$ reward scaling, deceptive PBRS ($\Phi{=}-x_{\mathrm{pos}}, \beta{=}10$), and $5\sigma$ state shift, tying KL-PPO+Ret-RMS in \% of task best.}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{\textbf{360-seed MuJoCo-v5 symmetry stress suite (1M steps, 10 seeds per cell, unscaled Final IQM with 95\% CI).} Stresses apply $100\times$ reward scaling, deceptive PBRS ($\Phi{=}-x_{\mathrm{pos}}, \beta{=}10$), and $5\sigma$ state-dependent advantage bias. \EQUIPO{} attains the lowest mean rank ($2.17$) across all six stress conditions.}",
         r"\label{tab:dgx-stress}",
-        r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{lcccccccc}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{\texttt{Hopper-v5} under three symmetry perturbations.}",
+        r"\begin{tabular}{lccc}",
         r"\toprule",
-        r"\textbf{Method} & " + " & ".join(lbl for _, _, lbl in cols) + r" & \% Best & Rank \\",
+        r"\textbf{Method} & $100\times$ Scale & Deceptive PBRS & $5\sigma$ State Shift \\",
         r"\midrule",
     ]
     for mk, lbl in rows:
-        cells = []
-        for s, e, _ in cols:
-            d = st_map[(s, e, mk)]
-            cells.append(fmt_d(d, 0, bold=(d["iqm"] == col_best[(s, e)])))
+        cells = [
+            fmt_d(st_map[(s, "Hopper-v5", mk)], 0, bold=(st_map[(s, "Hopper-v5", mk)]["iqm"] == col_best[(s, "Hopper-v5")]))
+            for s in ("scale100", "deceptive_pbrs", "state_shift")
+        ]
+        lines.append(f"{lbl} & " + " & ".join(cells) + r" \\")
+
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\end{subtable}",
+        r"\vspace{4pt}",
+        r"\begin{subtable}{\textwidth}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
+        r"\caption{\texttt{Walker2d-v5} under three symmetry perturbations, plus aggregate \% of task best and mean rank across all 6 conditions.}",
+        r"\begin{tabular}{lccccc}",
+        r"\toprule",
+        r"\textbf{Method} & $100\times$ Scale & Deceptive PBRS & $5\sigma$ State Shift & \% Best & Rank \\",
+        r"\midrule",
+    ])
+    for mk, lbl in rows:
+        cells = [
+            fmt_d(st_map[(s, "Walker2d-v5", mk)], 0, bold=(st_map[(s, "Walker2d-v5", mk)]["iqm"] == col_best[(s, "Walker2d-v5")]))
+            for s in ("scale100", "deceptive_pbrs", "state_shift")
+        ]
         mp = float(np.mean(pcts[mk]))
         mr = float(np.mean(ranks[mk]))
         mp_s = rf"\textbf{{{mp:.1f}\%}}" if abs(mp - best_pct) < 1e-9 else f"{mp:.1f}\\%"
@@ -629,8 +672,8 @@ def write_tab6_stress(stress: dict):
 
     lines.extend([
         r"\bottomrule",
-        r"\end{tabular}%",
-        r"}",
+        r"\end{tabular}",
+        r"\end{subtable}",
         r"\end{table*}",
     ])
     with open(os.path.join(OUT_DIR, "tab6_dgx_stress.tex"), "w") as f:
@@ -655,11 +698,11 @@ def write_tab3_appendix(v4: dict, sa: dict, seq: dict, v2sym: dict, dgx_map: dic
     ]
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{\textbf{Component and divergence ablations.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified scale-decoupled vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5. Subtable (b) removes individual components from coupled-$\tau$ \EQUIPO{} on JAX control tasks (20 seeds).}",
         r"\label{tab:one-at-a-time}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{20-seed MuJoCo-v5 divergence and scale-decoupling ablation (1M steps, IQM with 95\% CI).}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lcccccc}",
@@ -685,7 +728,7 @@ def write_tab3_appendix(v4: dict, sa: dict, seq: dict, v2sym: dict, dgx_map: dic
         r"\end{subtable}",
         r"\vspace{2pt}",
         r"\begin{subtable}{\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Single-swap component ablation on JAX control benchmarks (20 seeds, coupled-$\tau$ baseline).}",
         r"\begin{tabular}{lccc}",
         r"\toprule",
@@ -729,11 +772,11 @@ def write_tab_app_diag(proof: dict, v4: dict):
 
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{\textbf{Exact Lemma 2 covariance/SNR verification, Proposition 4 endogenous \textsc{IV-APRP} check, Gaussian $\chisq$ blowup, and natural \PPO-Clip failure diagnostics.} In subtable (a), $\mathrm{SNR}_{\mathrm{RB}}/\mathrm{SNR}_{\mathrm{sample}} = \operatorname{Tr}\Cov(\hat{g}_{\mathrm{sample}})/\operatorname{Tr}\Cov(\hat{g}_{\mathrm{RB}})$ holds to machine precision ($<2\times 10^{-15}$). In subtable (b), \textsc{IV-APRP} recovers $\eta^*{=}2.0$ without endogeneity bias. Subtable (d) measures natural state offsets and clip rates in unperturbed \PPO-Clip runs.}",
         r"\label{tab:app-diagnostics}",
         r"\begin{subtable}[t]{0.55\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Same-iterate Lemma 2 Regime 1 vs.\ Regime 2.}",
         r"\resizebox{\linewidth}{!}{%",
         r"\begin{tabular}{lccccc}",
@@ -752,7 +795,7 @@ def write_tab_app_diag(proof: dict, v4: dict):
         r"}",
         r"\end{subtable}\hfill",
         r"\begin{subtable}[t]{0.43\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Prop.\ 4 endogenous MDP ($\eta^*{=}2.0$).}",
         r"\resizebox{\linewidth}{!}{%",
         r"\begin{tabular}{lcccc}",
@@ -770,7 +813,7 @@ def write_tab_app_diag(proof: dict, v4: dict):
         r"\end{subtable}",
         r"\vspace{2pt}",
         r"\begin{subtable}[t]{0.50\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Gaussian $\chisq$ blowup vs.\ $D_B$ and $H^2$.}",
         r"\resizebox{\linewidth}{!}{%",
         r"\begin{tabular}{lcccc}",
@@ -786,7 +829,7 @@ def write_tab_app_diag(proof: dict, v4: dict):
         r"}",
         r"\end{subtable}\hfill",
         r"\begin{subtable}[t]{0.48\textwidth}",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{Natural \PPO-Clip offsets \& clip rates ($\Delta b{=}0$).}",
         r"\resizebox{\linewidth}{!}{%",
         r"\begin{tabular}{lccc}",
@@ -817,7 +860,7 @@ def write_tab_app_diag(proof: dict, v4: dict):
 def write_tab_app_hparams():
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\footnotesize\renewcommand{\arraystretch}{0.79}",
+        r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
         r"\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}",
         r"\label{tab:app-hparams}",
         r"\resizebox{\textwidth}{!}{%",
@@ -830,7 +873,7 @@ def write_tab_app_hparams():
         r"\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & GLS-BC-APRP, Return-RMS, $\rho{=}10^{-6}$ \\",
         r"MuJoCo-v5 Clean \& Stress (6 envs) & $64{\times}64$ \texttt{tanh} MLP & $8 \times 256$ (1M steps, 10--20 seeds) & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}3{\times}10^{-4}$, Ret-RMS & Same backbone, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\",
         r"MinAtar (5 games) & Shared ConvNet ($16{\to}32{\to}128$) & $16 \times 128$ (5M steps, 10--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
-        r"Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
+        r"Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 2.5M steps, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\",
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",

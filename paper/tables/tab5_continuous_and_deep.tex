@@ -1,9 +1,9 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.79}
-\caption{\textbf{Large-scale unperturbed benchmarks (2,580 seeds, IQM with 95\% CI).} Scale-decoupled \EQUIPO{} fixes coupled-$\tau$ collapses on \texttt{Ant-v5} ($\DgxAntCoupled{\to}\DgxAntEq$), \texttt{Humanoid-v5} ($\DgxHumCoupled{\to}\DgxHumEq$), and \texttt{Pong-v5} ($\DgxAtariPongCoupled{\to}\DgxAtariPongEq$), while trailing \PPO-Clip on unperturbed visual Breakout and Pong.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{\textbf{Large-scale unperturbed benchmarks (2,580 seeds, IQM with 95\% CI).} Scale-decoupled \EQUIPO{} rescues every coupled-$\tau$ collapse (\texttt{Ant-v5}, \texttt{Humanoid-v5}, \texttt{Pong-v5}), matches Return-RMS \PPO-Clip on most MuJoCo-v5 tasks, and trails \PPO-Clip on visual Breakout and Pong.}
 \label{tab:continuous-deep}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
 \caption{MuJoCo-v5 continuous control (1M steps, 20 seeds for \EQUIPO{}, PPO-Clip CleanRL/Ret-RMS, and KL-PPO, 10 seeds others).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -17,31 +17,50 @@ KL-PPO + Ret-RMS & 1908 \scriptsize{[1752, 2008]} & 1352 \scriptsize{[1241, 1701
 SPO + Ret-RMS & 1867 \scriptsize{[1706, 2000]} & 1257 \scriptsize{[1208, 1437]} & 1381 \scriptsize{[829, 2094]} & 268 \scriptsize{[242, 295]} & 505 \scriptsize{[492, 516]} & 40.2 \scriptsize{[35.7, 44.2]} \\
 BPPO + Ret-RMS & 2014 \scriptsize{[1879, 2217]} & 1502 \scriptsize{[1306, 2428]} & 2948 \scriptsize{[2556, 3283]} & 378 \scriptsize{[310, 450]} & 589 \scriptsize{[560, 631]} & 45.1 \scriptsize{[38.7, 53.7]} \\
 BTRPO + Ret-RMS & 676 \scriptsize{[483, 796]} & 809 \scriptsize{[427, 1628]} & 428 \scriptsize{[358, 536]} & -31 \scriptsize{[-38, -25]} & 291 \scriptsize{[270, 315]} & 35.4 \scriptsize{[26.0, 42.3]} \\
-\EQUIPO{} (Coupled-$\tau$) & 1891 \scriptsize{[1773, 2017]} & 1289 \scriptsize{[1053, 1726]} & 1634 \scriptsize{[1286, 2032]} & -20 \scriptsize{[-23, -18]} & 404 \scriptsize{[385, 422]} & 39.7 \scriptsize{[38.2, 42.3]} \\
+Coupled-$\tau$ \EQUIPO{} & 1891 \scriptsize{[1773, 2017]} & 1289 \scriptsize{[1053, 1726]} & 1634 \scriptsize{[1286, 2032]} & -20 \scriptsize{[-23, -18]} & 404 \scriptsize{[385, 422]} & 39.7 \scriptsize{[38.2, 42.3]} \\
 \textbf{\EQUIPO{} (Ours)} & \textbf{2189} \scriptsize{[2067, 2414]} & 1475 \scriptsize{[1442, 1518]} & 1904 \scriptsize{[1508, 2411]} & 440 \scriptsize{[390, 508]} & 583 \scriptsize{[566, 602]} & 44.2 \scriptsize{[40.8, 48.2]} \\
 \bottomrule
 \end{tabular}%
 }
 \end{subtable}
-\vspace{2pt}
+\vspace{4pt}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.79}
-\caption{MinAtar (5M steps, 10--20 seeds) and Atari-v5 (10M frames, 10 seeds) shared-torso ConvNet benchmarks.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{5pt}
+\caption{MinAtar visual control (5M steps, 20 seeds on Breakout/Asterix, 10 seeds others).}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lccccc}
 \toprule
-\textbf{Method} & M-Breakout & M-Asterix & M-Seaquest & M-SpaceInv. & M-Freeway & Atari Break. & Atari Pong & Atari Boxing \\
+\textbf{Method} & Breakout & Asterix & Seaquest & SpaceInv. & Freeway \\
 \midrule
-PPO-Clip & \textbf{21.2} \scriptsize{[19.9, 22.6]} & 25.0 \scriptsize{[22.2, 27.9]} & 12.7 \scriptsize{[4.1, 31.0]} & \textbf{196} \scriptsize{[173, 217]} & \textbf{61.9} \scriptsize{[61.7, 62.2]} & \textbf{36.3} \scriptsize{[30.9, 45.0]} & 12.8 \scriptsize{[7.6, 16.6]} & 20.4 \scriptsize{[14.0, 30.3]} \\
-PPO-Clip + Ret-RMS & 18.4 \scriptsize{[16.0, 20.3]} & 20.4 \scriptsize{[18.1, 22.6]} & \textbf{41.6} \scriptsize{[23.3, 53.3]} & 188 \scriptsize{[177, 197]} & 61.7 \scriptsize{[61.1, 62.1]} & 35.2 \scriptsize{[28.1, 44.1]} & 10.2 \scriptsize{[6.5, 13.9]} & 28.4 \scriptsize{[18.3, 49.1]} \\
-KL-PPO + Ret-RMS & 17.1 \scriptsize{[14.9, 18.2]} & 14.0 \scriptsize{[13.4, 14.4]} & 30.0 \scriptsize{[25.1, 32.6]} & 113 \scriptsize{[106, 123]} & 48.0 \scriptsize{[47.4, 49.0]} & 30.2 \scriptsize{[28.8, 31.2]} & 2.7 \scriptsize{[-5.9, 8.8]} & 17.9 \scriptsize{[13.4, 21.4]} \\
-SPO + Ret-RMS & 15.3 \scriptsize{[14.6, 15.9]} & 22.4 \scriptsize{[20.9, 23.9]} & 15.2 \scriptsize{[6.9, 24.7]} & 138 \scriptsize{[128, 146]} & 61.3 \scriptsize{[60.9, 61.6]} & 31.2 \scriptsize{[26.4, 36.7]} & 9.6 \scriptsize{[5.8, 13.2]} & \textbf{43.6} \scriptsize{[30.6, 59.4]} \\
-BPPO + Ret-RMS & 18.2 \scriptsize{[17.6, 18.8]} & 23.1 \scriptsize{[21.8, 24.2]} & 18.0 \scriptsize{[6.2, 32.3]} & 180 \scriptsize{[173, 194]} & 61.4 \scriptsize{[61.0, 61.6]} & 33.2 \scriptsize{[27.6, 39.2]} & \textbf{13.4} \scriptsize{[10.0, 17.0]} & 31.1 \scriptsize{[21.3, 49.3]} \\
-BTRPO + Ret-RMS & 11.8 \scriptsize{[10.2, 13.0]} & 7.5 \scriptsize{[7.0, 7.9]} & 4.5 \scriptsize{[3.0, 7.8]} & 72 \scriptsize{[65, 83]} & 59.7 \scriptsize{[59.4, 60.1]} & 5.4 \scriptsize{[2.7, 8.7]} & -19.9 \scriptsize{[-20.2, -19.6]} & -12.4 \scriptsize{[-18.0, -8.3]} \\
-\EQUIPO{} (Coupled-$\tau$) & 11.7 \scriptsize{[9.8, 13.2]} & 14.5 \scriptsize{[13.7, 15.4]} & 29.9 \scriptsize{[24.7, 34.2]} & 112 \scriptsize{[109, 120]} & 49.2 \scriptsize{[48.1, 50.1]} & 12.8 \scriptsize{[10.1, 15.5]} & -20.5 \scriptsize{[-20.7, -20.3]} & 15.0 \scriptsize{[7.9, 26.0]} \\
-\textbf{\EQUIPO{} (Ours)} & 6.6 \scriptsize{[6.1, 8.0]} & \textbf{39.0} \scriptsize{[29.6, 46.0]} & 24.2 \scriptsize{[9.6, 45.8]} & 161 \scriptsize{[140, 182]} & 43.2 \scriptsize{[21.8, 64.3]} & 16.8 \scriptsize{[12.3, 22.8]} & -3.8 \scriptsize{[-8.7, 0.1]} & 25.2 \scriptsize{[14.2, 41.6]} \\
+PPO-Clip & \textbf{21.2} \scriptsize{[19.9, 22.6]} & 25.0 \scriptsize{[22.2, 27.9]} & 12.7 \scriptsize{[4.1, 31.0]} & \textbf{196} \scriptsize{[173, 217]} & \textbf{61.9} \scriptsize{[61.7, 62.2]} \\
+PPO-Clip + Ret-RMS & 18.4 \scriptsize{[16.0, 20.3]} & 20.4 \scriptsize{[18.1, 22.6]} & \textbf{41.6} \scriptsize{[23.3, 53.3]} & 188 \scriptsize{[177, 197]} & 61.7 \scriptsize{[61.1, 62.1]} \\
+KL-PPO + Ret-RMS & 17.1 \scriptsize{[14.9, 18.2]} & 14.0 \scriptsize{[13.4, 14.4]} & 30.0 \scriptsize{[25.1, 32.6]} & 113 \scriptsize{[106, 123]} & 48.0 \scriptsize{[47.4, 49.0]} \\
+SPO + Ret-RMS & 15.3 \scriptsize{[14.6, 15.9]} & 22.4 \scriptsize{[20.9, 23.9]} & 15.2 \scriptsize{[6.9, 24.7]} & 138 \scriptsize{[128, 146]} & 61.3 \scriptsize{[60.9, 61.6]} \\
+BPPO + Ret-RMS & 18.2 \scriptsize{[17.6, 18.8]} & 23.1 \scriptsize{[21.8, 24.2]} & 18.0 \scriptsize{[6.2, 32.3]} & 180 \scriptsize{[173, 194]} & 61.4 \scriptsize{[61.0, 61.6]} \\
+BTRPO + Ret-RMS & 11.8 \scriptsize{[10.2, 13.0]} & 7.5 \scriptsize{[7.0, 7.9]} & 4.5 \scriptsize{[3.0, 7.8]} & 72 \scriptsize{[65, 83]} & 59.7 \scriptsize{[59.4, 60.1]} \\
+Coupled-$\tau$ \EQUIPO{} & 11.7 \scriptsize{[9.8, 13.2]} & 14.5 \scriptsize{[13.7, 15.4]} & 29.9 \scriptsize{[24.7, 34.2]} & 112 \scriptsize{[109, 120]} & 49.2 \scriptsize{[48.1, 50.1]} \\
+\textbf{\EQUIPO{} (Ours)} & 6.6 \scriptsize{[6.1, 8.0]} & \textbf{39.0} \scriptsize{[29.6, 46.0]} & 24.2 \scriptsize{[9.6, 45.8]} & 161 \scriptsize{[140, 182]} & 43.2 \scriptsize{[21.8, 64.3]} \\
 \bottomrule
 \end{tabular}%
 }
+\end{subtable}
+\vspace{4pt}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{Atari-v5 visual control (10M frames, 2.5M agent steps at frame skip 4, 10 seeds).}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & Breakout-v5 & Pong-v5 & Boxing-v5 \\
+\midrule
+PPO-Clip & \textbf{36.3} \scriptsize{[30.9, 45.0]} & 12.8 \scriptsize{[7.6, 16.6]} & 20.4 \scriptsize{[14.0, 30.3]} \\
+PPO-Clip + Ret-RMS & 35.2 \scriptsize{[28.1, 44.1]} & 10.2 \scriptsize{[6.5, 13.9]} & 28.4 \scriptsize{[18.3, 49.1]} \\
+KL-PPO + Ret-RMS & 30.2 \scriptsize{[28.8, 31.2]} & 2.7 \scriptsize{[-5.9, 8.8]} & 17.9 \scriptsize{[13.4, 21.4]} \\
+SPO + Ret-RMS & 31.2 \scriptsize{[26.4, 36.7]} & 9.6 \scriptsize{[5.8, 13.2]} & \textbf{43.6} \scriptsize{[30.6, 59.4]} \\
+BPPO + Ret-RMS & 33.2 \scriptsize{[27.6, 39.2]} & \textbf{13.4} \scriptsize{[10.0, 17.0]} & 31.1 \scriptsize{[21.3, 49.3]} \\
+BTRPO + Ret-RMS & 5.4 \scriptsize{[2.7, 8.7]} & -19.9 \scriptsize{[-20.2, -19.6]} & -12.4 \scriptsize{[-18.0, -8.3]} \\
+Coupled-$\tau$ \EQUIPO{} & 12.8 \scriptsize{[10.1, 15.5]} & -20.5 \scriptsize{[-20.7, -20.3]} & 15.0 \scriptsize{[7.9, 26.0]} \\
+\textbf{\EQUIPO{} (Ours)} & 16.8 \scriptsize{[12.3, 22.8]} & -3.8 \scriptsize{[-8.7, 0.1]} & 25.2 \scriptsize{[14.2, 41.6]} \\
+\bottomrule
+\end{tabular}
 \end{subtable}
 \end{table*}

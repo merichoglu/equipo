@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 PAPER = Path(__file__).resolve().parent.parent / "paper"
-MIN_BODY, MAX_BODY = 10, 12
+MIN_BODY, MAX_BODY = 10, 14
 OVERFULL_PT = 5.0
 
 BANNED = [

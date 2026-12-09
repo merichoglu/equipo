@@ -1,5 +1,5 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
 \caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}
 \label{tab:app-hparams}
 \resizebox{\textwidth}{!}{%
@@ -12,7 +12,7 @@ Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \text
 \texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & GLS-BC-APRP, Return-RMS, $\rho{=}10^{-6}$ \\
 MuJoCo-v5 Clean \& Stress (6 envs) & $64{\times}64$ \texttt{tanh} MLP & $8 \times 256$ (1M steps, 10--20 seeds) & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}3{\times}10^{-4}$, Ret-RMS & Same backbone, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
 MinAtar (5 games) & Shared ConvNet ($16{\to}32{\to}128$) & $16 \times 128$ (5M steps, 10--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
-Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
+Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 2.5M steps, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
 \bottomrule
 \end{tabular}%
 }
