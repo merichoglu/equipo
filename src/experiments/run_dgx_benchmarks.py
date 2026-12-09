@@ -288,7 +288,9 @@ def _make_cont_env_fn(suite: str, env_id: str):
 def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, num_envs: int = 8, rollout_len: int = 256,
                         ret_rms: bool = True, adaptive_tau: bool = False, use_gls: bool = False,
                         target_kl: float = 0.0, btrpo_beta: float = -1.0, cleanrl: bool = False,
-                        scale_decoupled: bool = False, hinge_coef: float = 0.0) -> dict:
+                        scale_decoupled: bool = False, hinge_coef: float = 0.0,
+                        adapt_beta: bool = True, use_batch_std_scale: bool = False,
+                        use_ret_floor: bool = True) -> dict:
     # The 64x64 MLP sees 8 rows per env step. On the GPU the per-step host-device copies would dominate.
     device = torch.device("cpu")
     torch.manual_seed(seed)
@@ -403,17 +405,21 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
             sor = float((torch.sqrt(torch.clamp(torch.var(adv_raw_t) - tau_nn_raw ** 2, min=0.0)) / (tau_nn_raw + 1e-8)).item())
             offset_ratios.append(sor)
             if scale_decoupled:
-                tau_nn_v = float(tau_nn_raw.item())
-                if not adv_inited:
-                    if tau_nn_v > 1e-4 * sigma_ret_train:
-                        adv_ema = tau_nn_v
-                        adv_inited = True
+                if use_batch_std_scale:
+                    sigma_scale = float(adv_raw_t.std(unbiased=False).item()) + 1e-8
                 else:
-                    adv_ema = 0.95 * adv_ema + 0.05 * tau_nn_v
-                sigma_scale = max(adv_ema, 0.05 * sigma_ret_train, 1e-8)
+                    tau_nn_v = float(tau_nn_raw.item())
+                    if not adv_inited:
+                        if tau_nn_v > 1e-4 * sigma_ret_train:
+                            adv_ema = tau_nn_v
+                            adv_inited = True
+                    else:
+                        adv_ema = 0.95 * adv_ema + 0.05 * tau_nn_v
+                    floor_v = (0.05 * sigma_ret_train) if use_ret_floor else 0.0
+                    sigma_scale = max(adv_ema, floor_v, 1e-8)
                 adv_in_all = (adv_raw_t - adv_raw_t.mean()) / sigma_scale
                 tau_in = 1.0
-                beta_tr = math.exp(log_beta)
+                beta_tr = math.exp(log_beta) if adapt_beta else 1.0
             else:
                 if adaptive_tau and u_idx == 0:
                     log_tau = math.log(max(float(tau_nn_raw.item()), 1e-6))
@@ -475,7 +481,7 @@ def run_continuous_seed(make_env, loss_type: str, seed: int, num_updates: int, n
                     div = 4.0 * h2_mean
                 else:
                     div = kl_mean
-                if div > 1e-6:
+                if adapt_beta and div > 1e-6:
                     step = max(-0.5, min(0.5, 0.2 * math.log(max(1e-3, div / 0.015))))
                     log_beta = max(math.log(0.05), min(math.log(50.0), log_beta + step))
             elif adaptive_tau:

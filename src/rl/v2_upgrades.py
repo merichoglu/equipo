@@ -318,12 +318,18 @@ def compute_advantages_v2(
         adv, delta = gae(true_r, veff, veff_last, dones, gamma, lam)
         return dict(adv=adv, delta=delta, critic_target=target, eta=eta)
 
-    if mode in ("bc_aprp", "gls_bc_aprp", "iv_aprp"):
+    if mode in ("bc_aprp", "gls_bc_aprp", "iv_aprp", "shrunk_iv_25", "shrunk_iv_50", "shrunk_iv_75"):
         target = mc_returns(true_r, dones, v_last, gamma)
         if mode == "iv_aprp":
             eta, c = iv_bc_aprp(target, v, phi, phi_last, dones, gamma)
         elif mode == "gls_bc_aprp":
             eta, c = gls_bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
+        elif mode.startswith("shrunk_iv_"):
+            alpha = float(mode.split("_")[-1]) / 100.0
+            eta_g, c_g = gls_bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
+            eta_i, c_i = iv_bc_aprp(target, v, phi, phi_last, dones, gamma)
+            eta = (1.0 - alpha) * eta_g + alpha * eta_i
+            c = (1.0 - alpha) * c_g + alpha * c_i
         else:
             eta, c = bc_aprp_ols(target, v, phi, phi_last, dones, gamma)
         veff = v + eta * phi + c

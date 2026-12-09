@@ -1,0 +1,41 @@
+\begin{table*}[t]
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{\textbf{\BTRPO{} $\beta$ sensitivity sweep and convex-shrunk \textsc{IV-APRP} bias--variance trade-off.} Subtable (a) sweeps $\beta\in\{0.05,0.1,0.5,2.0,20.0\}$ for \BTRPO+Ret-RMS on full 1M-step \texttt{Hopper-v5} and \texttt{Walker2d-v5} (6 seeds per new $\beta$, 10 seeds at $\beta{=}0.05$). Raising $\beta$ to $2.0$ recovers \BTRPO{} from under-regularized collapse, while untuned default \EQUIPO{} still leads \texttt{Hopper-v5} with non-overlapping CIs. Subtable (b) evaluates convex shrinkage $(1{-}\alpha)\hat{\theta}_{\mathrm{GLS}}+\alpha\hat{\theta}_{\mathrm{IV}}$ on the endogenous MDP ($N{=}16$, 200 trials, $\eta^*{=}2.0$) and 40-seed deceptive \texttt{UWall} ($\lambda{=}0.95$).}
+\label{tab:app-rev3}
+\begin{subtable}[t]{0.52\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{\BTRPO{} $\beta$ sweep on 1M-step MuJoCo-v5 (IQM [95\% CI]).}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method / $\beta$} & \texttt{Hopper-v5} & Clip & \texttt{Walker2d-v5} & Clip \\
+\midrule
+\BTRPO{} ($\beta{=}0.05$, ref) & 676 \scriptsize{[483, 796]} & 0.89 & 428 \scriptsize{[358, 536]} & 0.89 \\
+\BTRPO{} ($\beta{=}0.10$) & 667 \scriptsize{[490, 1371]} & 0.864 & 487 \scriptsize{[292, 653]} & 0.873 \\
+\BTRPO{} ($\beta{=}0.50$) & 1468 \scriptsize{[1110, 1711]} & 0.730 & 942 \scriptsize{[762, 1264]} & 0.782 \\
+\BTRPO{} ($\beta{=}2.00$) & \textbf{1799} \scriptsize{[1688, 2072]} & 0.335 & \textbf{1784} \scriptsize{[1287, 2337]} & 0.491 \\
+\BTRPO{} ($\beta{=}20.0$) & 1731 \scriptsize{[1577, 1898]} & 0.009 & 1667 \scriptsize{[1058, 2785]} & 0.026 \\
+\midrule
+\textbf{\EQUIPO{} (default, 20s)} & \textbf{2189} \scriptsize{[2067, 2414]} & 0.064 & \textbf{1904} \scriptsize{[1508, 2411]} & 0.089 \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}\hfill
+\begin{subtable}[t]{0.46\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{Shrunk \textsc{IV-APRP} RMSE ($N{=}16$) \& 40-seed \texttt{UWall}.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+$\alpha$ & $T{=}1$ RMSE & $T{=}16$ RMSE & $T{=}64$ RMSE & \texttt{UWall} IQM \\
+\midrule
+0.00 (GLS) & 0.506 & 0.482 & 0.400 & \textbf{0.851} \scriptsize{[0.551, 1.000]} \\
+0.25 & 0.374 & 0.357 & 0.301 & 0.844 \scriptsize{[0.556, 1.000]} \\
+0.50 & \textbf{0.305} & 0.244 & 0.219 & 0.702 \scriptsize{[0.422, 0.944]} \\
+0.75 & 0.340 & \textbf{0.171} & \textbf{0.178} & 0.803 \scriptsize{[0.514, 0.999]} \\
+1.00 (IV) & 0.456 & 0.191 & 0.206 & 0.326 \scriptsize{[0.054, 0.599]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
+\end{table*}

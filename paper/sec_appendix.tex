@@ -104,8 +104,9 @@ The 360-seed stress suite applies three perturbations to \texttt{Hopper-v5} and 
 
 \section{Ablations, Diagnostics, and Hyperparameters}\label{app:exp_tables}
 
-\Cref{tab:one-at-a-time} reports 20-seed MuJoCo-v5 divergence swaps ($D_B$ vs.\ $\KL$ vs.\ $H^2$) comparing unified vs.\ coupled-$\tau$ \EQUIPO{}, alongside the single-component ablation of the final unified \EQUIPO{} algorithm. \Cref{tab:app-diagnostics} reports five verification diagnostics (Lemma~2 covariance/SNR identity, Proposition~4 endogenous \textsc{IV-APRP}, Gaussian $\chisq$ blowup, natural \PPO-Clip offsets and clip rates, and supplementary group-shift, \textsc{IV-APRP} \texttt{UWall}, and \BTRPO{} $\lambda{=}1$ whitening checks). \Cref{tab:app-hparams} summarizes network architectures, rollout budgets, and baseline hyperparameters across all suites.
+\Cref{tab:one-at-a-time} reports 20-seed MuJoCo-v5 divergence swaps ($D_B$ vs.\ $\KL$ vs.\ $H^2$), small-task single-component ablations, and 6-seed large-task ablations on the three tasks where default \EQUIPO{} trails. \Cref{tab:app-diagnostics} reports five theoretical and diagnostic checks. \Cref{tab:app-rev3} reports the 1M-step \BTRPO{} $\beta$ sensitivity sweep on \texttt{Hopper-v5} and \texttt{Walker2d-v5} alongside the convex-shrunk \textsc{IV-APRP} MSE and 40-seed \texttt{UWall} study. \Cref{tab:app-hparams} summarizes network architectures, rollout budgets, and baseline hyperparameters across all suites.
 
 \input{tables/tab3_ablations_and_tradeoffs}
 \input{tables/tab_app_diagnostics}
+\input{tables/tab_app_rev3_diagnostics}
 \input{tables/tab_app_hparams}

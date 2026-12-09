@@ -468,6 +468,9 @@ class TorchPixelConfig:
     btrpo_beta: float = -1.0
     scale_decoupled: bool = False
     hinge_coef: float = 0.0
+    adapt_beta: bool = True
+    use_batch_std_scale: bool = False
+    use_ret_floor: bool = True
 
 
 def _run_ppo_update(
@@ -495,19 +498,23 @@ def _run_ppo_update(
         if cfg.scale_decoupled:
             if scale_state is None:
                 scale_state = dict(adv_ema=0.0, adv_inited=False, log_beta=0.0)
-            traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
-            feat = net.net(obs_t) if hasattr(net, "net") else obs_t
-            tau_nn_val = float(fast_nn_diff_feat_torch(feat, adv_raw_t, traj_ids=traj_ids).item())
-            if not scale_state["adv_inited"]:
-                if tau_nn_val > 1e-4 * sigma_ret_train:
-                    scale_state["adv_ema"] = tau_nn_val
-                    scale_state["adv_inited"] = True
+            if cfg.use_batch_std_scale:
+                sigma_scale = float(adv_raw_t.std(unbiased=False).item()) + 1e-8
             else:
-                scale_state["adv_ema"] = 0.95 * scale_state["adv_ema"] + 0.05 * tau_nn_val
-            sigma_scale = max(scale_state["adv_ema"], 0.05 * sigma_ret_train, 1e-8)
+                traj_ids = torch.arange(cfg.num_envs, device=obs_t.device).repeat(cfg.rollout_len)
+                feat = net.net(obs_t) if hasattr(net, "net") else obs_t
+                tau_nn_val = float(fast_nn_diff_feat_torch(feat, adv_raw_t, traj_ids=traj_ids).item())
+                if not scale_state["adv_inited"]:
+                    if tau_nn_val > 1e-4 * sigma_ret_train:
+                        scale_state["adv_ema"] = tau_nn_val
+                        scale_state["adv_inited"] = True
+                else:
+                    scale_state["adv_ema"] = 0.95 * scale_state["adv_ema"] + 0.05 * tau_nn_val
+                floor_v = (0.05 * sigma_ret_train) if cfg.use_ret_floor else 0.0
+                sigma_scale = max(scale_state["adv_ema"], floor_v, 1e-8)
             adv_c = adv_raw_t - adv_raw_t.mean() if cfg.center_adv else adv_raw_t
             adv_in_all = adv_c / sigma_scale
-            beta_tr = math.exp(scale_state["log_beta"])
+            beta_tr = math.exp(scale_state["log_beta"]) if cfg.adapt_beta else 1.0
             tau_in = 1.0
             log_tau_curr = scale_state["log_beta"]
             tau_curr = beta_tr
@@ -598,7 +605,7 @@ def _run_ppo_update(
 
         if cfg.scale_decoupled:
             div_val = 4.0 * db_v
-            if div_val > 1e-6:
+            if cfg.adapt_beta and div_val > 1e-6:
                 step = max(-0.5, min(0.5, cfg.dual_lr * math.log(max(1e-3, div_val / cfg.target_div))))
                 scale_state["log_beta"] = max(math.log(0.05), min(math.log(50.0), scale_state["log_beta"] + step))
             log_tau_n = scale_state["log_beta"]

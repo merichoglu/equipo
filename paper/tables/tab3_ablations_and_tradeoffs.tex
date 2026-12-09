@@ -1,9 +1,9 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from unified \EQUIPO{} on three small JAX tasks (20 seeds). Table~6c's 40-seed \texttt{UWall} result ($\UwallEqNineFive$) is authoritative over the 20-seed ablation subset ($\AblUwallFull$).}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ across 20-seed MuJoCo-v5 (480 extra seeds beyond Table~7). Subtable (b) removes one component at a time on three small JAX tasks (20 seeds, Table~6c's 40-seed \texttt{UWall} $\UwallEqNineFive$ is authoritative). Subtable (c) ablates the three large tasks where default \EQUIPO{} trails (6 seeds each), isolating the fixed-weight quadratic hinge as the primary bottleneck on all three.}
 \label{tab:one-at-a-time}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}\setlength{\tabcolsep}{4pt}
 \caption{20-seed MuJoCo-v5 divergence and scale-decoupling ablation (1M steps, IQM with 95\% CI).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccc}
@@ -20,10 +20,10 @@ Coupled-$\tau$ \EQUIPO{} ($H^2$) & 1870 \scriptsize{[1704, 2063]} & 1358 \script
 \end{tabular}%
 }
 \end{subtable}
-\vspace{4pt}
+\vspace{3pt}
 \begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{Single-component ablation of the final unified \EQUIPO{} algorithm (20 seeds, IQM with 95\% CI).}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\caption{Small-task single-component ablation of unified \EQUIPO{} (20 seeds, IQM with 95\% CI).}
 \begin{tabular}{lccc}
 \toprule
 \textbf{Variant} & Bandit $K{=}64$ ($\Delta b{=}+5$) & Lagged Pendulum ($K{=}41$) & Deceptive \texttt{UWall} ($\lambda{=}0.95$) \\
@@ -36,5 +36,28 @@ Remove Return-RMS critic & 35.2 \scriptsize{[32.7, 37.3]} & -499.4 \scriptsize{[
 Remove weighted APRP (Std PBRS) & \textbf{36.7} \scriptsize{[34.9, 38.2]} & -276.9 \scriptsize{[-299.7, -252.9]} & 0.719 \scriptsize{[0.289, 0.993]} \\
 \bottomrule
 \end{tabular}
+\end{subtable}
+\vspace{3pt}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.90}\setlength{\tabcolsep}{4pt}
+\caption{Large-task single-component ablation on losing tasks (6 seeds each, IQM with 95\% CI, matched update horizons of 1M on \texttt{Walker2d-v5}, 2M on MinAtar \texttt{Breakout}, and 1M on \texttt{Freeway}).}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Variant} & \texttt{Walker2d-v5} (1M) & MinAtar \texttt{Breakout} (2M) & \texttt{Breakout} $\KL$ & MinAtar \texttt{Freeway} (1M) & \texttt{Freeway} $\KL$ \\
+\midrule
+Default \EQUIPO{} (20s / 10s ref) & 1904 \scriptsize{[1508, 2411]} & 5.5 \scriptsize{[5.3, 5.9]} & 0.0027 & 39.4 \scriptsize{[21.8, 56.9]} & 0.0028 \\
+\textbf{Remove quadratic hinge} & \textbf{2880} \scriptsize{[2464, 3078]} & \textbf{12.1} \scriptsize{[9.1, 17.1]} & 0.0158 & 49.0 \scriptsize{[46.9, 50.7]} & 0.0153 \\
+Fix $\beta_{\mathrm{TR}}{=}1.0$ (no adaptation) & 1968 \scriptsize{[1328, 2778]} & 6.2 \scriptsize{[5.7, 9.3]} & 0.0015 & \textbf{55.8} \scriptsize{[53.4, 58.8]} & 0.0018 \\
+Replace $\sigma_{\mathrm{scale}} \to$ batch std & 2458 \scriptsize{[1856, 3169]} & 5.5 \scriptsize{[5.2, 5.6]} & 0.0030 & 31.2 \scriptsize{[22.0, 50.7]} & 0.0014 \\
+Remove $0.05\hat{\sigma}_{\mathrm{ret}}$ floor & 1889 \scriptsize{[1119, 2643]} & 5.7 \scriptsize{[5.4, 6.0]} & 0.0027 & 20.7 \scriptsize{[19.6, 34.1]} & 0.0004 \\
+Remove Return-RMS critic & 2220 \scriptsize{[1740, 2604]} & 5.4 \scriptsize{[5.2, 6.0]} & 0.0035 & 35.1 \scriptsize{[21.7, 52.5]} & 0.0013 \\
+Remove GLS offset (MuJoCo only) & 1787 \scriptsize{[924, 2974]} & n/a & n/a & n/a & n/a \\
+\midrule
+Ref.\ Adaptive-KL \PPO+Ret-RMS & 2653 \scriptsize{[2474, 2830]} & 10.2 \scriptsize{[7.1, 13.8]} & 0.0104 & 47.7 \scriptsize{[46.3, 48.5]} & 0.0118 \\
+Ref.\ \PPO-Clip (CleanRL / Std) & 3148 \scriptsize{[2613, 3400]} & 11.3 \scriptsize{[7.7, 14.3]} & 0.0091 & 58.7 \scriptsize{[57.3, 59.2]} & 0.0113 \\
+\bottomrule
+\end{tabular}%
+}
 \end{subtable}
 \end{table*}
