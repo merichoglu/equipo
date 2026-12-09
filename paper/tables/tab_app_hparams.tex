@@ -1,17 +1,18 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
 \caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.}}
 \label{tab:app-hparams}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Rollout ($N \times T$)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} Default Parameters} \\
+\textbf{Benchmark Suite} & \textbf{Backbone} & \textbf{Budget ($N \times T$, seeds)} & \textbf{Epochs ($E_\pi / E_V$)} & \textbf{Fixed \PPO{} Parameters} & \textbf{\EQUIPO{} Default Parameters} \\
 \midrule
-Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
-Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 updates, 20 seeds) & $4 / 4$ (Lagged uses $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, Return-RMS, $\rho{=}10^{-6}$ \\
-\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 updates, 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, GLS-BC-APRP, $\rho{=}10^{-6}$ \\
-Continuous Gaussian (\texttt{Pendulum}, \texttt{Reacher2D}, \texttt{Swimmer}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (307.2k steps, 16 seeds) & $4/4$ ($10/10$ on Pendulum) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}d_a$, Return-RMS \\
-MinAtar Pixel (\texttt{Breakout}, \texttt{Asterix}) & Shared ConvNet ($16{\to}32{\to}128$) & $8 \times 16$ (204.8k steps, 16 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
+Matched Rollout \& Bandit ($K \le 128$) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & $\epsilon{=}0.2$, $\beta_{\mathrm{TR}}\in[0.05,50]$, hinge $1/\epsilon$ \\
+Discretized Control (\texttt{Pendulum}, \texttt{Acrobot}) & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200--250 upd., 20 seeds) & $4 / 4$ (Lag $E_V{=}1$) & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & Return-RMS, $\sigma_{\mathrm{scale}}$ floor $0.05\hat{\sigma}_{\mathrm{ret}}$, $\rho{=}10^{-6}$ \\
+\texttt{UWall} 40-Seed Complementarity & $64{\times}64$ \texttt{tanh} MLP & $16 \times 64$ (200 upd., 40 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\delta_{\mathrm{tgt}}{=}0.015$ & GLS-BC-APRP, Return-RMS, $\rho{=}10^{-6}$ \\
+MuJoCo-v5 Clean \& Stress (6 envs) & $64{\times}64$ \texttt{tanh} MLP & $8 \times 256$ (1M steps, 10--20 seeds) & $10 / 10$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}3{\times}10^{-4}$, Ret-RMS & Same backbone, $d_{\mathrm{eff}}{=}1$, $\delta_{\mathrm{tgt}}{=}0.015$ \\
+MinAtar (5 games) & Shared ConvNet ($16{\to}32{\to}128$) & $16 \times 128$ (5M steps, 10--20 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
+Atari-v5 (3 games) & Nature CNN ($32{\to}64{\to}64{\to}512$) & $8 \times 128$ (10M frames, 10 seeds) & $4 / 4$ & $\epsilon{=}0.2$, $\mathrm{lr}{=}2.5{\times}10^{-4}$, ent $0.01$ & Same backbone, $d_{\mathrm{eff}}{=}1$, Return-RMS \\
 \bottomrule
 \end{tabular}%
 }

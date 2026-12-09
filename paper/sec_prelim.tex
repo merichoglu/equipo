@@ -15,7 +15,7 @@ For a bounded potential $\Phi$ with $\Phi(s_{\mathrm{term}})=0$ and coefficient 
 Telescoping gives $\tilde{V}^\pi=V^\pi-\beta\Phi$ and $\tilde{Q}^\pi=Q^\pi-\beta\Phi$, so the \emph{true} advantage is unchanged.
 
 \paragraph{Symmetry transformations.}
-We study policy-preserving transformations $\mathcal{G}$ consisting of per-state baseline shifts $\hat{A}(s,a)\mapsto\hat{A}(s,a)+\Delta b(s)$ and positive reward scaling $R_t\mapsto c R_t$ ($c>0$). On product-factorized Gaussian policies $\pi(a|s)=\prod_{j=1}^{d_a}\pi_j(a_j|s)$, we also preserve per-coordinate divergence budgets across action dimensions $d_a$.
+We study policy-preserving transformations $\mathcal{G}$ consisting of per-state baseline shifts $\hat{A}(s,a)\mapsto\hat{A}(s,a)+\Delta b(s)$ and positive reward scaling $R_t\mapsto c R_t$ ($c>0$). On product-factorized Gaussian policies $\pi(a|s)=\prod_{j=1}^{d_a}\pi_j(a_j|s)$, we also require coordinate-additive divergence geometry so gradients do not decay as $d_a$ grows.
 
 \paragraph{Proximal surrogates.}
 Let $r_a=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$. A per-sample surrogate $\psi(r_a,\hat{A}_a,\tau)$ defines the per-state objective $\mathcal{L}_s(\pi;\hat{A})=\E_{a\sim\pi_{\mathrm{old}}}[\psi(r_a,\hat{A}_a,\tau)]$ on the simplex $\Delta(\mathcal{A})$. We study two surrogates.

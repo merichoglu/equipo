@@ -67,7 +67,7 @@ $n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions have $r^*_a=0$ across th
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig1_simplex_regimes.pdf}
+\includegraphics[width=0.90\textwidth]{figures/fig1_simplex_regimes.pdf}
 \caption{Simplex non-invariance of \PPO-Clip and \SPO{} (\cref{thm:simplex_regimes,prop:noise_drift}). Panel (a) plots the optimal ratio $r^*(a^*)$ against the shift $\Delta b$ at $K=32$ and $\epsilon=0.2$. \PPO-Clip leaves $[1-\epsilon,1+\epsilon]$ under negative shifts and \SPO{} spikes and then stalls, while \BIPO-$\chisq$ and \BIPO-KL stay exactly invariant. Panel (b) shows that the peak $1+(K-1)\epsilon$ grows linearly in $K$ and reaches 26.4 at $K=128$. Panel (c) shows that positive shifts zero out $\lfloor K\epsilon/(1+\epsilon)\rfloor$ actions for $K\ge1+1/\epsilon$. Panel (d) shows that zero-mean noise $\xi\sim\mathcal{N}(0,\sigma^2)$ causes an inward drift $\mp\sigma\phi(0)$.}
 \label{fig:simplex_regimes}
 \end{figure*}
@@ -110,7 +110,7 @@ On a truncated $H$-step rollout bootstrapping from $\tilde{V}_\psi(s_{t+H})$, th
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig2_gae_leakage_tabular.pdf}
+\includegraphics[width=0.90\textwidth]{figures/fig2_gae_leakage_tabular.pdf}
 \caption{Potential leakage in \textsc{GAE} (\cref{lem:pbrs_gae}) on the $7\times7$ U-Wall Trap. Panel (a) plots the cosine between the shaped \textsc{GAE} gradient and the true gradient against $\lambda$ with $\beta=50$, a deceptive potential and a linear critic. Standard PBRS gives a negative cosine for $\lambda<1$ and \APRP{} restores alignment. Panel (b) plots the cosine against $\beta$ at $\lambda=0.95$. In panel (c), \PPO-Clip, \SPO{} and plain \BIPO-$\chisq$ stay trapped at $J=0$ under standard PBRS, while \BIPO-$\chisq$+\APRP{} reaches $J^*=0.6938$.}
 \label{fig:gae_leakage}
 \end{figure*}

@@ -1,43 +1,22 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, 20-seed Discretized Pendulum, and 16-seed Cloned Bandit $K{=}128$ (IQM with 95\% CI).} Subtable (a) uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On Discretized Pendulum ($K{=}81$, lagged), \EQUIPO{} holds $-296$ against $-1196$ for \PPO-Clip. Subtable (b) compares Cloned Bandit ($K{=}128$) gaps and peak ratios $r^*_{\max}$.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\caption{\textbf{Matched-rollout cosine drift, 20-seed Bandit ($K{=}64$) baseline shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \PPO-Clip, \SPO, and \BPPO{} rotate under $\Delta b=+5$, while \EQUIPO{} stays at $1.000$. On lagged Discretized Pendulum ($K{=}81$), \EQUIPO{} holds $\LagPendEq$ against $\LagPendPpo$ for \PPO-Clip.}
 \label{tab:bandit-physics}
-\begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{Matched-rollout cosine, Bandit ($K{=}64$) state shifts, and Discretized Pendulum (20 seeds, 95\% CI).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Method} & $\cos(\Delta b{=}+5)$ & Bandit ($\Delta b{=}-5$) & Bandit ($\Delta b{=}0$) & Bandit ($\Delta b{=}+5$) & Pendulum ($K{=}5$) & Pendulum ($K{=}81$) & Lagged ($K{=}81$) \\
 \midrule
 PPO-Clip & 0.039 & 27.4 \scriptsize{[25.6, 29.6]} & 36.9 \scriptsize{[36.5, 37.6]} & 25.6 \scriptsize{[24.2, 26.9]} & -210 \scriptsize{[-228, -194]} & -211 \scriptsize{[-223, -201]} & -1196 \scriptsize{[-1307, -1045]} \\
-PPO-Clip + KL-Stop & 1.000 & 33.8 \scriptsize{[31.8, 35.4]} & 39.1 \scriptsize{[38.4, 40.2]} & 31.0 \scriptsize{[29.7, 32.3]} & -202 \scriptsize{[-224, -187]} & -206 \scriptsize{[-218, -192]} & -541 \scriptsize{[-672, -440]} \\
+PPO-Clip + KL-Stop & 1.000 & 33.8 \scriptsize{[31.8, 35.4]} & 39.1 \scriptsize{[38.4, 40.2]} & 31.0 \scriptsize{[29.7, 32.3]} & \textbf{-202} \scriptsize{[-224, -187]} & -206 \scriptsize{[-218, -192]} & -541 \scriptsize{[-672, -440]} \\
 SPO & 0.645 & 28.5 \scriptsize{[26.8, 30.9]} & 33.0 \scriptsize{[32.4, 33.5]} & 20.2 \scriptsize{[19.3, 21.3]} & -238 \scriptsize{[-248, -228]} & -240 \scriptsize{[-251, -231]} & -889 \scriptsize{[-955, -783]} \\
 KL-PPO & 1.000 & 36.5 \scriptsize{[35.2, 37.9]} & 38.2 \scriptsize{[37.3, 39.4]} & 37.8 \scriptsize{[36.9, 38.8]} & -211 \scriptsize{[-217, -203]} & -239 \scriptsize{[-261, -221]} & -605 \scriptsize{[-713, -517]} \\
 BPPO~\citep{trivedi2026overlap} & 0.049 & 28.0 \scriptsize{[25.8, 30.1]} & 36.6 \scriptsize{[35.6, 37.9]} & 24.1 \scriptsize{[23.0, 25.2]} & -211 \scriptsize{[-229, -191]} & -225 \scriptsize{[-235, -213]} & -641 \scriptsize{[-783, -516]} \\
 BTRPO~\citep{trivedi2026overlap} & 1.000 & 31.6 \scriptsize{[30.8, 32.4]} & 36.9 \scriptsize{[36.0, 37.5]} & 32.5 \scriptsize{[31.8, 33.0]} & -215 \scriptsize{[-227, -207]} & -239 \scriptsize{[-251, -226]} & -651 \scriptsize{[-680, -616]} \\
 BIPO-$\chisq$-RB & 1.000 & \textbf{47.1} \scriptsize{[44.9, 48.9]} & \textbf{51.7} \scriptsize{[50.8, 52.5]} & \textbf{48.9} \scriptsize{[47.4, 50.2]} & -222 \scriptsize{[-232, -209]} & -222 \scriptsize{[-230, -212]} & -524 \scriptsize{[-606, -455]} \\
 BIPO-KL-RB & 1.000 & 41.8 \scriptsize{[40.1, 43.3]} & 45.1 \scriptsize{[43.8, 46.3]} & 42.4 \scriptsize{[41.5, 43.4]} & -222 \scriptsize{[-233, -210]} & -231 \scriptsize{[-243, -221]} & -551 \scriptsize{[-628, -501]} \\
-\textbf{\EQUIPO{} (Ours)} & 1.000 & 39.0 \scriptsize{[37.8, 40.2]} & 42.9 \scriptsize{[42.0, 43.6]} & 38.3 \scriptsize{[37.4, 39.5]} & \textbf{-183} \scriptsize{[-191, -176]} & \textbf{-201} \scriptsize{[-208, -196]} & \textbf{-291} \scriptsize{[-301, -279]} \\
+\textbf{\EQUIPO{} (Ours)} & 1.000 & 35.3 \scriptsize{[33.3, 37.3]} & 50.4 \scriptsize{[49.4, 51.7]} & 35.6 \scriptsize{[34.6, 36.9]} & -216 \scriptsize{[-237, -197]} & \textbf{-194} \scriptsize{[-206, -186]} & \textbf{-273} \scriptsize{[-292, -257]} \\
 \bottomrule
 \end{tabular}%
 }
-\end{subtable}
-\vspace{2pt}
-\begin{subtable}{\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{Cloned-action bandit $K{=}128$ optimality gap (16 seeds, IQM with 95\% CI) and final $r^*_{\max}$ / exact $\KL$ at $\Delta b{=}+3$.}
-\begin{tabular}{lccc}
-\toprule
-\textbf{Method} & Gap ($\Delta b{=}0, \downarrow$) & Gap ($\Delta b{=}+3, \downarrow$) & $r^*_{\max}$ / $\KL$ ($\Delta b{=}+3$) \\
-\midrule
-PPO-Clip & 14.38 \scriptsize{[13.10, 15.45]} & 33.77 \scriptsize{[31.19, 35.45]} & 3.15 / 0.050 \\
-PPO-Clip + KL-Stop & 9.11 \scriptsize{[8.41, 10.29]} & 18.39 \scriptsize{[15.45, 22.13]} & 2.26 / 0.026 \\
-SPO & 25.31 \scriptsize{[24.13, 26.15]} & 41.07 \scriptsize{[39.08, 43.45]} & 1.50 / 0.010 \\
-BIPO-$\chisq$ (Sampled) & 11.66 \scriptsize{[10.94, 12.30]} & 35.42 \scriptsize{[34.26, 36.68]} & 1.82 / 0.030 \\
-\textbf{BIPO-$\chisq$-RB} & 18.67 \scriptsize{[17.79, 19.45]} & \textbf{21.89} \scriptsize{[20.70, 23.17]} & 3.97 / 0.020 \\
-BIPO-KL-RB & 21.31 \scriptsize{[20.61, 21.93]} & 23.61 \scriptsize{[22.24, 25.06]} & 4.67 / 0.022 \\
-\bottomrule
-\end{tabular}
-\end{subtable}
 \end{table*}

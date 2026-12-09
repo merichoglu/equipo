@@ -1,5 +1,5 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
 \caption{\textbf{Analytical comparison of proximal policy surrogates.} Per-sample objective $\psi(r,\hat{A},\tau)$ with $r=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$ and $\hat{A}=A+\Delta b$. By \cref{thm:bipo_char}, a continuous surrogate is simplex baseline-invariant for $K\ge 3$ if and only if $\psi(r,\hat{A}+\delta)-\psi(r,\hat{A})$ is affine in $r$ with $\hat{A}$-independent slope $c_1(\tau)\delta$.}
 \label{tab:surrogate-summary}
 \resizebox{\textwidth}{!}{%
@@ -15,7 +15,7 @@ BPPO~\citep{trivedi2026overlap} & $\min(r\hat{A}, \clip(\sqrt{r},1\pm\frac{\epsi
 BTRPO~\citep{trivedi2026overlap} & $r\hat{A} - \beta H^2$ ($H^2{=}1{-}e^{-D_B}$) & $r\delta$ & Yes (batch-norm fragile) & Bounded ($H^2$ decays in $d_a$) & $r_a^* > 0$ \\
 BIPO-$\chisq$-RB & $r\hat{A} - \frac{\tau}{2\epsilon}\chisq(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Blows up if $\sigma_1^2 \ge 2\sigma_0^2$ & Invariant \\
 BIPO-KL-RB & $r\hat{A} - \frac{\tau}{\epsilon}\KL(\pi\|\pi_{\mathrm{old}})$ & $r\delta$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & Invariant & Invariant \\
-\textbf{\EQUIPO{} (Ours)} & $r(\hat{A}/\tau) - \frac{4}{\epsilon}D_B(\pi,\pi_{\mathrm{old}})$ & $r\delta/\tau$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant ($d_{\mathrm{eff}}$-cal.)} & \textbf{Invariant (smooth $\forall\sigma_1,\sigma_0$)} \\
+\textbf{\EQUIPO{} (Ours)} & $r\tilde{A} - \frac{4\beta_{\mathrm{TR}}}{\epsilon}D_B - \frac{1}{\epsilon}(|r{-}1|{-}\epsilon)_+^2$ & $r\delta/\sigma_{\mathrm{scale}}$ & \textbf{Yes} ($\le 2.1\!\times\!10^{-15}$) & \textbf{Invariant + coercive} & \textbf{Invariant (smooth $\forall\sigma_1,\sigma_0$)} \\
 \bottomrule
 \end{tabular}%
 }

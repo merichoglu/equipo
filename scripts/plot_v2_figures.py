@@ -38,9 +38,13 @@ plt.rcParams.update({
 C = {
     "ppo_clip": "#D55E00",
     "ppo_clip_klstop": "#A63603",
+    "ppo_clip_ret_rms": "#E66101",
     "spo": "#E69F00",
+    "spo_ret_rms": "#E69F00",
     "kl_ppo": "#CC79A7",
+    "kl_ppo_adaptive_ret_rms": "#CC79A7",
     "bppo": "#8C564B",
+    "bppo_ret_rms": "#8C564B",
     "btrpo": "#7F7F7F",
     "bipo_chi2": "#56B4E9",
     "bipo_chi2_sampled": "#56B4E9",
@@ -50,7 +54,9 @@ C = {
     "bipo_kl_rb_nndiff": "#009E73",
     "bipo_kl_rb_adaptive": "#1B7837",
     "bipo_chi2_rb_nndiff": "#0072B2",
+    "equipo_coupled": "#636363",
     "equipo": "#111111",
+    "equipo_v2": "#111111",
 }
 
 LBL = {
@@ -77,6 +83,16 @@ def load_json(rel: str) -> dict:
         return json.load(f)
 
 
+def index_dgx_final(dgx: dict) -> dict:
+    out = {}
+    for row in dgx["rows"]:
+        key = (row["suite"], row["env"], row["method"])
+        prev = out.get(key)
+        if prev is None or len(row["seeds"]) > len(prev["seeds"]):
+            out[key] = row
+    return out
+
+
 def save_fig(fig, stem: str):
     fig.savefig(os.path.join(PDF_DIR, f"{stem}.pdf"), bbox_inches="tight")
     fig.savefig(os.path.join(PNG_DIR, f"{stem}.png"), dpi=200, bbox_inches="tight")
@@ -89,13 +105,15 @@ def save_fig(fig, stem: str):
 def make_fig3():
     pc = load_json("results/v4_revised/proof_checks.json")
     lc = load_json("results/v4_revised/local_core_suite.json")
+    v2sym = load_json("results/v4_revised/equipo_v2_symmetry_suite.json")
     d0 = load_json("results/v2_all/diagnostics_and_controls.json")
 
     mr_inf = {(r["method"], r["db"]): r["cos_sim"] for r in pc["matched_rollout_drift"]["rows"] if str(r["B"]) == "inf"}
     cs_rows = {(r["method"], r["db"]): r["final_return"] for r in lc["exact_shift_invariance_bandit"] if r["regime"] == "const_shift"}
+    cs_v2 = {r["db"]: r["final_return"] for r in v2sym["bandit_const_shift"]}
     cb = {(r["K"], r["method"], r["db"]): r for r in d0["cloned_bandit"]}
 
-    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.55), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.32), constrained_layout=True)
 
     dbs = [-5.0, -2.0, 0.0, 2.0, 5.0]
     for m, ls in [("ppo_clip", ":"), ("spo", "-"), ("bppo", "-"), ("btrpo", "--"), ("bipo_chi2_rb", "-."), ("equipo", "-")]:
@@ -109,18 +127,22 @@ def make_fig3():
     axes[0].legend(loc="lower left", frameon=True, framealpha=0.88, fontsize=6.3)
 
     dbs_c = [-5.0, 0.0, 5.0]
-    for m, lbl, col in [("ppo_clip_uncentered", "PPO-Clip (Uncentered)", C["ppo_clip"]), ("equipo", "EQUIPO (Ours)", C["equipo"])]:
-        iqm = [cs_rows[(m, db)]["iqm"] for db in dbs_c]
-        lo = [cs_rows[(m, db)]["ci_low"] for db in dbs_c]
-        hi = [cs_rows[(m, db)]["ci_high"] for db in dbs_c]
-        lw = 2.2 if m == "equipo" else 1.6
-        axes[1].plot(dbs_c, iqm, marker="s", ms=4.5, lw=lw, color=col, label=lbl)
+    for src, lbl, col, ls in [
+        ([cs_rows[("ppo_clip_uncentered", db)] for db in dbs_c], "PPO-Clip (Uncentered)", C["ppo_clip"], "-"),
+        ([cs_rows[("equipo", db)] for db in dbs_c], r"EQUIPO (Coupled-$\tau$)", C["equipo_coupled"], "--"),
+        ([cs_v2[db] for db in dbs_c], "EQUIPO (Ours)", C["equipo"], "-"),
+    ]:
+        iqm = [d["iqm"] for d in src]
+        lo = [d["ci_low"] for d in src]
+        hi = [d["ci_high"] for d in src]
+        lw = 2.2 if lbl == "EQUIPO (Ours)" else 1.4
+        axes[1].plot(dbs_c, iqm, marker="s", ms=4.5, lw=lw, ls=ls, color=col, label=lbl)
         axes[1].fill_between(dbs_c, lo, hi, color=col, alpha=0.14)
     axes[1].set_title(r"(b) Bandit K=64 Constant Shift (20 seeds)")
     axes[1].set_xlabel(r"Constant shift $b_0$")
     axes[1].set_ylabel("Final return (IQM)")
-    axes[1].set_ylim(15.0, 46.5)
-    axes[1].legend(loc="lower center", frameon=True, framealpha=0.88, fontsize=6.8)
+    axes[1].set_ylim(14.0, 56.0)
+    axes[1].legend(loc="lower center", frameon=True, framealpha=0.88, fontsize=6.5)
 
     Ks = [4, 16, 64, 128]
     for m in ["ppo_clip", "ppo_clip_klstop", "spo", "bipo_chi2", "bipo_chi2_rb", "bipo_kl_rb"]:
@@ -141,66 +163,73 @@ def make_fig3():
 
 
 # ----------------------------------------------------------------------
-# Fig 4: DiscretizedPendulum K-Scaling, tau Sensitivity, & Reward Scale
+# Fig 4: Lagged Pendulum, Coupled-tau vs Unified EQUIPO, & Reward Scale
 # ----------------------------------------------------------------------
 def make_fig4():
     phys = load_json("results/exp1_large_k/physics_k_scaling.json")["conditions"]
-    d1 = load_json("results/v2_all/scale_and_tau.json")
     sa = load_json("results/v3_final/suite_a_diagnostics_and_discrete.json")
     seq = load_json("results/v3_final/suite_equipo.json")
+    v2sym = load_json("results/v4_revised/equipo_v2_symmetry_suite.json")
+    dgx = index_dgx_final(load_json("results/dgx_final/summary.json"))
 
-    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.55), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.32), constrained_layout=True)
 
     Ks = [5, 11, 21, 41, 81]
     dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in seq["discretized_pendulum"]}
+    dc_v2 = {(r["K"], r["regime"]): r["final_return"] for r in v2sym["discretized_pendulum"]}
     for m in ["ppo_clip", "spo", "bipo_chi2_rb", "bipo_kl_rb"]:
         iqm = [phys[f"pendulum|K={K}|lag_bias|{m}"]["iqm_final_return"] for K in Ks]
         lo = [phys[f"pendulum|K={K}|lag_bias|{m}"]["ci95_low"] for K in Ks]
         hi = [phys[f"pendulum|K={K}|lag_bias|{m}"]["ci95_high"] for K in Ks]
         axes[0].plot(Ks, iqm, marker="o", ms=4, color=C[m], label=LBL[m])
         axes[0].fill_between(Ks, lo, hi, color=C[m], alpha=0.10)
-    for m in ["bppo", "btrpo", "equipo"]:
+    for m in ["bppo", "btrpo"]:
         iqm = [dc_e[(K, "lag_bias", m)]["iqm"] for K in Ks]
         lo = [dc_e[(K, "lag_bias", m)]["ci_low"] for K in Ks]
         hi = [dc_e[(K, "lag_bias", m)]["ci_high"] for K in Ks]
-        lw = 2.2 if m == "equipo" else 1.4
-        axes[0].plot(Ks, iqm, marker="s", ms=4, lw=lw, color=C[m], label=LBL[m])
+        axes[0].plot(Ks, iqm, marker="s", ms=3.8, lw=1.4, color=C[m], label=LBL[m])
         axes[0].fill_between(Ks, lo, hi, color=C[m], alpha=0.10)
-    axes[0].set_title(r"(a) Lagged Pendulum vs. $K$")
+    Ks_v2 = [5, 41, 81]
+    iqm_v2 = [dc_v2[(K, "lag_bias")]["iqm"] for K in Ks_v2]
+    lo_v2 = [dc_v2[(K, "lag_bias")]["ci_low"] for K in Ks_v2]
+    hi_v2 = [dc_v2[(K, "lag_bias")]["ci_high"] for K in Ks_v2]
+    axes[0].plot(Ks_v2, iqm_v2, marker="s", ms=4.5, lw=2.2, color=C["equipo"], label=LBL["equipo"])
+    axes[0].fill_between(Ks_v2, lo_v2, hi_v2, color=C["equipo"], alpha=0.14)
+    axes[0].set_title(r"(a) Lagged Pendulum vs. $K$ (20 seeds)")
     axes[0].set_xlabel(r"Torque bins $K$")
     axes[0].set_ylabel("Final return (IQM)")
-    axes[0].legend(loc="lower left", frameon=True, framealpha=0.88, fontsize=6.2, ncol=2)
+    axes[0].legend(loc="lower left", frameon=True, framealpha=0.88, fontsize=6.0, ncol=2)
 
-    lc = load_json("results/v4_revised/local_core_suite.json")
-    ab = {(r["task"], r["variant"]): r["final_return"] for r in lc["equipo_one_at_a_time_ablation"]}
-    variants = [
-        ("full_equipo", "EQUIPO"),
-        ("ppo_clip_ret_rms", "PPO+RetRMS"),
-        ("kl_ppo_adaptive_ret_rms", "KL-PPO+RMS"),
-        ("swap_db_to_kl", r"Swap $D_B{\to}$KL"),
-        ("fix_tau_1", r"Fix $\tau{=}1$"),
-        ("remove_return_rms", "No Ret-RMS"),
+    # Panel (b): Scale-decoupled EQUIPO vs Coupled-tau EQUIPO vs PPO-Clip+Ret-RMS (% of PPO-Clip+Ret-RMS)
+    bench_items = [
+        ("mujoco", "Hopper-v5", "Hopper"),
+        ("mujoco", "Ant-v5", "Ant"),
+        ("mujoco", "Humanoid-v5", "Humanoid"),
+        ("minatar", "asterix", "M-Asterix"),
+        ("atari", "ALE/Boxing-v5", "Boxing"),
     ]
-    x_ab = np.arange(len(variants))
-    w_ab = 0.36
-    p_vals = [ab[("Pendulum_shared", v)]["iqm"] for v, _ in variants]
-    s_vals = [ab[("Swimmer_da12", v)]["iqm"] for v, _ in variants]
-    ax_p = axes[1]
-    ax_s = ax_p.twinx()
-    ax_s.spines["right"].set_visible(True)
-    ax_p.bar(x_ab - w_ab / 2, p_vals, width=w_ab, color=C["bipo_chi2_rb"], alpha=0.88, label="Pendulum (left)")
-    ax_s.bar(x_ab + w_ab / 2, s_vals, width=w_ab, color=C["bipo_kl_rb"], alpha=0.88, label="Swimmer (right)")
-    ax_p.set_xticks(x_ab)
-    ax_p.set_xticklabels([lbl for _, lbl in variants], rotation=24, ha="right", fontsize=7.0)
-    ax_p.set_title(r"(b) 1-at-a-Time Ablation (20 seeds)")
-    ax_p.set_ylabel("Pendulum return", color=C["bipo_chi2_rb"])
-    ax_s.set_ylabel(r"Swimmer $d_a{=}12$ return", color=C["bipo_kl_rb"])
-    h1, l1 = ax_p.get_legend_handles_labels()
-    h2, l2 = ax_s.get_legend_handles_labels()
-    ax_p.legend(h1 + h2, l1 + l2, loc="lower left", frameon=True, framealpha=0.88, fontsize=6.3)
+    x_b = np.arange(len(bench_items))
+    w_b = 0.27
+    def rel_score(suite, env, m):
+        ref = dgx[(suite, env, "ppo_clip_ret_rms")]["final_return"]["iqm"]
+        val = dgx[(suite, env, m)]["final_return"]["iqm"]
+        return 100.0 * val / ref
+    vals_coupled = [rel_score(s, e, "equipo") for s, e, _ in bench_items]
+    vals_unified = [rel_score(s, e, "equipo_v2") for s, e, _ in bench_items]
+    axes[1].axhline(100.0, ls="--", lw=1.2, color=C["ppo_clip"], label="PPO+Ret-RMS (100%)")
+    axes[1].bar(x_b - w_b / 2, vals_coupled, width=w_b, color=C["btrpo"], alpha=0.88, label=r"Coupled-$\tau$ EQUIPO")
+    axes[1].bar(x_b + w_b / 2, vals_unified, width=w_b, color=C["equipo"], alpha=0.92, label="EQUIPO (Ours)")
+    axes[1].set_xticks(x_b)
+    axes[1].set_xticklabels([lbl for _, _, lbl in bench_items], rotation=18, ha="right", fontsize=7.2)
+    axes[1].set_title(r"(b) Scale-Decoupling Gain (DGX Benchmarks)")
+    axes[1].set_ylabel("% of PPO-Clip + Ret-RMS")
+    axes[1].set_ylim(-15.0, 210.0)
+    axes[1].legend(loc="upper left", frameon=True, framealpha=0.88, fontsize=6.2)
 
+    # Panel (c): 10,000x Reward-Scale Pendulum
     rs_a = {(r["c"], r["method"]): r["final_return"] for r in sa["reward_scale_full_pipeline"]}
     rs_e = {(r["c"], r["method"]): r["final_return"] for r in seq["reward_scale_pendulum"]}
+    rs_v2 = {r["c"]: r["final_return"] for r in v2sym["reward_scale_pendulum"]}
     rs = {**rs_a, **rs_e}
     cs = [0.01, 1.0, 100.0]
     x = np.arange(len(cs))
@@ -210,10 +239,10 @@ def make_fig4():
         ("bipo_chi2_rb_none_tau1", r"BIPO-RB ($\tau{=}1$)", C["bipo_chi2"]),
         ("bppo", "BPPO", C["bppo"]),
         ("btrpo", "BTRPO", C["btrpo"]),
-        ("equipo", "EQUIPO (Ours)", C["equipo"]),
+        ("equipo_v2", "EQUIPO (Ours)", C["equipo"]),
     ]
     for i, (mk, ml, col) in enumerate(methods):
-        vals = [rs[(c, mk)]["iqm"] for c in cs]
+        vals = [(rs_v2[c] if mk == "equipo_v2" else rs[(c, mk)])["iqm"] for c in cs]
         axes[2].bar(x + (i - 2.0) * w, vals, width=w, color=col, label=ml, alpha=0.92)
     axes[2].set_xticks(x)
     axes[2].set_xticklabels([r"$c=0.01$", r"$c=1.0$", r"$c=100$"])
@@ -225,41 +254,58 @@ def make_fig4():
 
 
 # ----------------------------------------------------------------------
-# Fig 5: Continuous-Gaussian, Deep Pixel / Atari, & Multi-Epoch Overfitting
+# Fig 5: 360-Seed MuJoCo Stress Suite, Natural PPO Clipping, & Overfitting
 # ----------------------------------------------------------------------
 def make_fig5():
-    sb = load_json("results/v3_final/suite_b_continuous_gaussian.json")["runs"]
-    sc = load_json("results/v3_final/suite_c_minatar_convnet.json")["runs"]
-    sd = load_json("results/v3_final/suite_d_pixel_atari_boxing.json")["runs"]
-    seq = load_json("results/v3_final/suite_equipo.json")
+    stress = load_json("results/dgx_stress/summary.json")["rows"]
+    st_map = {(r["stress"], r["env"], r["method"]): r["final_return"]["iqm"] for r in stress}
+    lc = load_json("results/v4_revised/local_core_suite.json")
     d4 = load_json("results/v2_all/deep_pixel_and_atari.json")
 
-    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.55), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.32), constrained_layout=True)
 
-    cr_b = {(r["env"], r.get("shared", True), r.get("state_dependent_std", False), r["method"]): r["final_return"] for r in sb}
-    cr_e = {(r["env"], r.get("shared", True), r.get("state_dependent_std", False), r["method"]): r["final_return"] for r in seq["continuous_gaussian"]}
-    cr = {**cr_b, **cr_e}
-
-    envs = ["Swimmer_da2", "Swimmer_da6", "Swimmer_da12"]
-    x = np.arange(len(envs))
-    w = 0.14
-    for i, (mk, ml, col) in enumerate([
+    # Panel (a): 360-seed MuJoCo-v5 stress suite (% of best method per task, averaged over Hopper & Walker2d)
+    st_methods = [
         ("ppo_clip", "PPO-Clip", C["ppo_clip"]),
-        ("ppo_clip_klstop", "PPO+KL-Stop", C["ppo_clip_klstop"]),
-        ("bppo", "BPPO", C["bppo"]),
-        ("btrpo", "BTRPO", C["btrpo"]),
-        ("bipo_kl_rb_adaptive", r"BIPO-KL-RB", C["bipo_kl_rb"]),
-        ("equipo", "EQUIPO (Ours)", C["equipo"]),
-    ]):
-        vals = [cr[(e, True, False, mk)]["iqm"] for e in envs]
-        axes[0].bar(x + (i - 2.5) * w, vals, width=w, color=col, label=ml, alpha=0.92)
-    axes[0].set_xticks(x)
-    axes[0].set_xticklabels([r"$d_a=2$", r"$d_a=6$", r"$d_a=12$"])
-    axes[0].set_title(r"(a) Continuous Swimmer (16 seeds)")
-    axes[0].set_ylabel("Final return (IQM)")
-    axes[0].legend(loc="upper right", frameon=True, framealpha=0.88, fontsize=6.2)
+        ("ppo_clip_ret_rms", "PPO+Ret-RMS", C["bipo_chi2_rb"]),
+        ("spo_ret_rms", "SPO+Ret-RMS", C["spo"]),
+        ("bppo_ret_rms", "BPPO+Ret-RMS", C["bppo"]),
+        ("kl_ppo_adaptive_ret_rms", "KL-PPO+RMS", C["kl_ppo"]),
+        ("equipo_v2", "EQUIPO (Ours)", C["equipo"]),
+    ]
+    st_groups = [
+        ("scale100", r"$100{\times}$ Scale"),
+        ("deceptive_pbrs", "Decep. PBRS"),
+        ("state_shift", "State Shift"),
+        ("mean", "Overall"),
+    ]
+    best_per = {}
+    for s in ("scale100", "deceptive_pbrs", "state_shift"):
+        for e in ("Hopper-v5", "Walker2d-v5"):
+            best_per[(s, e)] = max(st_map[(s, e, mk)] for mk, _, _ in st_methods)
 
-    lc = load_json("results/v4_revised/local_core_suite.json")
+    x = np.arange(len(st_groups))
+    w = 0.135
+    for i, (mk, ml, col) in enumerate(st_methods):
+        ys = []
+        for gk, _ in st_groups:
+            if gk == "mean":
+                pcts = [100.0 * st_map[(s, e, mk)] / best_per[(s, e)]
+                        for s in ("scale100", "deceptive_pbrs", "state_shift")
+                        for e in ("Hopper-v5", "Walker2d-v5")]
+                ys.append(float(np.mean(pcts)))
+            else:
+                pcts = [100.0 * st_map[(gk, e, mk)] / best_per[(gk, e)] for e in ("Hopper-v5", "Walker2d-v5")]
+                ys.append(float(np.mean(pcts)))
+        axes[0].bar(x + (i - 2.5) * w, ys, width=w, color=col, label=ml, alpha=0.92)
+    axes[0].set_xticks(x)
+    axes[0].set_xticklabels([gl for _, gl in st_groups], fontsize=7.4)
+    axes[0].set_ylim(0.0, 118.0)
+    axes[0].set_title(r"(a) MuJoCo-v5 Stress Suite (360 seeds)")
+    axes[0].set_ylabel("% of best method")
+    axes[0].legend(loc="upper right", frameon=True, framealpha=0.88, fontsize=5.8, ncol=2)
+
+    # Panel (b): Natural PPO clipping
     diag = {(r["env"], r["method"]): r for r in lc["ppo_natural_failure_diagnostics"]}
     envs_d = ["CartPole_K2", "Acrobot_K3", "Pendulum_K41", "ContPendulum_shared", "Swimmer_da6", "Swimmer_da12"]
     env_lbls = ["CartPole", "Acrobot", "Pend K41", "ContPend", r"Swim $d_a6$", r"Swim $d_a12$"]
@@ -283,6 +329,7 @@ def make_fig5():
     h2, l2 = ax_sor.get_legend_handles_labels()
     ax_d.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, framealpha=0.88, fontsize=6.0)
 
+    # Panel (c): Multi-epoch overfitting
     ov = {(r["env"], r["method"], r["actor_epochs"]): r["final_return"] for r in d4["overfit"]}
     epochs = [1, 4, 8, 16, 32]
     for m, col, lbl in [
@@ -307,43 +354,49 @@ def make_fig5():
 
 
 # ----------------------------------------------------------------------
-# Fig 6: 40-Seed UWall Complementarity, GLS-BC-APRP RMSE, & Critic-Basis
+# Fig 6: 40-Seed UWall Complementarity, Endogenous IV-APRP, & Critic-Basis
 # ----------------------------------------------------------------------
 def make_fig6():
     d0 = load_json("results/v2_all/diagnostics_and_controls.json")
     d2 = load_json("results/v2_all/aprp_baselines_and_horizon.json")
     seq = load_json("results/v3_final/suite_equipo.json")
-    eq_th = load_json("results/v3_final/equipo_theory_checks.json")
+    v2sym = load_json("results/v4_revised/equipo_v2_symmetry_suite.json")
 
     uw40 = {(r["lam"], r["method"], r["mode"]): r for r in d0["uwall_40seed"]}
     uw_eq = {(r["lam"], r["method"]): r for r in seq["uwall_k16_lambda_40seed"]}
+    uw_v2 = {r["lam"]: r for r in v2sym["uwall_k16_lambda_40seed"]}
     bas = {(r["task"], r["beta"], r["method"], r["loss"]): r["final_return"] for r in d2["baselines"]}
-    gls = [r for r in eq_th["gls_bc_aprp_bias_variance"] if r["phi_mode"] == "nonzero"]
 
-    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.55), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 2.32), constrained_layout=True)
 
     lams = [0.5, 0.8, 0.95, 1.0]
     combos = [
         ("v2", "ppo_clip", "standard_pbrs", C["ppo_clip"], ":", "PPO-Clip + Std PBRS"),
-        ("v2", "ppo_clip_klstop", "bc_aprp", C["ppo_clip_klstop"], "--", "PPO+KL-Stop + BC-APRP"),
         ("eq", "bppo", None, C["bppo"], "--", "BPPO + Std PBRS"),
         ("eq", "btrpo", None, C["btrpo"], ":", "BTRPO + Std PBRS"),
         ("v2", "bipo_chi2_rb", "bc_aprp", C["bipo_chi2_rb"], "-.", r"BIPO-$\chi^2$-RB + BC-APRP"),
-        ("eq", "equipo", None, C["equipo"], "-", "EQUIPO (GLS-BC-APRP)"),
+        ("eq", "equipo", None, C["equipo_coupled"], "--", r"Coupled-$\tau$ EQUIPO"),
+        ("v2sym", "equipo_v2", None, C["equipo"], "-", "EQUIPO (Ours)"),
     ]
     for src, m, mode, col, ls, lbl in combos:
-        iqm = [(uw40[(lam, m, mode)] if src == "v2" else uw_eq[(lam, m)])["final_return"]["iqm"] for lam in lams]
-        lo = [(uw40[(lam, m, mode)] if src == "v2" else uw_eq[(lam, m)])["final_return"]["ci_low"] for lam in lams]
-        hi = [(uw40[(lam, m, mode)] if src == "v2" else uw_eq[(lam, m)])["final_return"]["ci_high"] for lam in lams]
-        lw = 2.2 if m == "equipo" else 1.4
+        def _get(lam):
+            if src == "v2sym":
+                return uw_v2[lam]["final_return"]
+            if src == "v2":
+                return uw40[(lam, m, mode)]["final_return"]
+            return uw_eq[(lam, m)]["final_return"]
+        iqm = [_get(lam)["iqm"] for lam in lams]
+        lo = [_get(lam)["ci_low"] for lam in lams]
+        hi = [_get(lam)["ci_high"] for lam in lams]
+        lw = 2.2 if m == "equipo_v2" else 1.4
         axes[0].plot(lams, iqm, marker="o", ms=4, lw=lw, color=col, ls=ls, label=lbl)
-        if m == "equipo":
+        if m == "equipo_v2":
             axes[0].fill_between(lams, lo, hi, color=col, alpha=0.14)
     axes[0].set_title(r"(a) 40-Seed UWall K=16 ($\beta=10$)")
     axes[0].set_xlabel(r"GAE parameter $\lambda$")
     axes[0].set_ylabel("Success rate / return (IQM)")
-    axes[0].set_ylim(-0.04, 1.05)
-    axes[0].legend(loc="lower left", frameon=True, framealpha=0.88, fontsize=6.0)
+    axes[0].set_ylim(-0.04, 1.06)
+    axes[0].legend(loc="lower left", frameon=True, framealpha=0.88, fontsize=5.9)
 
     pc = load_json("results/v4_revised/proof_checks.json")
     iv_rows = pc["prop4_iv_aprp"]["rows"]
@@ -388,7 +441,7 @@ def main():
     make_fig4()
     make_fig5()
     make_fig6()
-    print("Generated fig3..fig6 PDFs and PNG previews.")
+    print("Generated updated fig3..fig6 PDFs and PNG previews.")
 
 
 if __name__ == "__main__":

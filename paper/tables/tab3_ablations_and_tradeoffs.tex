@@ -1,16 +1,34 @@
 \begin{table*}[t]
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{\textbf{One-component-at-a-time \EQUIPO{} ablation and fair Return-RMS baselines (left), plus \texttt{UWall} shaping controls (right).} On \texttt{Pendulum} (shared), removing Return-RMS drops return from $\AblContPendFull$ to $\AblContPendNoRms$, and \EQUIPO{} outperforms Return-RMS-matched \PPO-Clip ($\AblContPendPpoRms$) and Adaptive-KL PPO ($\AblContPendAdKlRms$). On \texttt{UWall}, \EQUIPO{} doubles the no-shaping baseline ($\UwallNoShapeEq$ vs.\ $\UwallNoShapePpo$). Under a helpful $\Phi$, \EQUIPO{} stays at its no-shaping level ($\UwallHelpEq$), as \cref{rem:cold_start} predicts.}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\caption{\textbf{Component and divergence ablations.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified scale-decoupled vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5. Subtable (b) removes individual components from coupled-$\tau$ \EQUIPO{} on JAX control tasks (20 seeds).}
 \label{tab:one-at-a-time}
-\begin{subtable}[t]{0.57\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{Single-swap ablation \& fair Return-RMS baselines.}
-\resizebox{\linewidth}{!}{%
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\caption{20-seed MuJoCo-v5 divergence and scale-decoupling ablation (1M steps, IQM with 95\% CI).}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Variant} & Hopper & HalfCheetah & Walker2d & Ant & Humanoid & Swimmer \\
+\midrule
+\textbf{\EQUIPO{} ($D_B$, default)} & \textbf{2189} \scriptsize{[2067, 2414]} & 1475 \scriptsize{[1442, 1518]} & 1904 \scriptsize{[1508, 2411]} & 440 \scriptsize{[390, 508]} & 583 \scriptsize{[566, 602]} & \textbf{44.2} \scriptsize{[40.8, 48.2]} \\
+\EQUIPO{} (Swap $D_B \to \KL$) & 2067 \scriptsize{[1856, 2333]} & \textbf{1512} \scriptsize{[1468, 1866]} & 2443 \scriptsize{[1664, 3125]} & 440 \scriptsize{[369, 508]} & \textbf{585} \scriptsize{[572, 600]} & 42.8 \scriptsize{[40.3, 48.5]} \\
+\EQUIPO{} (Swap $D_B \to H^2$) & 2159 \scriptsize{[1935, 2334]} & 1489 \scriptsize{[1448, 1667]} & \textbf{2533} \scriptsize{[1973, 3103]} & \textbf{490} \scriptsize{[430, 555]} & 580 \scriptsize{[570, 591]} & 44.0 \scriptsize{[41.8, 46.4]} \\
+Coupled-$\tau$ \EQUIPO{} ($D_B$) & 1891 \scriptsize{[1773, 2017]} & 1289 \scriptsize{[1053, 1726]} & 1634 \scriptsize{[1286, 2032]} & -20 \scriptsize{[-23, -18]} & 404 \scriptsize{[385, 422]} & 39.7 \scriptsize{[38.2, 42.3]} \\
+Coupled-$\tau$ \EQUIPO{} ($\KL$) & 2008 \scriptsize{[1867, 2218]} & 1250 \scriptsize{[1166, 1619]} & 1808 \scriptsize{[1524, 2072]} & -20 \scriptsize{[-23, -18]} & 398 \scriptsize{[378, 417]} & 41.0 \scriptsize{[39.3, 44.5]} \\
+Coupled-$\tau$ \EQUIPO{} ($H^2$) & 1870 \scriptsize{[1704, 2063]} & 1358 \scriptsize{[1074, 2076]} & 1554 \scriptsize{[1331, 1977]} & -22 \scriptsize{[-24, -20]} & 392 \scriptsize{[377, 407]} & 39.8 \scriptsize{[37.3, 41.7]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{subtable}
+\vspace{2pt}
+\begin{subtable}{\textwidth}
+\centering\footnotesize\renewcommand{\arraystretch}{0.79}
+\caption{Single-swap component ablation on JAX control benchmarks (20 seeds, coupled-$\tau$ baseline).}
 \begin{tabular}{lccc}
 \toprule
-\textbf{Variant} & Lag Pend. & Cont.\ Pend. & Swimmer $d_a{=}12$ \\
+\textbf{Variant} & Lag Pend. ($K{=}41$) & Cont.\ Pend.\ (Shared) & Swimmer ($d_a{=}12$) \\
 \midrule
-\textbf{Full \EQUIPO{} (Ours)} & -289.0 \scriptsize{[-309.9, -271.0]} & \textbf{-187.8} \scriptsize{[-219.8, -176.5]} & 17.73 \scriptsize{[4.24, 39.11]} \\
+Coupled-$\tau$ \EQUIPO{} & -289.0 \scriptsize{[-309.9, -271.0]} & \textbf{-187.8} \scriptsize{[-219.8, -176.5]} & 17.73 \scriptsize{[4.24, 39.11]} \\
 Swap $D_B \to$ KL & -288.9 \scriptsize{[-302.0, -273.4]} & -226.1 \scriptsize{[-270.7, -205.2]} & 17.09 \scriptsize{[8.81, 30.34]} \\
 Swap $D_B \to H^2$ & -304.5 \scriptsize{[-321.5, -289.9]} & -228.4 \scriptsize{[-288.9, -198.9]} & 12.97 \scriptsize{[8.91, 21.84]} \\
 Remove Return-RMS & -665.3 \scriptsize{[-733.4, -592.5]} & -576.7 \scriptsize{[-694.4, -452.3]} & 23.07 \scriptsize{[12.50, 37.68]} \\
@@ -18,21 +36,6 @@ Fix $\tau{=}1.0$ & -333.4 \scriptsize{[-370.0, -301.8]} & -269.4 \scriptsize{[-3
 \midrule
 PPO-Clip + Return-RMS & \textbf{-267.7} \scriptsize{[-288.8, -252.2]} & -247.4 \scriptsize{[-305.6, -214.6]} & \textbf{27.54} \scriptsize{[23.52, 32.86]} \\
 \bottomrule
-\end{tabular}%
-}
-\end{subtable}\hfill
-\begin{subtable}[t]{0.41\textwidth}
-\centering\footnotesize\renewcommand{\arraystretch}{0.90}
-\caption{\texttt{UWall} ($K{=}16$, 20 seeds) shaping controls.}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lcc}
-\toprule
-\textbf{Condition} & \PPO-Clip & \EQUIPO{} \\
-\midrule
-No shaping ($\Phi\equiv 0$) & 0.381 \scriptsize{[0.000, 0.800]} & \textbf{0.801} \scriptsize{[0.401, 0.996]} \\
-Helpful BFS $\Phi$ & \textbf{0.994} \scriptsize{[0.699, 1.000]} & 0.800 \scriptsize{[0.300, 1.000]} \\
-\bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{subtable}
 \end{table*}
