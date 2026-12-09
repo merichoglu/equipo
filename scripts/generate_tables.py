@@ -190,17 +190,24 @@ def write_macros(
     m("BanditChiRbTriple", f"{bs[('bipo_chi2_rb_adaptive', -5.0)]['iqm']:.1f}/{bs[('bipo_chi2_rb_adaptive', 0.0)]['iqm']:.1f}/{bs[('bipo_chi2_rb_adaptive', 5.0)]['iqm']:.1f}")
 
     # Cloned bandit K=128
+    cb_d0 = {(r["K"], r["method"], r["db"]): r["optimality_gap"] for r in d0["cloned_bandit"]}
     cb_rev2 = {(r["K"], r["method"], r["db"]): r["optimality_gap"] for r in rev2["cloned_bandit_rev2"]}
     m("ClonedEqGap", f"{cb_rev2[(128, 'equipo_v2', 3.0)]['iqm']:.2f}")
+    m("ClonedEqGapCI", ci_str(cb_rev2[(128, "equipo_v2", 3.0)], 2))
     m("ClonedAdklGap", f"{cb_rev2[(128, 'kl_ppo_adaptive_ret_rms', 3.0)]['iqm']:.2f}")
+    m("ClonedAdklGapCI", ci_str(cb_rev2[(128, "kl_ppo_adaptive_ret_rms", 3.0)], 2))
+    m("ClonedKlStopGap", f"{cb_d0[(128, 'ppo_clip_klstop', 3.0)]['iqm']:.2f}")
+    m("ClonedKlStopGapCI", ci_str(cb_d0[(128, "ppo_clip_klstop", 3.0)], 2))
 
     # Discretized Pendulum
     dc_e = {(r["K"], r["regime"], r["method"]): r["final_return"] for r in seq["discretized_pendulum"]}
     dc_v2 = {(r["K"], r["regime"]): r["final_return"] for r in v2sym["discretized_pendulum"]}
     dc_adkl = {(r["K"], r["regime"]): r["final_return"] for r in rev2["adkl_pendulum"]}
     m("LagPendEq", f"{dc_v2[(81, 'lag_bias')]['iqm']:.0f}")
+    m("LagPendEqCI", ci_str(dc_v2[(81, "lag_bias")], 0))
     m("LagPendEqFortyOne", f"{dc_v2[(41, 'lag_bias')]['iqm']:.0f}")
     m("LagPendAdkl", f"{dc_adkl[(81, 'lag_bias')]['iqm']:.0f}")
+    m("LagPendAdklCI", ci_str(dc_adkl[(81, "lag_bias")], 0))
     m("LagPendAdklFortyOne", f"{dc_adkl[(41, 'lag_bias')]['iqm']:.0f}")
     m("LagPendPpo", f"{phys['pendulum|K=81|lag_bias|ppo_clip']['iqm_final_return']:.0f}")
     m("LagPendSpo", f"{phys['pendulum|K=81|lag_bias|spo']['iqm_final_return']:.0f}")
@@ -233,8 +240,12 @@ def write_macros(
     m("UwallEqZeroEight", f"{uw_v2[0.8]['iqm']:.3f}")
     m("UwallEqNineFive", f"{uw_v2[0.95]['iqm']:.3f}")
     m("UwallEqOneZero", f"{uw_v2[1.0]['iqm']:.3f}")
+    m("UwallEqOneZeroCI", ci_str(uw_v2[1.0], 3))
+    m("UwallAdklZeroFive", f"{uw_adkl[0.5]['iqm']:.3f}")
     m("UwallAdklNineFive", f"{uw_adkl[0.95]['iqm']:.3f}")
     m("UwallAdklOneZero", f"{uw_adkl[1.0]['iqm']:.3f}")
+    m("UwallAdklOneZeroCI", ci_str(uw_adkl[1.0], 3))
+    m("UwallNoShapeAdkl", f"{sh_adkl['no_shaping']['iqm']:.3f}")
     m("UwallCoupledNineFive", f"{uw_eq[(0.95, 'equipo')]['iqm']:.3f}")
     m("UwallCoupledOneZero", f"{uw_eq[(1.0, 'equipo')]['iqm']:.3f}")
     m("UwallBtrpoOneZero", f"{uw_eq[(1.0, 'btrpo')]['iqm']:.3f}")
@@ -390,7 +401,7 @@ def write_tab2(proof: dict, sa: dict, seq: dict, v2sym: dict, rev2: dict, phys: 
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}",
-        r"\caption{\textbf{Matched-rollout cosine drift, 20-seed Contextual Bandit ($K{=}64$) state-varying shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \EQUIPO{} beats Adaptive-KL \PPO+Ret-RMS on Bandit ($50.4$ vs.\ $37.3$) and lagged Pendulum $K{=}81$ ($\LagPendEq$ vs.\ $\LagPendAdkl$) with non-overlapping CIs.}",
+        r"\caption{\textbf{Matched-rollout cosine drift, 20-seed Contextual Bandit ($K{=}64$) state-varying shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. On context-varying shifts, \BIPO-$\chisq$-RB leads at every shift ($47.1/51.7/48.9$ vs.\ $35.3/50.4/35.6$ for \EQUIPO{}). On lagged Pendulum $K{=}81$, \EQUIPO{} ($\LagPendEq$ $\LagPendEqCI$) beats Adaptive-KL \PPO+Ret-RMS ($\LagPendAdkl$ $\LagPendAdklCI$) with non-overlapping CIs.}",
         r"\label{tab:bandit-physics}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccccc}",
@@ -460,7 +471,7 @@ def write_tab4(sa: dict, seq: dict, v2sym: dict, rev2: dict, d0: dict, v4: dict)
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
-        r"\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Adaptive-KL \PPO+Ret-RMS is included head-to-head across all three tests. It stays scale-invariant and solves \texttt{Acrobot} and \texttt{UWall} at $\lambda\le 0.95$, but trails \EQUIPO{} by $20$--$30$ points on Pendulum and collapses to $\UwallAdklOneZero$ at $\lambda{=}1.00$ where \EQUIPO{} holds $\UwallEqOneZero$.}",
+        r"\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} All Return-RMS methods are scale-equivariant on Pendulum, with overlapping CIs between \EQUIPO{} and \PPO+KL-Stop+Ret-RMS. On \texttt{UWall}, Adaptive-KL \PPO+Ret-RMS leads with no shaping ($\UwallNoShapeAdkl$ vs.\ $\UwallNoShapeEq$) and at $\lambda\le 0.95$ ($\UwallAdklNineFive$ vs.\ $\UwallEqNineFive$). At $\lambda{=}1.00$, \EQUIPO{} holds $\UwallEqOneZero$ vs.\ $\UwallAdklOneZero$, with overlapping CIs ($\UwallEqOneZeroCI$ vs.\ $\UwallAdklOneZeroCI$).}",
         r"\label{tab:pbrs-factorial}",
         r"\begin{subtable}{\textwidth}",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
@@ -596,7 +607,7 @@ def write_tab5_dgx(dgx_map: dict):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
-        r"\caption{\textbf{Large-scale unperturbed benchmarks (1,640 seeds across 14 tasks, IQM with 95\% CI).} Scale decoupling improves over coupled-$\tau$ \EQUIPO{} on 11 of 14 tasks (\texttt{Ant-v5} $\DgxAntCoupled{\to}\DgxAntEq$, \texttt{Humanoid-v5} $\DgxHumCoupled{\to}\DgxHumEq$, \texttt{Pong-v5} $\DgxAtariPongCoupled{\to}\DgxAtariPongEq$). CleanRL \PPO-Clip leads MuJoCo-v5 overall (mean rank $2.33$ vs.\ $3.67$ for \EQUIPO{}), and \PPO-Clip leads the 8 visual games (mean rank $2.50$ vs.\ $5.12$ for \EQUIPO{}).}",
+        r"\caption{\textbf{Large-scale unperturbed benchmarks (1,640 seeds across 14 tasks, IQM with 95\% CI).} Scale decoupling improves over coupled-$\tau$ \EQUIPO{} on 11 of 14 tasks (\texttt{Ant-v5} $\DgxAntCoupled{\to}\DgxAntEq$, \texttt{Humanoid-v5} $\DgxHumCoupled{\to}\DgxHumEq$, \texttt{Pong-v5} $\DgxAtariPongCoupled{\to}\DgxAtariPongEq$). Head-to-head against Adaptive-KL \PPO+Ret-RMS on non-overlapping 95\% CIs, \EQUIPO{} wins 5 tasks, loses 4, and ties 5. CleanRL \PPO-Clip leads MuJoCo-v5 overall (mean rank $2.33$ vs.\ $3.67$ for \EQUIPO{}), and \PPO-Clip leads the 8 visual games (mean rank $2.50$ vs.\ $5.12$ for \EQUIPO{}).}",
         r"\label{tab:continuous-deep}",
         r"\begin{subtable}{\textwidth}",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}",
@@ -788,7 +799,7 @@ def write_tab3_appendix(rev2: dict, dgx_map: dict):
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
-        r"\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from the final unified \EQUIPO{} algorithm (20 seeds).}",
+        r"\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from unified \EQUIPO{} on three small JAX tasks (20 seeds). Table~6c's 40-seed \texttt{UWall} result ($\UwallEqNineFive$) is authoritative over the 20-seed ablation subset ($\AblUwallFull$).}",
         r"\label{tab:one-at-a-time}",
         r"\begin{subtable}{\textwidth}",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}",
@@ -969,7 +980,7 @@ def write_tab_app_hparams():
     lines = [
         r"\begin{table*}[t]",
         r"\centering\footnotesize\renewcommand{\arraystretch}{0.92}",
-        r"\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.} On large-scale suites, \BTRPO{} uses its published default $\beta{=}0.05$ without per-task tuning. On visual benchmarks, \EQUIPO{} computes neighbor distances using Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D MinAtar, $512$-D Atari).}",
+        r"\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.} On JAX discrete suites, \BTRPO{} uses $\beta{=}4/\epsilon{=}20$ to match $\tfrac{4}{\epsilon}D_B$ to second order. On large-scale PyTorch suites, \BTRPO{} uses Trivedi et al.'s published default $\beta{=}0.05$ without per-task tuning (their appendix also uses $\beta\in\{0.1,2.0\}$). With 10 MuJoCo epochs, $\beta{=}0.05$ leaves updates nearly unconstrained. On visual benchmarks, \EQUIPO{} computes neighbor distances using Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D MinAtar, $512$-D Atari).}",
         r"\label{tab:app-hparams}",
         r"\resizebox{\textwidth}{!}{%",
         r"\begin{tabular}{lccccc}",
@@ -1017,7 +1028,7 @@ def main():
     write_tab6_stress(dgx_stress, st_stats)
     write_tab_app_diag(proof, v4, rev2, seq, v2sym)
     write_tab_app_hparams()
-    print("Generated Revision-2 synced macros + tables in paper/tables/")
+    print("Generated Revision-3 synced macros + tables in paper/tables/")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.} On large-scale suites, \BTRPO{} uses its published default $\beta{=}0.05$ without per-task tuning. On visual benchmarks, \EQUIPO{} computes neighbor distances using Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D MinAtar, $512$-D Atari).}
+\caption{\textbf{Hyperparameters, architectures, step budgets, and equal-tuning protocol across all benchmarks.} On JAX discrete suites, \BTRPO{} uses $\beta{=}4/\epsilon{=}20$ to match $\tfrac{4}{\epsilon}D_B$ to second order. On large-scale PyTorch suites, \BTRPO{} uses Trivedi et al.'s published default $\beta{=}0.05$ without per-task tuning (their appendix also uses $\beta\in\{0.1,2.0\}$). With 10 MuJoCo epochs, $\beta{=}0.05$ leaves updates nearly unconstrained. On visual benchmarks, \EQUIPO{} computes neighbor distances using Euclidean $L_2$ on standardized penultimate ConvNet features ($128$-D MinAtar, $512$-D Atari).}
 \label{tab:app-hparams}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccc}

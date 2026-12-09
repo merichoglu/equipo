@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}
-\caption{\textbf{Matched-rollout cosine drift, 20-seed Contextual Bandit ($K{=}64$) state-varying shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. \EQUIPO{} beats Adaptive-KL \PPO+Ret-RMS on Bandit ($50.4$ vs.\ $37.3$) and lagged Pendulum $K{=}81$ ($\LagPendEq$ vs.\ $\LagPendAdkl$) with non-overlapping CIs.}
+\caption{\textbf{Matched-rollout cosine drift, 20-seed Contextual Bandit ($K{=}64$) state-varying shifts, and 20-seed Discretized Pendulum (IQM with 95\% CI).} Cosine drift uses multi-epoch Adam ($\mathrm{lr}=0.05$) where ratios leave $[1{-}\epsilon,1{+}\epsilon]$. On context-varying shifts, \BIPO-$\chisq$-RB leads at every shift ($47.1/51.7/48.9$ vs.\ $35.3/50.4/35.6$ for \EQUIPO{}). On lagged Pendulum $K{=}81$, \EQUIPO{} ($\LagPendEq$ $\LagPendEqCI$) beats Adaptive-KL \PPO+Ret-RMS ($\LagPendAdkl$ $\LagPendAdklCI$) with non-overlapping CIs.}
 \label{tab:bandit-physics}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}

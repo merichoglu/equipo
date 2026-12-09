@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} Adaptive-KL \PPO+Ret-RMS is included head-to-head across all three tests. It stays scale-invariant and solves \texttt{Acrobot} and \texttt{UWall} at $\lambda\le 0.95$, but trails \EQUIPO{} by $20$--$30$ points on Pendulum and collapses to $\UwallAdklOneZero$ at $\lambda{=}1.00$ where \EQUIPO{} holds $\UwallEqOneZero$.}
+\caption{\textbf{Reward-scale equivariance, shaping controls, and 40-seed \texttt{UWall} complementarity (IQM with 95\% CI).} All Return-RMS methods are scale-equivariant on Pendulum, with overlapping CIs between \EQUIPO{} and \PPO+KL-Stop+Ret-RMS. On \texttt{UWall}, Adaptive-KL \PPO+Ret-RMS leads with no shaping ($\UwallNoShapeAdkl$ vs.\ $\UwallNoShapeEq$) and at $\lambda\le 0.95$ ($\UwallAdklNineFive$ vs.\ $\UwallEqNineFive$). At $\lambda{=}1.00$, \EQUIPO{} holds $\UwallEqOneZero$ vs.\ $\UwallAdklOneZero$, with overlapping CIs ($\UwallEqOneZeroCI$ vs.\ $\UwallAdklOneZeroCI$).}
 \label{tab:pbrs-factorial}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}

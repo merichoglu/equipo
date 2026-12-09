@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from the final unified \EQUIPO{} algorithm (20 seeds).}
+\caption{\textbf{Component and divergence ablations of unified \EQUIPO{}.} Subtable (a) compares $D_B$, $\KL$, and $H^2$ under unified vs.\ coupled-$\tau$ \EQUIPO{} across 20-seed MuJoCo-v5 (adding 480 seeds beyond Table~7). At target $4\overline{D}_B{=}0.015$, $e^{-D_B}\approx 0.996$, so $H^2$ and $\KL$ match or exceed $D_B$ on \texttt{Walker2d-v5} and \texttt{Ant-v5}. Subtable (b) removes one component at a time from unified \EQUIPO{} on three small JAX tasks (20 seeds). Table~6c's 40-seed \texttt{UWall} result ($\UwallEqNineFive$) is authoritative over the 20-seed ablation subset ($\AblUwallFull$).}
 \label{tab:one-at-a-time}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}

@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}
-\caption{\textbf{Large-scale unperturbed benchmarks (1,640 seeds across 14 tasks, IQM with 95\% CI).} Scale decoupling improves over coupled-$\tau$ \EQUIPO{} on 11 of 14 tasks (\texttt{Ant-v5} $\DgxAntCoupled{\to}\DgxAntEq$, \texttt{Humanoid-v5} $\DgxHumCoupled{\to}\DgxHumEq$, \texttt{Pong-v5} $\DgxAtariPongCoupled{\to}\DgxAtariPongEq$). CleanRL \PPO-Clip leads MuJoCo-v5 overall (mean rank $2.33$ vs.\ $3.67$ for \EQUIPO{}), and \PPO-Clip leads the 8 visual games (mean rank $2.50$ vs.\ $5.12$ for \EQUIPO{}).}
+\caption{\textbf{Large-scale unperturbed benchmarks (1,640 seeds across 14 tasks, IQM with 95\% CI).} Scale decoupling improves over coupled-$\tau$ \EQUIPO{} on 11 of 14 tasks (\texttt{Ant-v5} $\DgxAntCoupled{\to}\DgxAntEq$, \texttt{Humanoid-v5} $\DgxHumCoupled{\to}\DgxHumEq$, \texttt{Pong-v5} $\DgxAtariPongCoupled{\to}\DgxAtariPongEq$). Head-to-head against Adaptive-KL \PPO+Ret-RMS on non-overlapping 95\% CIs, \EQUIPO{} wins 5 tasks, loses 4, and ties 5. CleanRL \PPO-Clip leads MuJoCo-v5 overall (mean rank $2.33$ vs.\ $3.67$ for \EQUIPO{}), and \PPO-Clip leads the 8 visual games (mean rank $2.50$ vs.\ $5.12$ for \EQUIPO{}).}
 \label{tab:continuous-deep}
 \begin{subtable}{\textwidth}
 \centering\footnotesize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{4pt}

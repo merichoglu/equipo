@@ -144,6 +144,7 @@ def make_fig3():
     Ks = [4, 16, 64, 128]
     for m, src_map, ls in [
         ("ppo_clip", cb, ":"),
+        ("ppo_clip_klstop", cb, "--"),
         ("spo", cb, "-"),
         ("bipo_chi2", cb, "--"),
         ("bipo_chi2_rb", cb, "-."),
@@ -163,7 +164,8 @@ def make_fig3():
     axes[2].set_title(r"(c) Cloned-Action Bandit Gap ($\Delta b=+3.0$)")
     axes[2].set_xlabel(r"Action cardinality $K$")
     axes[2].set_ylabel(r"Optimality gap ($\downarrow$)")
-    axes[2].legend(loc="upper left", frameon=True, framealpha=0.88, fontsize=6.0)
+    axes[2].set_ylim(-1.5, 48.0)
+    axes[2].legend(loc="upper left", frameon=True, framealpha=0.90, fontsize=5.3, ncol=2)
 
     save_fig(fig, "fig3_bandit_k_and_bias")
 

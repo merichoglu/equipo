@@ -73,7 +73,7 @@ $n_0=\lfloor K\epsilon/(1+\epsilon)\rfloor\ge1$ actions have $r^*_a=0$ across th
 \end{figure*}
 
 \paragraph{Finite-step behavior.}
-\Cref{thm:simplex_regimes} describes the limit of many epochs. Real training takes few epochs, so we also characterize softmax SGD on the logits $z$ of one state.
+\Cref{thm:simplex_regimes} describes the exact per-state surrogate optimum. Real training takes few epochs, so we also characterize softmax SGD on the logits $z$ of one state.
 
 \begin{proposition}[Finite-step softmax drift]\label{prop:finite_sgd}
 Let $\pi=\operatorname{softmax}(z)$ and $\hat{A}'=\hat{A}+\Delta b\mathbf{1}$. Let $\mathcal{A}_{\mathrm{act}}$ and $\mathcal{A}'_{\mathrm{act}}$ be the unclipped action sets under $\hat{A}$ and $\hat{A}'$ at ratio $r=\pi/\pi_{\mathrm{old}}$. The gradient of $\mathcal{L}^{\mathrm{PPO}}_s$ with respect to $z$ changes by

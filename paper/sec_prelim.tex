@@ -15,7 +15,7 @@ Given a bounded potential $\Phi$ with $\Phi(s_{\mathrm{term}})=0$ and weight $\b
 Because the shaping terms telescope, $\tilde{V}^\pi=V^\pi-\beta\Phi$ and $\tilde{Q}^\pi=Q^\pi-\beta\Phi$, so the \emph{true} advantage $A^\pi$ is unchanged.
 
 \paragraph{Symmetry group.}
-We target two exact MDP transformations $\mathcal{G}$ and one geometric property. The exact transformations are per-state baseline shifts $\hat{A}(s,a)\mapsto\hat{A}(s,a)+\Delta b(s)$ and positive reward scaling $R_t\mapsto c R_t$ ($c>0$). On diagonal Gaussian policies $\pi(a|s)=\prod_{j=1}^{d_a}\pi_j(a_j|s)$, we also require coordinate-additive divergence geometry so penalty gradients do not decay as $d_a$ increases.
+We target two exact MDP transformations $\mathcal{G}$, namely per-state baseline shifts $\hat{A}(s,a)\mapsto\hat{A}(s,a)+\Delta b(s)$ and positive reward scaling $R_t\mapsto c R_t$ ($c>0$). On diagonal Gaussian policies $\pi(a|s)=\prod_{j=1}^{d_a}\pi_j(a_j|s)$, we also choose a divergence that stays finite and smooth for all variance ratios $\sigma_1,\sigma_0>0$.
 
 \paragraph{Proximal surrogates.}
 Let $r_a=\pi(a|s)/\pi_{\mathrm{old}}(a|s)$. A per-sample surrogate $\psi(r_a,\hat{A}_a,\tau)$ defines the per-state objective $\mathcal{L}_s(\pi;\hat{A})=\E_{a\sim\pi_{\mathrm{old}}}[\psi(r_a,\hat{A}_a,\tau)]$ over the action simplex $\Delta(\mathcal{A})$. Two widely used surrogates are
